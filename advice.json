@@ -1,0 +1,2360 @@
+{
+  "about": "What the report suggests for each kind of finding. Pages an agent should read go in the prompt, never on the page, and the .md address of a page on grovehq.com is the one an agent reads best. Check a linked page still has the part a prompt names before changing either.\n'causes' are possible reasons for the finding: [the cause, what you would see if it were true, its drawing, the test that can point to it or null, what to do if it is the cause, what an agent looks up to confirm it or rule it out]. Leave out a cause nobody could look up in the pull requests, the code, the tracker or the strategy, and one whose answer is the same as another's. scripts/causes.mjs holds the rule behind each test. When a rule holds for this team, the page shows that cause first, marked \"More likely\", with the sentence from 'tests' filled with the team's figures. When the data rules a cause out it is left off. The page shows three causes; the prompt adds what to check and what to do for each.\nEvery prompt runs in the same order, which page.mjs puts together from 'prompt': find out what is behind it, say what was found, propose one change, then wait for a yes. 'look' is what to read and count for this finding. Each action has up to two ways to do it, 'with' Grove and 'diy' without. Leave out 'with' where Grove does nothing about the finding. 'text' is what the reader sees. 'ask' is what the agent proposes, and 'yes' is what it does once the founder agrees. Nothing in 'look' or 'ask' may write, plan, build or change anything. A 'with' prompt also gets 'prompt.grove', unless it names another 'product'.\n'short' is the one link at the head of a group. 'cards' holds the title, the steps and the \"Done when\" of every kind of action, with blanks in {braces}. The agent fills the blanks and never writes these sentences, so every report gives the same advice for the same finding.",
+  "review": {
+    "causes": [
+      [
+        "Nobody gets asked",
+        "The wait starts before anyone is named as the reviewer.",
+        "nobody",
+        "unasked",
+        "Ask a reviewer automatically the moment a pull request is ready.",
+        "for each slow one, time from ready for review to the first review request. It’s ruled out if most were asked within an hour."
+      ],
+      [
+        "They are too big to start",
+        "The ones that wait longest are also the largest.",
+        "big",
+        "big",
+        "Split the next big piece into pull requests of up to 400 lines.",
+        "compare the lines changed in the 20 slowest with 20 that were reviewed quickly. It’s ruled out if the sizes are alike."
+      ],
+      [
+        "Reviews go on small mistakes",
+        "Most comments are about bugs or style, not the approach.",
+        "lines",
+        null,
+        "Have AI do the pass for bugs, so a person reads only the approach.",
+        "sort the comments people left on the last 20 reviewed pull requests into bugs, style and approach. It’s ruled out if most are about the approach."
+      ],
+      [
+        "Reviews fall to one or two people",
+        "The same person gives most first reviews.",
+        "nobody",
+        null,
+        "Share reviews out by part of the product.",
+        "count first reviews for each reviewer, without naming anyone. It’s ruled out if no one gives over half."
+      ]
+    ],
+    "look": "Read the pull requests that waited longest for a person’s first review. For each, note when it was ready, when someone was asked and when they answered.",
+    "diy": {
+      "text": "Your agent finds what holds first reviews up, then proposes one change to how reviews work here.",
+      "ask": "Say which part of the wait your change removes. If AI reviews little here and most comments are about bugs, that can be an AI review on every pull request before a person looks.",
+      "yes": "read “Combine human and automated reviews” on https://grovehq.com/blog/software-factory.md, then show me the exact settings and files before you change them."
+    }
+  },
+  "approach": {
+    "causes": [
+      [
+        "People repeat what AI already said",
+        "Their comments cover the same bugs.",
+        "loop",
+        null,
+        "Tell people to leave bugs to the AI review, and brief them on the approach.",
+        "compare people’s comments with the AI review’s on the last 20 pull requests that had both. It’s ruled out if few overlap."
+      ],
+      [
+        "People catch what AI misses",
+        "Their comments find bugs the AI review said nothing about.",
+        "unchecked",
+        null,
+        "Add those rules to the AI review first, so people can stop looking for them.",
+        "list the bugs only a person found, and whether a rule could have found each one."
+      ],
+      [
+        "They are too big to start",
+        "The ones that wait longest are also the largest.",
+        "big",
+        "big",
+        "Split the next big piece into pull requests of up to 400 lines.",
+        "compare the lines changed in the 20 slowest with 20 that were reviewed quickly. It’s ruled out if the sizes are alike."
+      ],
+      [
+        "Nobody gets asked",
+        "The wait starts before anyone is named as the reviewer.",
+        "nobody",
+        "unasked",
+        "Ask a reviewer automatically the moment a pull request is ready.",
+        "for each slow one, time from ready for review to the first review request. It’s ruled out if most were asked within an hour."
+      ]
+    ],
+    "look": "Read the last 20 pull requests a person reviewed. Sort each comment into: AI had caught it, AI could be told to catch it, only a person could judge it.",
+    "diy": {
+      "text": "Your agent sorts what people’s reviews catch that AI missed, then proposes what people should stop checking.",
+      "ask": "Name the rules to add to the AI review, or what a short brief to the reviewer should say. Pick the one that saves people the most time.",
+      "yes": "read “Combine human and automated reviews” on https://grovehq.com/blog/software-factory.md, then show me the rules or the brief before you add them."
+    }
+  },
+  "ask": {
+    "causes": [
+      [
+        "Nothing asks a reviewer",
+        "No file or setting says who reviews what.",
+        "nobody",
+        null,
+        "Set who reviews each part, and ask them automatically.",
+        "look for a CODEOWNERS file, automatic review assignment and any bot that asks. It’s ruled out if one already covers these parts."
+      ],
+      [
+        "It’s marked ready before it’s finished",
+        "Commits keep landing after it’s marked ready.",
+        "paused",
+        null,
+        "Keep it a draft until its checks pass.",
+        "count the commits between ready and the first request. It’s ruled out if there are few."
+      ],
+      [
+        "The author waits for the AI review",
+        "Someone is asked only once AI has answered.",
+        "chain",
+        null,
+        "Have a person asked as soon as the AI review is clean.",
+        "compare the time of the AI review with the time of the request. It’s ruled out if the request came first or hours later."
+      ]
+    ],
+    "look": "Take the 20 pull requests with the longest gap between ready for review and the first review request. Say what happened in each gap.",
+    "diy": {
+      "text": "Your agent finds what happens before anyone is asked, then proposes how the asking should work.",
+      "ask": "Say who would be asked for each part of the product, when, and who covers for them.",
+      "yes": "show me the file or setting before you change it."
+    }
+  },
+  "approve": {
+    "causes": [
+      [
+        "The plan left things open",
+        "The comments are about what to build, not the code.",
+        "holes",
+        null,
+        "Answer those questions in the next plan, before anyone builds.",
+        "count the comments that ask what it should do. It’s ruled out if few do."
+      ],
+      [
+        "The approach wasn’t agreed first",
+        "The comments ask for the work to be built a different way.",
+        "clash",
+        null,
+        "Agree the approach in the plan, and have the reviewer read it first.",
+        "count the pull requests where a reviewer asked for another approach. It’s ruled out if there are one or two."
+      ],
+      [
+        "Small mistakes reach people",
+        "The comments are about bugs an AI reviewer or a test could catch.",
+        "unchecked",
+        null,
+        "Add an automatic check for the most common mistake.",
+        "count the comments a test or an AI review could have made. It’s ruled out if they are a small share."
+      ]
+    ],
+    "look": "Read the ten pull requests that spent longest between first review and approval. Sort every comment into what to build, how to build it, and mistakes.",
+    "with": {
+      "text": "Your agent finds what your reviews keep coming back to, then proposes where to settle it. Once you agree, it raises the questions in Grove.",
+      "ask": "Name the one question or mistake to settle first, and the planned work in Grove it affects next.",
+      "yes": "raise the question as a thread on that work in Grove, and tell me who should answer it."
+    },
+    "diy": {
+      "text": "Your agent finds what your reviews keep coming back to, then proposes where to settle it.",
+      "ask": "Name the one question or mistake to settle first. Say if it belongs in the next plan or in an automatic check.",
+      "yes": "draft that line of the plan, or that check, and show me before you add it."
+    }
+  },
+  "merge": {
+    "causes": [
+      [
+        "Someone has to come back to it",
+        "It sits approved, with every check passed.",
+        "paused",
+        null,
+        "Turn on auto-merge.",
+        "time from the last passing check to the merge, and see if the repository allows auto-merge. It’s ruled out if checks finish just before the merge."
+      ],
+      [
+        "The checks are slow or unreliable",
+        "They get run again before anyone can merge.",
+        "loop",
+        null,
+        "Fix or remove the check that fails at random.",
+        "count the checks that failed and then passed on the same commit, and how long the slowest takes. It’s ruled out if reruns are rare."
+      ],
+      [
+        "It clashes with other work",
+        "Someone has to fix a conflict before it can go in.",
+        "clash",
+        null,
+        "Merge smaller pieces more often, and have an agent fix conflicts.",
+        "count the merges from the main branch and conflict fixes made after approval. It’s ruled out if there are few."
+      ]
+    ],
+    "look": "Take the 20 pull requests that waited longest between approval and merge. Say what each one waited on.",
+    "diy": {
+      "text": "Your agent finds what approved work waits on, then proposes the one setting or check to change.",
+      "ask": "Name the setting or check to change, and any risk of merging without a person pressing the button.",
+      "yes": "tell me each setting to change and where. Change only the ones I agree to."
+    }
+  },
+  "aiwait": {
+    "causes": [
+      [
+        "The author is fixing what AI found",
+        "Commits land after the AI review, before the merge.",
+        "loop",
+        null,
+        "Run the AI review while the work is still a draft.",
+        "count the ones with commits between the AI review and the merge. It’s ruled out if most have none."
+      ],
+      [
+        "A check is slow or fails at random",
+        "The merge comes right after a check is run again.",
+        "unchecked",
+        null,
+        "Fix or remove that check.",
+        "find the last check to pass on each one, and how often it was rerun. It’s ruled out if checks were done hours earlier."
+      ],
+      [
+        "Nobody comes back to merge it",
+        "AI is done and the checks have passed, and it still sits there.",
+        "paused",
+        null,
+        "Let work merge itself once AI and the checks are clean.",
+        "time from the last check or commit to the merge. It’s ruled out if that is under an hour."
+      ]
+    ],
+    "look": "Take the 20 pull requests that took longest from ready for review to merged. No person reviews here, so look only at the AI review, the checks, the commits and the merge.",
+    "diy": {
+      "text": "Your agent finds what the slowest pull requests waited on once they were ready, then proposes one fix.",
+      "ask": "Say what would change for the most common wait. If it lets work merge with nobody looking, say what would stop a bad change.",
+      "yes": "tell me each setting to change and where. Change only the ones I agree to."
+    }
+  },
+  "room": {
+    "short": [
+      "How Grove went from 36 merged pull requests a month to 572",
+      "https://grovehq.com/blog/software-factory#the-bottlenecks"
+    ],
+    "causes": [
+      [
+        "There’s no plan to build from",
+        "Nothing written says what the first version does.",
+        "noplan",
+        null,
+        "Plan the first step now.",
+        "look in the tracker, spec files and issues for a plan. It’s ruled out if one is finished."
+      ],
+      [
+        "It’s waiting on a decision",
+        "Its plan or ticket has an open question.",
+        "paused",
+        null,
+        "Make that decision first.",
+        "list the open questions and how long each has waited. It’s ruled out if there are none."
+      ],
+      [
+        "It depends on other work",
+        "It can’t start until something else ships.",
+        "chain",
+        null,
+        "Name what has to ship first, and when.",
+        "compare what it needs with what has merged. It’s ruled out if everything it needs is there."
+      ]
+    ],
+    "look": "Find everything already written or built for this, and say how far it has got.",
+    "with": {
+      "text": "Your agent checks what already exists for this, then proposes the first step. Once you agree, it plans it in Grove.",
+      "ask": "Name the first piece to plan, what a customer could do once it ships, and what it needs decided.",
+      "yes": "plan it in Grove: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+    },
+    "diy": {
+      "text": "Your agent checks what already exists for this, then proposes the first step. Once you agree, it writes the plan with you.",
+      "ask": "Name the first piece to plan, what a customer could do once it ships, and what it needs decided.",
+      "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it."
+    }
+  },
+  "agents": {
+    "causes": [
+      [
+        "Reviews can’t keep up",
+        "Finished work is already waiting for a review.",
+        "pile",
+        "reviews",
+        "Fix that wait first. More agents would only add to it.",
+        "compare how many pull requests are opened and merged each week. It’s ruled out if they are level."
+      ],
+      [
+        "Few pull requests are open at once",
+        "Each builder finishes one before starting the next.",
+        "lines",
+        "serial",
+        "Have each builder run two agents at once, then add more.",
+        "count how many pull requests each builder had open on the same day, without naming anyone."
+      ],
+      [
+        "Agents do little of the building",
+        "Few commits name an agent.",
+        "code",
+        "byhand",
+        "Pick one kind of work an agent can build and test alone.",
+        "count the pull requests with an agent as author or co-author. Some agents leave no trace, so ask me before you call this one."
+      ],
+      [
+        "Two running copies clash",
+        "The product uses one fixed port, database or test account.",
+        "clash",
+        null,
+        "Give each agent its own worktree and running copy.",
+        "read the setup steps and config, and list what two copies would share. It’s ruled out if they share nothing."
+      ],
+      [
+        "The work overlaps",
+        "Pull requests open at the same time change the same files.",
+        "chain",
+        null,
+        "Plan the next work so each piece touches a different part.",
+        "list files changed by two or more pull requests open in the same week. It’s ruled out if few overlap."
+      ]
+    ],
+    "look": "Take the last 30 days. Count how many pull requests were in progress on the same day, then read how one copy of the product is set up and run.",
+    "diy": {
+      "text": "Your agent finds what stops two agents working side by side here, then proposes the first thing to change.",
+      "ask": "Name the first thing that would clash if a builder ran two agents today, and the smallest change that removes it.",
+      "yes": "read “Bottleneck 2: Parallelism is the new norm” on https://grovehq.com/blog/software-factory.md, then show me the setup before you build it."
+    }
+  },
+  "runout": {
+    "causes": [
+      [
+        "Builders had nothing ready to start on",
+        "A build ends, and the next plan is not written yet.",
+        "noplan",
+        "ahead",
+        "Write the next plan while the current one is being built.",
+        "compare the day each recent plan was finished with the day its build began. It’s ruled out if finished plans were waiting."
+      ],
+      [
+        "The plans were still waiting on a decision",
+        "A plan was drafted, and a question in it was open for days.",
+        "paused",
+        null,
+        "Answer the questions in the next plan first.",
+        "list the drafted plans with an open question, and how long each has waited. It’s ruled out if there are none."
+      ],
+      [
+        "Finished plans were for other people’s work",
+        "Plans were ready in one part of the product and builders were free in another.",
+        "clash",
+        null,
+        "Plan the next project where builders are about to finish.",
+        "compare the part of the product each ready plan covers with where builds just ended."
+      ]
+    ],
+    "look": "List the builds that ended in the last 30 days. For each, say what was started next and whether a finished plan was waiting for it.",
+    "with": {
+      "text": "Your agent finds where builders ran out of plans, then proposes the next plan to write. Once you agree, it plans it in Grove.",
+      "ask": "Name the next plan to write and when it is needed by. Read the projects in Grove and the state of each plan first.",
+      "yes": "plan it in Grove: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+    },
+    "diy": {
+      "text": "Your agent finds where builders ran out of plans, then proposes the next plan to write. Once you agree, it writes it with you.",
+      "ask": "Name the next plan to write and when it is needed by.",
+      "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it."
+    }
+  },
+  "waiting": {
+    "causes": [
+      [
+        "Other work fills the days",
+        "Fixes and platform work take the time new work would have had.",
+        "first",
+        "filled",
+        "Cap the work that took the time, and give that time to the waiting plans.",
+        "list what merged since each plan was ready, by kind. It’s ruled out if most of it was new work."
+      ],
+      [
+        "The plans no longer fit",
+        "The product has changed since the plan was written.",
+        "outgrown",
+        null,
+        "Bring each plan up to date, or drop it.",
+        "compare each plan with what the product does now. It’s ruled out if they still match."
+      ],
+      [
+        "The plans wait on something else",
+        "Each one needs a decision or other work first.",
+        "chain",
+        null,
+        "Clear the one thing that frees the most plans.",
+        "list what each waiting plan needs before it can start. It’s ruled out if they need nothing."
+      ]
+    ],
+    "look": "List every plan that is ready to build and not started, with the day it was ready.",
+    "with": {
+      "text": "Your agent checks each waiting plan in Grove against the product as it is now, then proposes which to build next and which to drop.",
+      "ask": "Give the order to build them in and the ones to drop, with one reason each. Go by the state of the plan in Grove, not the project’s.",
+      "yes": "update those projects in Grove."
+    },
+    "diy": {
+      "text": "Your agent checks each waiting plan against the product as it is now, then proposes which to build next and which to drop.",
+      "ask": "Give the order to build them in and the ones to drop, with one reason each. If you can’t read our plans, ask me for them.",
+      "yes": "update them where we keep our plans."
+    }
+  },
+  "lightsover": {
+    "causes": [
+      [
+        "Routine updates take more of it",
+        "It’s updates and scheduled upkeep, not bugs.",
+        "loop",
+        "updates",
+        "Have a bot or a scheduled agent do them, once you know what one does already.",
+        "count the updates that will come round again next month, and how many a person had to work on. It’s ruled out if most belong to a job with an end."
+      ],
+      [
+        "One part keeps breaking",
+        "A few parts of the product take most of the fixes.",
+        "chain",
+        null,
+        "Plan that part once, as a whole.",
+        "group the fixes by part, and say if the ones in the biggest part share a fault. It’s ruled out if they are unrelated."
+      ],
+      [
+        "The bugs are in new code",
+        "Most fixes are to things that shipped in the last few weeks.",
+        "unchecked",
+        "fresh",
+        "Have agents use each change in a running copy before it merges.",
+        "for each fix, find when the lines it changed were merged. It’s ruled out if most were over a month old."
+      ],
+      [
+        "Builders had nothing ready to start on",
+        "A build ends, and the next plan is not written yet.",
+        "noplan",
+        "ahead",
+        "Write the next plan while the current one is being built.",
+        "compare the day each recent plan was finished with the day its build began. It’s ruled out if finished plans were waiting."
+      ],
+      [
+        "It was a one-off",
+        "It belongs to a job with an end, such as an audit or a move to a new system.",
+        "paused",
+        null,
+        "Let it finish, and check next month that it stopped.",
+        "find the plan or deadline behind it, what is left, and what will keep arriving afterwards. It’s ruled out if the same work will be back next month."
+      ]
+    ],
+    "look": "Read the fixes and upkeep merged in the last {span} days, starting with {part}. Sort each into: something broke, a routine update, or a job with an end, such as a catch-up for an audit. Give the count for each, and say if you sampled.",
+    "with": {
+      "text": "Your agent sorts what the time went on, then proposes one change that brings it down. Once you agree, it plans it in Grove.",
+      "ask": "Say how much builder time your change would free, and which plan could take it.",
+      "yes": "plan it in Grove: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+    },
+    "diy": {
+      "text": "Your agent sorts what the time went on, then proposes one change that brings it down.",
+      "ask": "Say how much builder time your change would free, and which planned work could take it.",
+      "yes": "write the change up in half a page and show me before you build it."
+    }
+  },
+  "investover": {
+    "causes": [
+      [
+        "A must-do took much of it",
+        "A large part went on something you had no choice about.",
+        "outside",
+        "gate",
+        "Leave it until the must-do is finished, then look again.",
+        "see which of it a customer, an auditor or the law requires. It’s ruled out if little is."
+      ],
+      [
+        "Each piece looked small",
+        "Several are open at once, and no one piece stands out.",
+        "chain",
+        "spread",
+        "Set one limit for all of it, and stop what doesn’t fit.",
+        "add up the pieces under way and the days each has taken."
+      ],
+      [
+        "It has no end",
+        "The same piece gets work every month.",
+        "loop",
+        null,
+        "Give it an end date, or stop it.",
+        "list the pieces with work in all three months, and what is left on each. It’s ruled out if each has a last step."
+      ],
+      [
+        "It has done its job",
+        "The problem it was meant to fix is gone.",
+        "faded",
+        null,
+        "Stop it.",
+        "find the problem each piece was started for, and measure it today, such as how long the build takes."
+      ],
+      [
+        "Builders had nothing ready to start on",
+        "A build ends, and the next plan is not written yet.",
+        "noplan",
+        "ahead",
+        "Write the next plan while the current one is being built.",
+        "compare the day each recent plan was finished with the day its build began. It’s ruled out if finished plans were waiting."
+      ]
+    ],
+    "look": "Read the platform work merged in the last {span} days and what is still open, starting with {part}. For each piece, say what problem it clears and how you know.",
+    "diy": {
+      "text": "Your agent lists the platform work and the problem each piece clears, then proposes what to keep, cap or stop.",
+      "ask": "Name what to keep, what to cap and what to stop, and the builder time that frees.",
+      "yes": "draft the change to our plans, and show me before you save it."
+    }
+  },
+  "mixcheck": {
+    "look": "Read the ten biggest pull requests of the last {span} days that were not new work. For each, say what would have happened if it had waited a month.",
+    "diy": {
+      "text": "Your agent checks whether any of the other work could have waited, then proposes what to trim, if anything.",
+      "ask": "Name one piece of work to trim, or say the gap is not worth closing.",
+      "yes": "draft the change to next month’s plan, and show me before you save it."
+    }
+  },
+  "toonew": {
+    "causes": [
+      [
+        "Fixes are being put off",
+        "Open bugs are getting older.",
+        "pile",
+        null,
+        "Fix the ones customers meet most, starting with the oldest.",
+        "list the open bugs with their age, and how many opened and closed each month. It’s ruled out if the number is steady or falling."
+      ],
+      [
+        "Updates are being put off",
+        "Packages are far behind, or security warnings are open.",
+        "outgrown",
+        null,
+        "Clear the serious ones, then have a bot keep them up to date.",
+        "count the open security warnings and the update pull requests nobody has merged. It’s ruled out if there are few."
+      ],
+      [
+        "The product is new",
+        "There is little in use yet to keep running.",
+        "first",
+        null,
+        "Change nothing. Check again once more customers use it.",
+        "see when the main parts shipped and how many are live. It’s ruled out if most have been in use for months."
+      ]
+    ],
+    "look": "List what is waiting outside new work: open bugs, security warnings, old packages, failing or slow checks. Give the count and age of each.",
+    "diy": {
+      "text": "Your agent lists the upkeep that is waiting and how old it is, then proposes what to do first, if anything.",
+      "ask": "Name the one piece of upkeep that would cost most if it waited another month, and how much time it needs.",
+      "yes": "write it up as the next piece of planned work, and show me before you save it."
+    }
+  },
+  "planless": {
+    "causes": [
+      [
+        "The plan came after the building started",
+        "There is a plan, but its first words are later than the first commit.",
+        "swap",
+        null,
+        "Write a five-line plan before the first commit.",
+        "compare the first commit with the first time anyone wrote in the plan or ticket. It’s ruled out if under a third got a plan at all."
+      ],
+      [
+        "It looked too small to plan",
+        "It was one pull request, with no plan before or after.",
+        "lines",
+        null,
+        "Agree what can go without a plan, such as wording and styling.",
+        "count the pull requests and lines in each. It’s ruled out if most were over 400 lines."
+      ],
+      [
+        "An older plan covers it, but nothing points to it",
+        "A document or ticket from before the build describes the same part.",
+        "outside",
+        null,
+        "Name that plan in the pull request, and update it where the build changed it.",
+        "search the tracker, spec files and issues for an older plan that describes what the build changed, and say where the two now disagree. It’s ruled out if none does."
+      ]
+    ],
+    "look": "Read the new work the report found no plan for. First look for one it couldn’t find or open, such as in another repository or tool. For each, find the first commit, and whatever existed that day.",
+    "with": {
+      "text": "Your agent finds why some work starts with no plan, then proposes one rule for when a plan is needed. Once you agree, it plans the next one in Grove.",
+      "ask": "Propose one rule: which work needs a plan before it starts, and how short that plan can be. Show which of the projects above it would have caught.",
+      "yes": "show me the words of the rule and where our agents would read it, outside any section a tool rewrites. Then draft the plan in Grove for the next project it covers."
+    },
+    "diy": {
+      "text": "Your agent finds why some work starts with no plan, then proposes one rule for when a plan is needed.",
+      "ask": "Propose one rule: which work needs a plan before it starts, and how short that plan can be. Show which of the projects above it would have caught.",
+      "yes": "write the rule where our agents read it, such as AGENTS.md or CLAUDE.md. Show me the words first."
+    }
+  },
+  "plangap": {
+    "causes": [
+      [
+        "Nothing asks for it",
+        "The template or agent instructions you plan from never mention it.",
+        "noplan",
+        null,
+        "Add that one question to the template.",
+        "read the plan template, issue form and agent instructions. It’s ruled out if they already ask for it."
+      ],
+      [
+        "It was settled later, during the build",
+        "The answer is in a pull request or a comment, not in the plan.",
+        "loop",
+        null,
+        "Answer it before the build starts, while it’s cheap to change.",
+        "look for the answer in each build’s pull requests and comments. It’s ruled out if it was never answered."
+      ],
+      [
+        "It lives somewhere else",
+        "A design, a ticket or the feature above it has the answer.",
+        "outside",
+        null,
+        "Link it from the plan.",
+        "open what each plan links to and belongs to. It’s ruled out if the answer isn’t there either."
+      ]
+    ],
+    "look": "Read the plans that fall short. For each, say what it leaves out about {gap}, and whether that caused a question, a fix or a change later.",
+    "with": {
+      "text": "Your agent finds why plans leave this out, then proposes the one thing to change. Once you agree, it adds the open questions in Grove.",
+      "ask": "Propose the one change that would have filled the gap in most of these plans. Show it on the plan that is next to be built.",
+      "yes": "make that change, and raise what the next plan still leaves open as threads in Grove."
+    },
+    "diy": {
+      "text": "Your agent finds why plans leave this out, then proposes the one thing to change.",
+      "ask": "Propose the one change that would have filled the gap in most of these plans. Show it on the plan that is next to be built.",
+      "yes": "make that change where we keep our plans, and show me the words first."
+    }
+  },
+  "slow": {
+    "causes": [
+      [
+        "The work is too big",
+        "The slowest builds are also the largest pull requests.",
+        "big",
+        "bigbuild",
+        "Split the next big piece into steps that can ship alone.",
+        "compare the lines changed in the ten slowest and ten quick ones. It’s ruled out if they are alike."
+      ],
+      [
+        "It waited for an answer",
+        "Commits stop while a question is open.",
+        "paused",
+        null,
+        "Settle that kind of question in the plan.",
+        "look for gaps of a working day between commits, and for a question asked just before. It’s ruled out if the gaps have none."
+      ],
+      [
+        "Checks kept failing",
+        "Many commits only fix a failing check.",
+        "loop",
+        null,
+        "Fix the check that fails most, or let agents run it before they push.",
+        "count the failed runs on each branch and what failed. It’s ruled out if most passed first time."
+      ],
+      [
+        "Other work went first",
+        "The same builder merged other work in the gap.",
+        "first",
+        null,
+        "Finish what’s open before starting more.",
+        "see what else merged from the same builder during each gap, without naming anyone."
+      ]
+    ],
+    "look": "Take the ten slowest builds, from first commit to ready for review. List the gaps between commits in each. Work before the first commit can’t be seen, so don’t guess at it.",
+    "diy": {
+      "text": "Your agent finds where the slowest builds spent their time, then proposes one fix.",
+      "ask": "Propose the smallest fix for the most common one, and say how many of the ten it would have sped up.",
+      "yes": "show me the change before you make it."
+    }
+  },
+  "untested": {
+    "causes": [
+      [
+        "The plan missed a case",
+        "The fix adds a rule nobody had written down.",
+        "holes",
+        null,
+        "Add that kind of case to the questions every plan answers.",
+        "compare each fix with the plan or description it was built from. It’s ruled out if the case was written there."
+      ],
+      [
+        "Nobody tried it before it merged",
+        "It fails the first time someone uses it normally.",
+        "unchecked",
+        null,
+        "Have the agent use its change in a running copy first.",
+        "look for a test run, a preview or a screenshot on the original pull request. It’s ruled out if it was tried and passed."
+      ],
+      [
+        "No test covers it",
+        "The original had tests, but not for this path.",
+        "code",
+        null,
+        "Add a test for each kind of case that came back.",
+        "see if the fix or the original added a test that would fail without the fix."
+      ],
+      [
+        "Something it relies on changed",
+        "Another change broke it after it shipped.",
+        "outside",
+        null,
+        "Add a check where the two parts meet.",
+        "find the change that broke it. It’s ruled out if it never worked."
+      ]
+    ],
+    "look": "Read each fix beside the work it fixed. Say what was wrong and what would have caught it before the merge.",
+    "diy": {
+      "text": "Your agent sorts the last fixes by what would have caught them, then proposes the one check that would have caught the most.",
+      "ask": "Propose the one step that would have caught the most of these fixes. Say how many, and what it adds to each build.",
+      "yes": "show me the check or the instruction before you add it."
+    }
+  },
+  "pile": {
+    "causes": [
+      [
+        "They’re moving, not stuck",
+        "Most of the open ones are a few days old.",
+        "loop",
+        "moving",
+        "Leave it. Many open at once is normal when agents build side by side.",
+        "check the age of each open one."
+      ],
+      [
+        "New work starts before the last is done",
+        "The oldest open pull requests haven’t been touched for days.",
+        "pile",
+        "stale",
+        "Finish or close the old ones.",
+        "list the ones with no commit or comment for a week. It’s ruled out if there are few."
+      ],
+      [
+        "They wait for someone to try them",
+        "A comment or label says it still needs testing.",
+        "unchecked",
+        null,
+        "Have each agent test its work in its own running copy.",
+        "count the ones where the last comment asks for a test. It’s ruled out if few do."
+      ],
+      [
+        "They depend on each other",
+        "One can’t merge until another does.",
+        "outside",
+        null,
+        "Plan the work in steps that can each merge alone.",
+        "count the ones built on another open branch. It’s ruled out if most start from the main branch."
+      ]
+    ],
+    "look": "List the open pull requests, oldest first, with what each one needs to finish.",
+    "diy": {
+      "text": "Your agent lists what each open pull request needs, then proposes which to finish and which to close.",
+      "ask": "Name the ones to finish and the ones to close, with a reason for each.",
+      "yes": "close or finish only the ones I agree to."
+    }
+  },
+  "size": {
+    "causes": [
+      [
+        "It holds several things",
+        "One pull request has parts a customer could use alone.",
+        "big",
+        null,
+        "Split the plan into steps that each ship alone.",
+        "list the separate things each one did, from its description and files. It’s ruled out if most did one thing."
+      ],
+      [
+        "The agent went past the plan",
+        "It changed things the plan never mentions.",
+        "outgrown",
+        null,
+        "Say in the plan what is out of scope, and check for it in review.",
+        "compare the files changed with what the plan or description asked for. It’s ruled out if they match."
+      ],
+      [
+        "The lines are mostly tests or moved code",
+        "The product code in it is small.",
+        "code",
+        null,
+        "Leave the size alone. It’s easier to review than it looks.",
+        "split the lines into product code, tests, and moved or generated code. It’s ruled out if product code is most of it."
+      ]
+    ],
+    "look": "Read the biggest recent pull requests{inpart}. Say what each one was for, and whether part of it could have shipped alone.",
+    "with": {
+      "text": "Your agent checks if the big ones could have been split, then proposes how to split the next one. Once you agree, it sets the pieces up in Grove.",
+      "ask": "Take the biggest piece of work planned next here and show how you would split it: what each piece gives a customer, riskiest first. If splitting would not have helped, say so.",
+      "yes": "set the pieces up in Grove beside the original."
+    },
+    "diy": {
+      "text": "Your agent checks if the big ones could have been split, then proposes how to split the next one.",
+      "ask": "Take the biggest piece of work planned next here and show how you would split it: what each piece gives a customer, riskiest first. If splitting would not have helped, say so.",
+      "yes": "write the pieces up where we keep our plans. Show me the draft first."
+    }
+  },
+  "invest": {
+    "causes": [
+      [
+        "A must-do took much of it",
+        "A large part went on something you had no choice about.",
+        "outside",
+        "gate",
+        "Leave it until the must-do is finished, then look again.",
+        "see which of it a customer, an auditor or the law requires. It’s ruled out if little is."
+      ],
+      [
+        "Each piece looked small",
+        "Several are open at once, and no one piece stands out.",
+        "chain",
+        "spread",
+        "Set one limit for all of it, and stop what doesn’t fit.",
+        "add up the pieces under way and the days each has taken."
+      ],
+      [
+        "It has no end",
+        "The same piece gets work every month.",
+        "loop",
+        null,
+        "Give it an end date, or stop it.",
+        "list the pieces with work in all three months, and what is left on each. It’s ruled out if each has a last step."
+      ],
+      [
+        "It has done its job",
+        "The problem it was meant to fix is gone.",
+        "faded",
+        null,
+        "Stop it.",
+        "find the problem each piece was started for, and measure it today, such as how long the build takes."
+      ],
+      [
+        "Builders had nothing ready to start on",
+        "A build ends, and the next plan is not written yet.",
+        "noplan",
+        "ahead",
+        "Write the next plan while the current one is being built.",
+        "compare the day each recent plan was finished with the day its build began. It’s ruled out if finished plans were waiting."
+      ]
+    ],
+    "look": "Read the platform work merged in the last {span} days and what is still open. For each piece, say what problem it clears and how you know.",
+    "diy": {
+      "text": "Your agent lists the platform work and the problem each piece clears, then proposes what to keep, cap or stop.",
+      "ask": "Name what to keep, what to cap and what to stop, and the builder time that frees.",
+      "yes": "draft the change to our plans, and show me before you save it."
+    }
+  },
+  "upkeep": {
+    "causes": [
+      [
+        "Routine chores are done by hand",
+        "Most of it is updates and upkeep, not bugs.",
+        "loop",
+        "routine",
+        "Have a bot or a scheduled agent do the updates.",
+        "count the routine updates, and how many a person had to work on."
+      ],
+      [
+        "The bugs are in new code",
+        "Most fixes are to things that shipped in the last few weeks.",
+        "unchecked",
+        "fresh",
+        "Have agents use each change in a running copy before it merges.",
+        "for each fix, find when the lines it changed were merged. It’s ruled out if most were over a month old."
+      ],
+      [
+        "The same bug comes back",
+        "A fix changes lines an earlier fix had changed.",
+        "chain",
+        null,
+        "Add a check that fails the build when it returns.",
+        "find fixes that touch the same lines or name the same problem. It’s ruled out if few do."
+      ],
+      [
+        "Older parts only get fixed",
+        "They take fixes every month, and nothing new is built there.",
+        "noplan",
+        null,
+        "Decide what each one should do next, or retire it.",
+        "list the parts with fixes and no new work in the last 90 days. It’s ruled out if there are none."
+      ]
+    ],
+    "look": "Go through the fixes from the last {span} days and group the ones with the same fault.",
+    "with": {
+      "text": "Your agent finds the bugs that came back, then proposes one rule to stop the worst. It uses Trellis, our free open source tool, if it fits your code.",
+      "ask": "Read https://github.com/grove-hq/trellis and say if it fits our code. If it does, name the one rule that would have stopped the most fixes, and the fixes it would have caught. If it doesn’t, say so and stop.",
+      "yes": "add that rule on a branch and show me before it merges.",
+      "product": "Trellis"
+    },
+    "diy": {
+      "text": "Your agent finds the bugs that came back, then proposes one check to stop the worst.",
+      "ask": "Name the one check that would have stopped the most fixes, and the fixes it would have caught.",
+      "yes": "add that check on a branch and show me before it merges."
+    }
+  },
+  "rework": {
+    "causes": [
+      [
+        "It’s already coming down",
+        "There is less of it each month.",
+        "faded",
+        "falling",
+        "Leave it, and check next month that it stays down.",
+        "compare the last 30 days with the 30 before."
+      ],
+      [
+        "It was built in steps on purpose",
+        "The first version was meant to be replaced, and the plan says so.",
+        "chain",
+        null,
+        "Change nothing. This isn’t waste.",
+        "read what the first pull request and its plan said would come next. It’s ruled out if neither mentions it."
+      ],
+      [
+        "The first version missed something",
+        "The rewrite changes what it does, or adds cases it left out.",
+        "holes",
+        null,
+        "Settle those questions in the next plan for this part.",
+        "compare what it did before and after. It’s ruled out if it does the same thing."
+      ],
+      [
+        "People tried it and wanted something else",
+        "The rewrite answers feedback that came after it shipped.",
+        "customer",
+        null,
+        "Ship a smaller first version, so less has to change.",
+        "look for the feedback in the pull request, its ticket or an issue. It’s ruled out if none is dated before the rewrite."
+      ],
+      [
+        "It did the right thing, badly",
+        "It does the same as before, but now it works.",
+        "code",
+        null,
+        "Have agents try each change in a running copy before it merges.",
+        "see if the rewrite kept what it does and fixed how. It’s ruled out if what it does changed."
+      ]
+    ],
+    "look": "Read the biggest replacements first, each beside the work it replaced. Say what was replaced, and why.",
+    "with": {
+      "text": "Your agent reads the biggest replacements beside the work they replaced, then proposes one change. Once you agree, it adds it to the next plan in Grove.",
+      "ask": "Propose the one change that would have avoided the most replaced code, and where it would go: a plan, a check or how the work is split.",
+      "yes": "if it belongs in a plan, add it to the next planned work here in Grove. If not, show me the change first."
+    },
+    "diy": {
+      "text": "Your agent reads the biggest replacements beside the work they replaced, then proposes one change.",
+      "ask": "Propose the one change that would have avoided the most replaced code, and where it would go: a plan, a check or how the work is split.",
+      "yes": "draft that change and show me before you save it."
+    }
+  },
+  "new": {
+    "short": [
+      "How Grove went from 52% to 86% of pull requests on new work",
+      "https://grovehq.com/blog/ceo-slinging-prs#what-changed"
+    ]
+  },
+  "unplaced": {
+    "causes": [
+      [
+        "It has already stopped",
+        "Almost none of it is recent.",
+        "paused",
+        "stopped",
+        "Write down whether it is finished or paused, and move on.",
+        "look for open pull requests and branches."
+      ],
+      [
+        "One of your bets needs it",
+        "A bet’s plan or pull requests depend on it.",
+        "outside",
+        null,
+        "Count it toward that bet.",
+        "look for a plan or pull request on a bet that uses it. It’s ruled out if none does."
+      ],
+      [
+        "Customers asked for it",
+        "Its tickets or pull requests name a request.",
+        "customer",
+        null,
+        "Decide once what you build for customers who ask, and put that in the strategy.",
+        "count how many separate customers asked, without naming them. It’s ruled out if none did."
+      ],
+      [
+        "One piece led to the next",
+        "Each step followed the last, and no plan covers them all.",
+        "chain",
+        null,
+        "Finish what is in progress and stop there.",
+        "put the pull requests in date order and look for a plan. It’s ruled out if one plan covers them."
+      ]
+    ],
+    "look": "Read the biggest pull requests on it. Say who each one was for, what it let them do, and what is still open. Then read our strategy.",
+    "with": {
+      "text": "Your agent finds what this work was for, then proposes keeping it or stopping it. Once you agree, it drafts the change to your strategy in Grove.",
+      "ask": "Say keep or stop, with your strongest reason and the best case against it. If it’s keep, say which bet gets less time.",
+      "yes": "draft the change to the strategy in Grove, or list the projects to finish and to archive. Show me the words before you save them."
+    },
+    "diy": {
+      "text": "Your agent finds what this work was for, then proposes keeping it or stopping it.",
+      "ask": "Say keep or stop, with your strongest reason and the best case against it. If it’s keep, say which bet gets less time.",
+      "yes": "draft the change to the strategy, or list the work to finish and the work to drop. Show me the words before you save them."
+    }
+  },
+  "paused": {
+    "causes": [
+      [
+        "The pause was never written down",
+        "The strategy says nothing about it.",
+        "noplan",
+        null,
+        "Write it into the strategy.",
+        "search the strategy and the tracker for the pause. It’s ruled out if it’s there."
+      ],
+      [
+        "A fix turned into new work",
+        "It started with something that was broken.",
+        "chain",
+        null,
+        "Stop at the fix.",
+        "read what set each one off. It’s ruled out if they started as new work."
+      ],
+      [
+        "It was already under way",
+        "Most of it was started before the pause.",
+        "first",
+        null,
+        "Finish only what a customer is waiting for.",
+        "compare each first commit with the day of the pause. Ask me for the day."
+      ]
+    ],
+    "look": "List what merged on it since the pause, and what is still open.",
+    "with": {
+      "text": "Your agent finds why work went on after the pause, then proposes how to hold it.",
+      "ask": "Name what to finish, what to stop, and the line the strategy needs.",
+      "yes": "draft the change to the strategy in Grove, or list the projects to finish and to archive. Show me the words before you save them."
+    },
+    "diy": {
+      "text": "Your agent finds why work went on after the pause, then proposes how to hold it.",
+      "ask": "Name what to finish, what to stop, and the line the strategy needs.",
+      "yes": "draft the change to the strategy, or list the work to finish and the work to drop. Show me the words before you save them."
+    }
+  },
+  "split": {
+    "causes": [
+      [
+        "One bet had more ready to build",
+        "Its plans were finished, and the others’ weren’t.",
+        "first",
+        null,
+        "Plan the next step of the bet you want more time on.",
+        "count the finished plans for each bet at the start of each month. It’s ruled out if they were level."
+      ],
+      [
+        "One bet turned out bigger than expected",
+        "Its plan has grown since it started.",
+        "outgrown",
+        null,
+        "Decide whether it earns the extra time, and what waits.",
+        "compare its first plan with what has merged. It’s ruled out if they match."
+      ],
+      [
+        "The newest work wins",
+        "Work on older bets stops when something new starts.",
+        "swap",
+        null,
+        "Say which older bet keeps its time when something new starts.",
+        "look at each bet week by week. It’s ruled out if they ran side by side."
+      ]
+    ],
+    "look": "For each bet, list what merged in the last {span} days and what is planned next.",
+    "with": {
+      "text": "Your agent finds what set the split today, then proposes a share for each bet. Once you agree, it adds them to your strategy in Grove.",
+      "ask": "Propose a share of builder time for each bet, and what gets less.",
+      "yes": "draft the change to the strategy in Grove, and show me before you save it."
+    },
+    "diy": {
+      "text": "Your agent finds what set the split today, then proposes a share for each bet.",
+      "ask": "Propose a share of builder time for each bet, and what gets less.",
+      "yes": "draft the change to the strategy, and show me before you save it."
+    }
+  },
+  "nobets": {
+    "look": "Read the biggest pull requests in the three parts that took the most time. For each part, say what a customer can now do that they couldn’t before.",
+    "with": {
+      "text": "Your agent finds what your team bet on in practice, then proposes three bets. Once you agree, it writes them up in Grove.",
+      "ask": "Propose up to three bets. Write each as what should change, for whom, and how we’d know. Say what gets no time.",
+      "yes": "draft them as the strategy in Grove, and show me before you save it."
+    },
+    "diy": {
+      "text": "Your agent finds what your team bet on in practice, then proposes three bets.",
+      "ask": "Propose up to three bets. Write each as what should change, for whom, and how we’d know. Say what gets no time.",
+      "yes": "read “Own the bets” on https://grovehq.com/founder-led-product-management.md, then draft them as one page and show me before you save it."
+    }
+  },
+  "order": {
+    "causes": [
+      [
+        "The strategy is out of date",
+        "Newer plans or notes put another bet first.",
+        "swap",
+        null,
+        "Change the order in the strategy.",
+        "compare the day the strategy last changed with the newest plans. It’s ruled out if it’s the newest word."
+      ],
+      [
+        "The first bet is stuck",
+        "Its next step is waiting on a decision.",
+        "paused",
+        null,
+        "Make the decision it is waiting on.",
+        "look for open questions on its next step, and how long each has waited. It’s ruled out if there are none."
+      ],
+      [
+        "The other bet had plans ready",
+        "Its next work was ready to build, so it got built.",
+        "first",
+        null,
+        "Get the first bet’s next plan ready.",
+        "count the finished plans for each bet. It’s ruled out if they were level."
+      ]
+    ],
+    "look": "Read the strategy, then what merged on each bet in the last {span} days and what is planned next.",
+    "with": {
+      "text": "Your agent finds why the time went to another bet, then proposes the order to keep. Once you agree, it updates your strategy in Grove.",
+      "ask": "Propose which bet comes first, and what waits.",
+      "yes": "draft the change to the strategy in Grove, or list the projects to finish and to archive. Show me the words before you save them."
+    },
+    "diy": {
+      "text": "Your agent finds why the time went to another bet, then proposes the order to keep.",
+      "ask": "Propose which bet comes first, and what waits.",
+      "yes": "draft the change to the strategy, or list the work to finish and the work to drop. Show me the words before you save them."
+    }
+  },
+  "short": {
+    "causes": [
+      [
+        "It’s already catching up",
+        "It gets more time each month.",
+        "chain",
+        "catching",
+        "Keep going, and check next month that it reaches the share you expected.",
+        "say which work drove the rise, and what follows it. It’s ruled out if that work is finished and nothing comes next."
+      ],
+      [
+        "Something else took the time",
+        "Other work went over what you expected.",
+        "first",
+        "first",
+        "Say what gives way.",
+        "read the biggest pull requests on the work that went over, and say which could have waited."
+      ],
+      [
+        "It was meant to start later",
+        "Your strategy gives this bet its time further on.",
+        "paused",
+        null,
+        "Correct the share you expect, and leave the work alone.",
+        "read what the strategy says about when this bet gets its time. It’s ruled out if it says now, or gives no dates."
+      ],
+      [
+        "There’s no plan to build from",
+        "Nothing written says what the first version does.",
+        "noplan",
+        null,
+        "Plan the first step now.",
+        "look in the tracker, spec files and issues for a plan. It’s ruled out if one is finished."
+      ],
+      [
+        "It’s waiting on a decision",
+        "Its plan or ticket has an open question.",
+        "paused",
+        null,
+        "Make that decision first.",
+        "list the open questions and how long each has waited. It’s ruled out if there are none."
+      ]
+    ],
+    "look": "Read what has merged toward this bet, then find what exists for its next step: a plan, a prototype or a ticket. Say how far it has got.",
+    "with": {
+      "text": "Your agent checks what already exists for this, then proposes the first step. Once you agree, it plans it in Grove.",
+      "ask": "Name the first piece to plan or finish, what a customer could do once it ships, and which work gives up the time.",
+      "yes": "plan it in Grove: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+    },
+    "diy": {
+      "text": "Your agent checks what already exists for this, then proposes the first step. Once you agree, it writes the plan with you.",
+      "ask": "Name the first piece to plan or finish, what a customer could do once it ships, and which work gives up the time.",
+      "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it."
+    }
+  },
+  "finish": {
+    "causes": [
+      [
+        "It’s already catching up",
+        "It gets more time each month.",
+        "chain",
+        "catching",
+        "Keep going, and check next month that it reaches the share you expected.",
+        "say which work drove the rise, and what follows it. It’s ruled out if that work is finished and nothing comes next."
+      ],
+      [
+        "It’s waiting on a decision",
+        "Its plan has an open question, or a test has to end first.",
+        "paused",
+        null,
+        "Make that decision first.",
+        "list the open questions and how long each has waited. It’s ruled out if there are none."
+      ],
+      [
+        "The first version keeps growing",
+        "Its plan holds more than a first version needs.",
+        "big",
+        null,
+        "Move what can wait into a later piece.",
+        "compare its plan with the least a customer needs to use it. It’s ruled out if nothing in it could wait."
+      ],
+      [
+        "Something else took the time",
+        "Other work went over what you expected.",
+        "first",
+        "first",
+        "Say what gives way.",
+        "read the biggest pull requests on the work that went over, and say which could have waited."
+      ]
+    ],
+    "look": "Read the plan and the open pull requests for this, then what has merged toward it. Say what is done, what is left, and what it is waiting on.",
+    "with": {
+      "text": "Your agent checks how far this has got and what it’s waiting on, then proposes how to finish it. Once you agree, it updates the plan in Grove.",
+      "ask": "Name what is left before someone can use it, what can wait for later, and any decision it is waiting on.",
+      "yes": "update the project that already covers it in Grove: move what can wait into a later project, and raise each open question as a thread."
+    },
+    "diy": {
+      "text": "Your agent checks how far this has got and what it’s waiting on, then proposes how to finish it.",
+      "ask": "Name what is left before someone can use it, what can wait for later, and any decision it is waiting on.",
+      "yes": "update its plan with what we agreed. Show me the draft before you save it."
+    }
+  },
+  "grew": {
+    "causes": [
+      [
+        "It’s one big build",
+        "One plan covers most of it, and it has an end.",
+        "big",
+        null,
+        "Let it finish.",
+        "see what share of the pull requests name the same plan. It’s ruled out if no plan covers half."
+      ],
+      [
+        "One fix led to the next",
+        "No single piece was big, and no plan covers them all.",
+        "chain",
+        null,
+        "Plan the whole of it once, or stop.",
+        "put the pull requests in date order, and say what set each one off."
+      ],
+      [
+        "Customers asked for it",
+        "Its tickets or pull requests name a request.",
+        "customer",
+        null,
+        "Add it to the strategy, with a limit.",
+        "count how many separate customers asked, without naming them. It’s ruled out if none did."
+      ]
+    ],
+    "look": "Compare what was built here in the last {span} days with the first {span}. Say what is new.",
+    "with": {
+      "text": "Your agent finds what made this grow, then proposes keeping it going or stopping. Once you agree, it drafts the change in Grove.",
+      "ask": "Say what to keep, what to stop, and how much time it should get.",
+      "yes": "draft the change to the strategy in Grove, or list the projects to finish and to archive. Show me the words before you save them."
+    },
+    "diy": {
+      "text": "Your agent finds what made this grow, then proposes keeping it going or stopping.",
+      "ask": "Say what to keep, what to stop, and how much time it should get.",
+      "yes": "draft the change to the strategy, or list the work to finish and the work to drop. Show me the words before you save them."
+    }
+  },
+  "repeat": {
+    "causes": [
+      [
+        "It’s already settling",
+        "Fewer fixes are needed each month.",
+        "faded",
+        "settling",
+        "Leave it, and check next month that the fixes stay down.",
+        "compare the last 30 days with the 30 before."
+      ],
+      [
+        "The bugs are in new code",
+        "Most fixes are to things that shipped in the last few weeks.",
+        "unchecked",
+        "fresh",
+        "Have agents use each change in a running copy before it merges.",
+        "for each fix, find when the lines it changed were merged. It’s ruled out if most were over a month old."
+      ],
+      [
+        "There’s no plan for it",
+        "It only gets fixed when something breaks. Nothing new is built there.",
+        "noplan",
+        "new",
+        "Decide what it should do from here, or whether to keep it.",
+        "look for new work or a plan for this part in the last 90 days. It’s ruled out if you find one."
+      ],
+      [
+        "No one person knows it",
+        "Many people fix it, and nobody makes most of the fixes.",
+        "nobody",
+        "owner",
+        "Name one person to lead it.",
+        "count the fixes for each person, without naming anyone. It’s ruled out if one makes over half."
+      ],
+      [
+        "The same fault keeps coming back",
+        "Several fixes correct the same thing in different places.",
+        "loop",
+        null,
+        "Fix the cause of the group that is still producing fixes, and leave the rest alone.",
+        "group the fixes by what was wrong, with the date of the latest in each group. It’s ruled out if no group has three or more."
+      ],
+      [
+        "It depends on something you don’t control",
+        "The fixes follow changes in another company’s product.",
+        "outside",
+        null,
+        "Put the other product behind one small layer, so a change there is one fix.",
+        "count the fixes set off by an outside service or browser. It’s ruled out if few were."
+      ]
+    ],
+    "look": "Read the fixes to this part, newest first. For each, say what was wrong in a few words, then group the ones that are alike.",
+    "with": {
+      "text": "Your agent groups the fixes by what went wrong, then proposes one change that would stop the most. Once you agree, it plans it in Grove.",
+      "ask": "Propose the one change that would stop the fault still producing the most fixes. Say how many of these it would have stopped at most, and whether it needs a plan or is one small change.",
+      "yes": "plan it in Grove: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+    },
+    "diy": {
+      "text": "Your agent groups the fixes by what went wrong, then proposes one change that would stop the most.",
+      "ask": "Propose the one change that would stop the fault still producing the most fixes. Say how many of these it would have stopped at most, and whether it needs a plan or is one small change.",
+      "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it."
+    }
+  },
+  "little": {
+    "causes": [
+      [
+        "Builds or checks are slow",
+        "Everyone waits on the same step.",
+        "loop",
+        null,
+        "Speed up the slowest step.",
+        "time each step of the build and checks on the last 20 runs. It’s ruled out if they finish in a few minutes."
+      ],
+      [
+        "Checks fail at random",
+        "They fail, then pass with nothing changed.",
+        "swap",
+        null,
+        "Fix or remove the check that does it most.",
+        "count the runs that failed and then passed on the same commit. It’s ruled out if there are few."
+      ],
+      [
+        "Setting up takes work by hand",
+        "A new copy of the product needs steps an agent can’t do.",
+        "chain",
+        null,
+        "Make it one command.",
+        "follow the setup steps on paper, and mark the ones that need a person. It’s ruled out if there are none."
+      ]
+    ],
+    "look": "Time what a pull request goes through here, from first push to merge. Find the slowest step that no person is part of.",
+    "diy": {
+      "text": "Your agent finds the step that costs builders most time, then proposes the smallest fix.",
+      "ask": "Name the step, what it costs us each week, and the smallest fix.",
+      "yes": "show me the change before you make it."
+    }
+  },
+  "settled": {
+    "look": "List the fixes to this part in the last {span} days and the {span} before, and say what each one fixed.",
+    "with": {
+      "text": "Your agent checks last month’s fixes and tells you if it has settled.",
+      "ask": "If it has settled, propose leaving it alone. If not, name the kind of fix that keeps coming back and the one change that would stop it. Check what is planned for this part in Grove first.",
+      "yes": "if we agreed to leave it alone, tell me what to look at next month, and do nothing else. If we agreed a change, plan it in Grove: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+    },
+    "diy": {
+      "text": "Your agent checks last month’s fixes and tells you if it has settled.",
+      "ask": "If it has settled, propose leaving it alone. If not, name the kind of fix that keeps coming back and the one change that would stop it.",
+      "yes": "if we agreed to leave it alone, tell me what to look at next month, and do nothing else. If we agreed a change, read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it."
+    }
+  },
+  "stopped": {
+    "look": "List the open pull requests and branches for this part, and anything still planned for it. Say what is unfinished.",
+    "with": {
+      "text": "Your agent checks that nothing is still open for it, then proposes the line for your strategy.",
+      "ask": "Propose one line for the strategy: finished, or paused and what would restart it.",
+      "yes": "draft the change to the strategy in Grove, or list the projects to finish and to archive. Show me the words before you save them."
+    },
+    "diy": {
+      "text": "Your agent checks that nothing is still open for it, then proposes the line for your strategy.",
+      "ask": "Propose one line for the strategy: finished, or paused and what would restart it.",
+      "yes": "draft the change to the strategy, or list the work to finish and the work to drop. Show me the words before you save them."
+    }
+  },
+  "prompt": {
+    "start": "Start with a diagnosis. Only read for now. Don’t write, plan, build or change anything, anywhere, until I’ve said yes to your proposal in step 3.",
+    "causes": "Check each possible cause. For each, say if it holds, partly holds, doesn’t, or can’t be told, and link the pull requests that show it.",
+    "lead": "What the report shows for a cause is a lead, not proof.",
+    "sources": "Look for a plan, project or open pull request that already covers this, and say what is left in it. The report stops at the date above and sees only those repositories, so check for newer work, and that it reached the main branch. If you can’t open a tracker, go by issues, spec files and the pull requests, and say what you couldn’t check. Don’t name people.",
+    "report": "Tell me what you found, in plain words anyone on the team would follow, and with counts. If it’s none of these causes, say what it is. If the report is wrong, or nothing needs to change, say so and stop there.",
+    "propose": "Then stop and wait for my yes.",
+    "shape": "Make one proposal: what would change, where, and how we’d know it worked. If a plan already covers it, propose finishing that, not a new one.",
+    "grove": "Read our projects in Grove too, through its connector, or grove commands that only read, such as grove project list. Check it’s the workspace for this product. If you have neither, carry on, and tell me how to connect it (https://help.grovehq.com/en/articles/17568017-use-grove-s-mcp-server-with-claude-chatgpt-and-other-assistants) or start with two weeks free (https://grovehq.com/pricing).",
+    "end": "Ask me one question at a time. Building anything is a separate yes."
+  },
+  "tests": {
+    "new": {
+      "none": "None of its {prs} pull requests built anything new.",
+      "some": "Only {new} of its {prs} pull requests built anything new."
+    },
+    "owner": {
+      "some": "Its {fixes} fixes came from {people} people, and nobody made more than half of them."
+    },
+    "fresh": {
+      "some": "{n} of its {fixes} fixes rewrote code merged in the {lookback} days before.",
+      "team": "{n} of the team’s {fixes} fixes rewrote code merged in the {lookback} days before."
+    },
+    "settling": {
+      "some": "Only {last} of its {fixes} fixes came in the last {span} days.",
+      "none": "None of its {fixes} fixes came in the last {span} days."
+    },
+    "falling": {
+      "some": "Rework went from {from}% of the first {span} days to {to}% of the last.",
+      "code": "It went from {from}% of the code written in the first {span} days to {to}% in the last.",
+      "count": "Only {last} of its {n} rewrites came in the last {span} days."
+    },
+    "routine": {
+      "some": "{share}% of this time went on updates and routine upkeep, not on fixes."
+    },
+    "unasked": {
+      "some": "{share}% of the wait came before anyone was asked to review."
+    },
+    "big": {
+      "some": "The slowest quarter were {slow} lines at the median. The rest were {rest}."
+    },
+    "stale": {
+      "some": "{old} of the {n} open now have been open for over two weeks."
+    },
+    "moving": {
+      "some": "{n} are open now, and half of them are under {days} days old."
+    },
+    "serial": {
+      "some": "Each builder had {open} open at once in the last {span} days."
+    },
+    "reviews": {
+      "some": "1 in 4 pull requests waits over {hours} working hours {what}."
+    },
+    "byhand": {
+      "some": "{share}% of pull requests name an agent in their commits."
+    },
+    "gate": {
+      "some": "{share}% of it went on {name}, which is a must-do."
+    },
+    "spread": {
+      "some": "It was spread over {parts} pieces of the product. The biggest took {top}%."
+    },
+    "stopped": {
+      "some": "It got {last}% of its time in the last {span} days, and nothing in the last two weeks."
+    },
+    "first": {
+      "some": "{name} got {points} points more than you expected."
+    },
+    "catching": {
+      "some": "It went from {from}% of the first {span} days to {to}% of the last."
+    },
+    "bigbuild": {
+      "some": "{share}% of pull requests are over 400 lines, and those take {over} where smaller ones take {rest}."
+    },
+    "ahead": {
+      "some": "On average, only {weeks} weeks of planned work were ready to start."
+    },
+    "filled": {
+      "some": "{name} took {share}% of the time that wasn’t new work."
+    },
+    "skipped": {
+      "some": "AI gave no review on {share}% of pull requests."
+    },
+    "updates": {
+      "some": "Updates and routine upkeep went from {from}% of builder time in the first {span} days to {to}% in the last."
+    }
+  },
+  "cards": {
+    "blanks": {
+      "part": "The bet, or the part of the product, as it reads in the middle of a sentence: its name in areas.json or one of its other names in \"also\". Left out, the report uses the name of what the finding is about.",
+      "work": "The piece of work to plan, up to 6 words, starting with a small letter: \"supplier cut-off times\".",
+      "outcome": "What someone can do once it ships, up to 18 words, finishing the sentence \"Done when …\".",
+      "missing": "The checks that were not found. The report fills it in."
+    },
+    "limits": {
+      "work": 6,
+      "outcome": 18,
+      "why": 25,
+      "note": 25,
+      "term": 35
+    },
+    "plan": {
+      "when": "A bet the strategy names a next step for, that nobody has started or that got too little time.",
+      "title": "Plan {work} now",
+      "ask": "Write the plan for {work} next, so building can start on it.",
+      "decide": "Settle what the first version does, and anything that would stop an agent halfway.",
+      "plan": "If a prototype or a test is still running, finish that first. Then write the spec with one product lead: what has to be true when it ships, the rules and the screens.",
+      "done": "{outcome}",
+      "post": [
+        "One plan for the feature, then one project at a time",
+        "https://grovehq.com/blog/prd-template#how-do-you-write-a-prd-for-coding-agents"
+      ]
+    },
+    "finish": {
+      "when": "A bet that got too little time, where its next step is already planned or being built.",
+      "title": "Finish {work}",
+      "ask": "Get {work} working from start to finish before anyone starts something else on this bet.",
+      "decide": "Agree what has to work before someone can use it, and what can wait.",
+      "build": "Finish that before anything else on this bet starts.",
+      "done": "{outcome}",
+      "post": [
+        "One plan for the feature, then one project at a time",
+        "https://grovehq.com/blog/prd-template#how-do-you-write-a-prd-for-coding-agents"
+      ]
+    },
+    "next": {
+      "when": "A bet or a part of the product that got too little time, with no next step in the strategy.",
+      "title": "Pick what comes next for {part}",
+      "ask": "Choose the next thing a customer should be able to do here, then write the plan for it.",
+      "decide": "Choose the next thing a customer should be able to do, and add it to the strategy.",
+      "plan": "Write the spec for it, with one product lead: what has to be true when it ships, the rules and the screens.",
+      "done": "{outcome}",
+      "post": [
+        "One plan for the feature, then one project at a time",
+        "https://grovehq.com/blog/prd-template#how-do-you-write-a-prd-for-coding-agents"
+      ]
+    },
+    "mustdo": {
+      "when": "Work that has to be done anyway, such as security or billing, that got less time than expected.",
+      "title": "Check what {part} still needs",
+      "ask": "List what has to be done here and by when, then plan only what has a date or a risk behind it.",
+      "decide": "List what has to be done here and by when. If nothing is late, lower the share you expect for it.",
+      "plan": "Plan only what has a date or a risk behind it, the riskiest first.",
+      "done": "{outcome}",
+      "post": [
+        "One plan for the feature, then one project at a time",
+        "https://grovehq.com/blog/prd-template#how-do-you-write-a-prd-for-coding-agents"
+      ]
+    },
+    "parallel": {
+      "when": "Little is going at once, and reviews keep up.",
+      "title": "Clear what stops builders running two agents",
+      "ask": "Fix what makes two agents clash, then have each builder run two at once.",
+      "build": "Fix the first thing two agents would clash on. Then have each builder run two at once, and add more only while reviews keep up.",
+      "done": "most building days have several pull requests in progress for each builder",
+      "post": [
+        "Each pull request gets its own environment, and the agent tests it before it’s marked ready",
+        "https://grovehq.com/blog/software-factory#bottleneck-2-parallelism-is-the-new-norm"
+      ]
+    },
+    "parallellater": {
+      "when": "Little is going at once, but reviews are Poor, so more agents would only add to the queue.",
+      "title": "Add more agents once reviews keep up",
+      "ask": "Speed up reviews first, then have each builder run two agents at once.",
+      "build": "Speed up reviews first. Then give each agent its own worktree and running copy of the product, and have each builder run two at once.",
+      "done": "reviews are on target, and most building days have several pull requests in progress for each builder",
+      "post": [
+        "Each pull request gets its own environment, and the agent tests it before it’s marked ready",
+        "https://grovehq.com/blog/software-factory#bottleneck-2-parallelism-is-the-new-norm"
+      ]
+    },
+    "lightsover": {
+      "when": "New work coming in scores low, and fixes and upkeep are what is most over target.",
+      "title": "Bring fixes and upkeep down, starting with {part}",
+      "ask": "Find the bugs and routine jobs that keep coming back, and make one change that stops the biggest.",
+      "decide": "Split what the time went on into bugs, routine updates and one-off jobs. Pick the biggest that would come back next month.",
+      "build": "Make one change that stops it coming back: a scheduled agent for updates, or one plan for a part that keeps breaking.",
+      "done": "fixes and upkeep take {target}% of builder time or less"
+    },
+    "investover": {
+      "when": "New work coming in scores low, and platform work is what is most over target.",
+      "title": "Cap platform work, starting with {part}",
+      "ask": "Choose the platform work that clears a real problem, and stop the rest for now.",
+      "decide": "Keep the pieces that clear a problem you can name today. Stop the rest.",
+      "plan": "Give each piece you keep an end date, and the time that frees to a plan that is waiting.",
+      "done": "platform work takes {target}% of builder time or less",
+      "post": [
+        "Each change to how we build was made to clear a bottleneck",
+        "https://grovehq.com/blog/software-factory#the-bottlenecks"
+      ]
+    },
+    "reworkover": {
+      "when": "New work coming in scores low, and rework is what is most over target.",
+      "title": "Stop building the same thing twice in {part}",
+      "ask": "Find why code in {part} gets written twice, and fix the biggest cause.",
+      "decide": "Read the biggest replacements there, and sort them: built in steps on purpose, missed something, or didn’t work.",
+      "build": "Fix the most common one, in the next plan or in a check. Leave the ones that were on purpose.",
+      "done": "no more than {target}% of the code you write replaces recent code"
+    },
+    "mixcheck": {
+      "when": "New work coming in scores low, and no other kind of work is over its own target.",
+      "title": "Decide if this split is right for you",
+      "ask": "Look at how your time is split, and either keep it on purpose or move some to new work.",
+      "decide": "Every other kind of work is within its target, so the gap is small. Trim one of them, or keep this split and set your own target.",
+      "done": "new work is on target, or you have set a target you mean to keep"
+    },
+    "toonew": {
+      "when": "New work takes more of the time than its target range.",
+      "title": "Check that upkeep isn’t being put off",
+      "ask": "Check which bugs and updates are waiting, and set time aside for any that can’t wait.",
+      "decide": "Look at what has been waiting: open bugs, old updates and slow checks. Pick what would cost most if it waited another month.",
+      "plan": "Give that work a fixed share of next month. Leave the rest.",
+      "done": "new work is back inside its range, or you have checked that nothing important is waiting"
+    },
+    "runout": {
+      "when": "Plans ready to build scores low because too few were ready to start.",
+      "title": "Write the next plan before this build ends",
+      "ask": "Have the next plan ready before this build ends, so nobody waits for work.",
+      "decide": "Pick the next project for whoever finishes first.",
+      "plan": "Write that plan while the current build runs: who it’s for, a result you can check, the rules and the open questions.",
+      "done": "at least half a week of plans is ready, so each builder has one to start on when a build ends",
+      "post": [
+        "Every decision needs exactly one owner",
+        "https://grovehq.com/blog/who-gets-to-decide#one-project-one-product-lead"
+      ]
+    },
+    "waiting": {
+      "when": "Plans ready to build scores low because over two weeks of plans were waiting.",
+      "title": "Start the plans that are already waiting",
+      "ask": "Start building the plans you already have before you write more.",
+      "decide": "Pick the waiting plans that still matter, and drop the rest.",
+      "plan": "Read each one again before its build starts, because the product may have moved on since it was written.",
+      "done": "no more than two weeks of plans are waiting to be built"
+    },
+    "slow": {
+      "when": "Build speed scores lowest, and size is not what sets it.",
+      "title": "Find what the slowest builds waited on",
+      "ask": "Look at your ten slowest builds, and fix the thing they waited on most.",
+      "decide": "Go through the ten slowest builds and note what each waited on: an answer, a failing check, or other work.",
+      "build": "Fix the most common one first.",
+      "done": "3 in 4 builds are ready for review within {target}",
+      "post": [
+        "Each pull request gets its own environment, and the agent tests it before it’s marked ready",
+        "https://grovehq.com/blog/software-factory#bottleneck-2-parallelism-is-the-new-norm"
+      ]
+    },
+    "slowbig": {
+      "when": "Build speed scores lowest, and big pull requests take far longer.",
+      "title": "Split the builds that take longest",
+      "ask": "Cut your next big build into smaller pieces that can each ship alone.",
+      "plan": "Cut the next big piece into steps that can each ship alone, and settle the open questions in each first.",
+      "done": "3 in 4 builds are ready for review within {target}",
+      "post": [
+        "A change to some text became a 2,794-line pull request",
+        "https://grovehq.com/blog/ceo-slinging-prs#what-happens-when-you-build-from-a-prompt"
+      ],
+      "decide": "Check what the slowest builds held: one thing, or several that could have shipped alone."
+    },
+    "untested": {
+      "when": "Test quality scores lowest, and at least a third of the fixes came within a day.",
+      "title": "Have agents use each change before review",
+      "ask": "Have your agent try each change in a running copy of the product before it asks for a review.",
+      "decide": "Go through the last ten fixes to new work, and sort them by what would have caught them.",
+      "build": "Add the one step that would have caught the most. If nobody had tried the change, have the agent use it in a running copy before review.",
+      "done": "no more than {target}% of new work needs a fix within three weeks",
+      "post": [
+        "Each pull request gets its own environment, and the agent tests it before it’s marked ready",
+        "https://grovehq.com/blog/software-factory#bottleneck-2-parallelism-is-the-new-norm"
+      ]
+    },
+    "late": {
+      "when": "Test quality scores lowest, and most fixes come long after the merge.",
+      "title": "Find what would have caught the late fixes",
+      "ask": "Look at your last ten late fixes, and add one step that would have caught the most common kind.",
+      "decide": "Go through the last ten fixes to new work, and sort them: a case the plan missed, a change nobody tried, or something that broke later.",
+      "build": "Add one step for the most common kind: a question every plan answers, a test, or a check where two parts meet.",
+      "done": "no more than {target}% of new work needs a fix within three weeks"
+    },
+    "review": {
+      "when": "The wait for a first review needs action, and AI reviews hardly any pull requests.",
+      "title": "Let AI review the code before a person does",
+      "ask": "Have AI check every pull request for bugs first, so a person only has to check how it’s built.",
+      "decide": "Agree that AI looks for bugs first, on every pull request. A person then reviews the structure, not every line.",
+      "build": "Turn on the AI review. Then have a person asked as soon as what it found is fixed or answered.",
+      "done": "AI reviews 9 in 10 pull requests, and 3 in 4 get a person’s review within {target}",
+      "post": [
+        "AI reviews the code first, then people review the structure",
+        "https://grovehq.com/blog/software-factory#combine-human-and-automated-reviews"
+      ]
+    },
+    "firstai": {
+      "when": "The wait for a first review needs action, and AI reviews some pull requests but under 40%.",
+      "title": "Have AI review every pull request first",
+      "ask": "Turn on AI review for the pull requests that skip it, so a person only has to check how each one is built.",
+      "decide": "Find out which pull requests AI skips and why. Agree that it goes first on all of them.",
+      "build": "Turn it on for the ones it skips. Then have a person asked as soon as what it found is fixed or answered.",
+      "done": "AI reviews 9 in 10 pull requests, and 3 in 4 get a person’s review within {target}",
+      "post": [
+        "AI reviews the code first, then people review the structure",
+        "https://grovehq.com/blog/software-factory#combine-human-and-automated-reviews"
+      ],
+      "causes": [
+        [
+          "AI skips most pull requests",
+          "It runs on some and not others.",
+          "faded",
+          "skipped",
+          "Turn it on for all of them.",
+          "compare ten it reviewed with ten it skipped: size, author type, draft or not, and its settings. It’s ruled out if the skipped ones needed no review."
+        ],
+        [
+          "Nobody gets asked",
+          "The wait starts before anyone is named as the reviewer.",
+          "nobody",
+          "unasked",
+          "Ask a reviewer automatically the moment a pull request is ready.",
+          "for each slow one, time from ready for review to the first review request. It’s ruled out if most were asked within an hour."
+        ],
+        [
+          "They are too big to start",
+          "The ones that wait longest are also the largest.",
+          "big",
+          "big",
+          "Split the next big piece into pull requests of up to 400 lines.",
+          "compare the lines changed in the 20 slowest with 20 that were reviewed quickly. It’s ruled out if the sizes are alike."
+        ],
+        [
+          "Reviews go on small mistakes",
+          "Most comments are about bugs or style, not the approach.",
+          "lines",
+          null,
+          "Have AI do the pass for bugs, so a person reads only the approach.",
+          "sort the comments people left on the last 20 reviewed pull requests into bugs, style and approach. It’s ruled out if most are about the approach."
+        ]
+      ]
+    },
+    "approach": {
+      "when": "The wait for a person's first review needs action, and an AI reviewer already looks at 40% or more.",
+      "title": "Ask people to review the approach, not every line",
+      "ask": "Let AI look for bugs line by line. Ask people to check only whether it’s built the right way.",
+      "decide": "Leave bugs and line-by-line comments to the AI reviewer. A person checks the structure, and whether the approach will last.",
+      "build": "Add the bugs people still catch to the AI review’s rules. Then have an agent brief each reviewer: what changed, why, and how it’s built.",
+      "done": "3 in 4 pull requests get a person’s review within {target}",
+      "post": [
+        "AI reviews the code first, then people review the structure",
+        "https://grovehq.com/blog/software-factory#combine-human-and-automated-reviews"
+      ]
+    },
+    "ask": {
+      "when": "A good part of the wait for a first review comes before anyone is asked.",
+      "title": "Ask for a review the moment work is ready",
+      "ask": "Have a reviewer asked automatically as soon as a pull request is ready.",
+      "decide": "Name who reviews each part of the product, and who covers for them.",
+      "build": "Have the reviewer asked automatically once the work is ready and the checks pass.",
+      "done": "no pull request waits for someone to be asked",
+      "post": [
+        "An agent brings each reviewer what needs them, with a summary",
+        "https://grovehq.com/blog/software-factory#automate-and-optimize-for-developer-attention"
+      ]
+    },
+    "smaller": {
+      "when": "Big pull requests wait far longer for a first review, or need a fix far more often.",
+      "title": "Split the next big build{inpart}",
+      "ask": "Cut your next big build{inpart} into smaller pull requests that can each ship alone.",
+      "plan": "If they did, cut the next one before an agent starts, into pieces that each give a customer something.",
+      "build": "Have the agent open one pull request for each piece, up to 400 lines of product code.",
+      "done": "the next big build{inpart} ships as several pull requests",
+      "post": [
+        "A change to some text became a 2,794-line pull request",
+        "https://grovehq.com/blog/ceo-slinging-prs#what-happens-when-you-build-from-a-prompt"
+      ],
+      "read": [
+        [
+          "Google’s guide to splitting a big change",
+          "https://google.github.io/eng-practices/review/developer/small-cls.html#splitting"
+        ],
+        [
+          "DORA on working in small batches",
+          "https://dora.dev/capabilities/working-in-small-batches/"
+        ],
+        [
+          "SmartBear on why reviews miss more past 400 lines",
+          "https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/"
+        ]
+      ],
+      "decide": "Check whether the biggest ones held several things that could have shipped alone."
+    },
+    "approve": {
+      "when": "The wait from first review to approval needs action.",
+      "title": "Settle what reviews keep coming back to",
+      "ask": "Find what reviewers keep asking for, and settle it before the build starts.",
+      "decide": "Read the ten that went back and forth longest, and sort the comments into what to build, how to build it, and mistakes.",
+      "build": "Settle the most common one earlier: in the next plan if it’s about what to build, in an automatic check if it’s a mistake.",
+      "done": "that comment stops coming up in reviews",
+      "post": [
+        "We settled the open questions in the plan, not in pull requests",
+        "https://grovehq.com/blog/why-we-started-grove#what-was-under-the-prototype"
+      ]
+    },
+    "merge": {
+      "when": "The wait from approval to merge needs action.",
+      "title": "Clear what approved work waits on",
+      "ask": "Find what approved work is still waiting on, and remove the most common cause.",
+      "build": "If it’s the button, turn on auto-merge. If it’s a check or a conflict, fix that first.",
+      "done": "3 in 4 approved pull requests merge within {target}",
+      "post": [
+        "An agent brings each reviewer what needs them, with a summary",
+        "https://grovehq.com/blog/software-factory#automate-and-optimize-for-developer-attention"
+      ],
+      "decide": "Check what the slowest ones waited on: someone to press merge, a check, or a conflict."
+    },
+    "aiwait": {
+      "when": "Only AI reviews, and the time from ready to merged needs action.",
+      "title": "Find what holds work up once it’s ready",
+      "ask": "Find what finished work waits on after the AI review, and fix the most common cause.",
+      "decide": "Go through the ten slowest and note what each waited on: a fix after AI’s review, a check, or someone to press merge.",
+      "build": "Fix the most common one first. If it’s the button, let work merge itself once AI and the checks are clean.",
+      "done": "3 in 4 pull requests merge within {target} of being ready"
+    },
+    "pile": {
+      "when": "More pull requests are open for each builder, and no more of them merge.",
+      "title": "Finish what’s open before starting more",
+      "ask": "Merge or close what’s already open before anyone starts something new.",
+      "decide": "Go through the open pull requests, oldest first. Finish each one or close it.",
+      "build": "Have each agent test its work in its own running copy of the product before it asks for a review.",
+      "done": "open pull requests stop growing faster than merged ones",
+      "post": [
+        "Each pull request gets its own environment, and the agent tests it before it’s marked ready",
+        "https://grovehq.com/blog/software-factory#bottleneck-2-parallelism-is-the-new-norm"
+      ]
+    },
+    "size": {
+      "when": "The median pull request is too big to review well.",
+      "title": "Split the next big build{inpart}",
+      "ask": "Cut your next big build{inpart} into smaller pull requests that can each ship alone.",
+      "plan": "Cut the next big piece before an agent starts, into pieces that each give a customer something.",
+      "build": "Have the agent open a stack of small pull requests for each project, up to 400 lines.",
+      "done": "the median pull request is under 400 lines",
+      "post": [
+        "A change to some text became a 2,794-line pull request",
+        "https://grovehq.com/blog/ceo-slinging-prs#what-happens-when-you-build-from-a-prompt"
+      ],
+      "read": [
+        [
+          "Google’s guide to splitting a big change",
+          "https://google.github.io/eng-practices/review/developer/small-cls.html#splitting"
+        ],
+        [
+          "DORA on working in small batches",
+          "https://dora.dev/capabilities/working-in-small-batches/"
+        ],
+        [
+          "SmartBear on why reviews miss more past 400 lines",
+          "https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/"
+        ]
+      ],
+      "decide": "Check whether the biggest ones held several things that could have shipped alone."
+    },
+    "rework": {
+      "when": "A part of the product with a lot of rework.",
+      "title": "Find out why code in {part} gets replaced",
+      "ask": "Find why new code in {part} is being replaced so soon, and fix the biggest cause.",
+      "build": "Fix what caused the most of the rest: a question the plan left open, a change nobody tried, or feedback that came late.",
+      "done": "{part} is back on target in your next report",
+      "post": [
+        "What we changed so less of our work was fixing or redoing recent work",
+        "https://grovehq.com/blog/ceo-slinging-prs#what-changed"
+      ],
+      "decide": "Read the biggest replacements there first. Some are planned steps, and those are fine."
+    },
+    "reworkall": {
+      "when": "The team, or a part of the product, is over the rework target.",
+      "title": "Find out why code in {part} gets replaced",
+      "ask": "Find why new code in {part} is being replaced so soon, and fix the biggest cause.",
+      "build": "Fix what caused the most of the rest: a question the plan left open, a change nobody tried, or feedback that came late.",
+      "done": "no more than {target}% of the code you write replaces recent code",
+      "post": [
+        "What we changed so less of our work was fixing or redoing recent work",
+        "https://grovehq.com/blog/ceo-slinging-prs#what-changed"
+      ],
+      "decide": "Read the biggest replacements there first. Some are planned steps, and those are fine."
+    },
+    "upkeep": {
+      "when": "Too much time on keeping the lights on, when no single part keeps being fixed.",
+      "title": "Stop the same bugs coming back",
+      "ask": "Find the bugs that keep coming back, and fix what causes the most of them.",
+      "decide": "Group the last month’s fixes by what went wrong, and pick the group that costs the most time.",
+      "build": "Add one check for it that fails the build and says what to do instead.",
+      "done": "that bug has not come back for a month",
+      "post": [
+        "Checks that fail the build, and that an agent can’t switch off",
+        "https://grovehq.com/blog/trellis-open-source#why-its-needed"
+      ]
+    },
+    "repeat": {
+      "when": "The part of the product that keeps being fixed. It also answers too much time on keeping the lights on.",
+      "title": "Find what keeps breaking in {part}",
+      "ask": "Find out why fixes keep coming in for {part}. If one fault causes most of them, plan one change that ends it.",
+      "decide": "Group the fixes by what went wrong. Pick one person to lead this part, and decide what it should do from here.",
+      "decideLed": "Group the fixes by what went wrong, and decide what this part should do from here.",
+      "plan": "If one fault is still producing fixes, plan one change that ends it, with every case the fixes dealt with. If none is, leave this part alone.",
+      "done": "a month goes by where fixes are a small share of what merges there",
+      "post": [
+        "Five signs that a small fix is really a system",
+        "https://grovehq.com/blog/small-ui-fixes-coding-agents#how-to-tell-a-side-quest-from-a-main-quest"
+      ]
+    },
+    "invest": {
+      "when": "Too much time on platform work.",
+      "title": "Keep only the platform work that clears a problem",
+      "ask": "Keep the platform work that clears a real problem, and stop the rest for now.",
+      "decide": "List the platform work under way and the problem each piece clears today. Stop the ones with no answer.",
+      "plan": "Set how much time each piece you keep can take next month.",
+      "done": "every piece still running names the problem it clears, and has an end date",
+      "post": [
+        "Each change to how we build was made to clear a bottleneck",
+        "https://grovehq.com/blog/software-factory#the-bottlenecks"
+      ]
+    },
+    "little": {
+      "when": "Too little time on platform work.",
+      "title": "Clear the bottleneck that slows builders most",
+      "ask": "Pick the one step that slows builders down most, and set time aside to fix it.",
+      "decide": "Find the step that costs builders the most time, and pick one thing to fix.",
+      "plan": "Set aside time for it next month, and say how you’ll know it worked.",
+      "done": "that step takes half as long",
+      "post": [
+        "Each change to how we build was made to clear a bottleneck",
+        "https://grovehq.com/blog/software-factory#the-bottlenecks"
+      ]
+    },
+    "unplaced": {
+      "when": "New work that no bet covers.",
+      "title": "Make {part} a bet, or stop",
+      "ask": "Decide whether {part} is worth more of your team’s time. If it is, add it to your strategy. If not, stop.",
+      "decide": "Pick one. To keep it, add it to the strategy with who it’s for, and say which bet gets less time. To stop, finish what is already in progress and leave it there.",
+      "done": "the strategy names {part}, or that work has stopped",
+      "post": [
+        "How to tell a side quest from a main quest",
+        "https://grovehq.com/blog/small-ui-fixes-coding-agents#how-to-tell-a-side-quest-from-a-main-quest"
+      ]
+    },
+    "paused": {
+      "when": "New work that no bet covers, on something the founder has already said is paused.",
+      "title": "Keep the pause on {part}",
+      "ask": "Stop new work on {part}, or say why the pause is over.",
+      "decide": "Write the pause into the strategy: nothing new on it without a founder’s yes, and what would end the pause.",
+      "build": "Fix only what blocks a customer.",
+      "done": "a month goes by with nothing new on it that a founder didn’t agree to"
+    },
+    "order": {
+      "when": "A bet ranked first that got less time than one ranked below it.",
+      "title": "Decide if {part} should stay first",
+      "ask": "Decide whether {part} still matters most. Then give it more time, or move it down.",
+      "decide": "Keep it first, or put another bet first this quarter. Change the strategy to match.",
+      "plan": "Give the one you choose a single product lead, who makes the day-to-day decisions.",
+      "done": "the strategy says which bet comes first and who leads it",
+      "post": [
+        "Every decision needs exactly one owner",
+        "https://grovehq.com/blog/who-gets-to-decide#one-project-one-product-lead"
+      ]
+    },
+    "grewbet": {
+      "when": "A bet that takes much more time than it did.",
+      "title": "Decide if {part} should get this much time",
+      "ask": "Decide whether {part} is worth this much of your team’s time, and set a share for it.",
+      "decide": "Keep it on purpose and say which bet gives up the time, or bring it back down. Change the strategy to match.",
+      "plan": "Move what can wait out of next month’s plan.",
+      "done": "the strategy says how much time it gets, and next month’s plan matches"
+    },
+    "grew": {
+      "when": "A part of the product that takes much more time than it did.",
+      "title": "Decide if {part} should keep growing",
+      "ask": "Decide whether {part} is worth this much of your team’s time, or cap it.",
+      "decide": "Compare what it has grown into with what you set out to build. Keep it on purpose, or finish what is in progress and stop there.",
+      "done": "the strategy says why it gets this much time, or it has stopped growing",
+      "post": [
+        "Five signs that a small fix is really a system",
+        "https://grovehq.com/blog/small-ui-fixes-coding-agents#how-to-tell-a-side-quest-from-a-main-quest"
+      ]
+    },
+    "over": {
+      "when": "A bet that got more time than the founder’s ideal.",
+      "title": "Bring {part} back to the time you want it to get",
+      "ask": "Move some of the time {part} gets to a bet that got too little.",
+      "decide": "Choose what on it can wait, or expect more for it.",
+      "plan": "Move that time to the bet furthest below its ideal.",
+      "done": "its share of the last 30 days is close to what you expected"
+    },
+    "split": {
+      "when": "The founder has not said how much time each bet should get.",
+      "title": "Choose how much time each bet should get",
+      "ask": "Say what share of your team’s time each bet should get, so you can see when it drifts.",
+      "decide": "Write down the share of builder time each bet should get, and what gets less.",
+      "plan": "Check next month’s plan against it.",
+      "done": "the strategy gives each bet a share, and next month’s plan matches it"
+    },
+    "nobets": {
+      "when": "No bets were named.",
+      "title": "Choose your next three bets",
+      "ask": "Name the three things that matter most this quarter, so you can see if your time goes to them.",
+      "decide": "Look at what the time went on, and pick what you would choose again.",
+      "plan": "Write down three bets, then run this report against them.",
+      "done": "the report shows how much time went on each of them"
+    },
+    "settled": {
+      "when": "A part that kept being fixed, whose fixes have already dropped.",
+      "title": "Check that {part} stays settled",
+      "ask": "Check that the fixes to {part} have really stopped, and only act if they haven’t.",
+      "decide": "Hold off planning it again. Look at its fixes next month, and plan it as a whole only if they are back.",
+      "done": "another month goes by with few fixes there"
+    },
+    "stopped": {
+      "when": "New work that no bet covers, which has already stopped.",
+      "title": "Say whether {part} is finished or paused",
+      "ask": "Say whether {part} is done or on hold, so nobody picks it up by accident.",
+      "decide": "Write it into the strategy either way, so nobody picks it up again without a decision.",
+      "done": "the strategy says {part} is finished, or what would restart it"
+    },
+    "planless": {
+      "when": "Plan quality scores low, and no plan from before the build was found for most of the work without a clear one.",
+      "title": "Catch the new work that starts with no plan",
+      "ask": "Agree which work needs a short plan before it’s built, and write one for the next project.",
+      "decide": "Look at what those projects were. Agree which work needs a plan before it starts, and how short that plan can be.",
+      "plan": "Write the next one before its build: who it’s for and why, a result you can check, what’s out of scope and the edge cases.",
+      "build": "Name the plan in every pull request, so anyone can find it.",
+      "done": "at least {target}% of new work starts from a clear plan"
+    },
+    "findplans": {
+      "when": "Plan quality scores low because a plan was found for under one in ten projects.",
+      "title": "Check where your plans are kept",
+      "ask": "Check whether your plans live somewhere this report didn’t look. If there aren’t any, write the next one before its build.",
+      "decide": "Look for plans in the places the team writes them, such as Linear, Notion or a folder. If there are some, read them and update this report.",
+      "plan": "If there are none, write the next one before its build: who it’s for and why, a result you can check, what’s out of scope and the edge cases.",
+      "build": "Name the plan in every pull request, so anyone can find it.",
+      "done": "at least {target}% of new work starts from a clear plan"
+    },
+    "plangap": {
+      "when": "Plan quality scores low, and the plans that were written leave something out. The kit fills in what is missing most often.",
+      "title": "Make every plan say {gap}",
+      "ask": "Add {gap} to your next plan before it’s built, and to every plan after it.",
+      "decide": "Take the plan that is next to be built, and find what it leaves out.",
+      "plan": "Add {gap} before the build starts. Then add the question to whatever you plan from, so the next plan asks it too.",
+      "done": "at least {target}% of new work starts from a clear plan"
+    },
+    "aireview": {
+      "when": "AI reviews under 80% of pull requests, and no other action already says so.",
+      "title": "Have AI review every pull request",
+      "ask": "Turn on AI review for every pull request, so bugs are caught before a person looks.",
+      "decide": "Pick one AI reviewer, and agree that it goes first on every pull request.",
+      "build": "Turn it on for every repository. Tell authors to fix or answer what it finds before a person looks.",
+      "done": "AI reviews at least 9 in 10 pull requests",
+      "post": [
+        "AI reviews the code first, then people review the structure",
+        "https://grovehq.com/blog/software-factory#combine-human-and-automated-reviews"
+      ]
+    },
+    "aifirst": {
+      "when": "Where both review, a person starts before the AI reviewer on more than 1 in 5.",
+      "title": "Let the AI review finish before a person starts",
+      "ask": "Hold off asking a person until the AI review is done and what it found is fixed.",
+      "decide": "Agree that a person is asked only once what the AI found is fixed or answered.",
+      "build": "Have the reviewer asked automatically at that point, and not when the pull request opens.",
+      "done": "AI goes first on at least 9 in 10 pull requests that both review",
+      "post": [
+        "AI reviews the code first, then people review the structure",
+        "https://grovehq.com/blog/software-factory#combine-human-and-automated-reviews"
+      ]
+    },
+    "brief": {
+      "when": "More than 1 in 5 pull requests over 50 lines have next to no description.",
+      "title": "Have the agent write a brief for each reviewer",
+      "ask": "Have your agent open every pull request with a short note: what changed, why, and how it’s built.",
+      "decide": "Agree on what a brief says: what the change does, why it’s needed and how it’s built.",
+      "build": "Add that to the agent’s instructions, so every pull request opens with one.",
+      "done": "at least 9 in 10 pull requests over 50 lines say what they do and why",
+      "post": [
+        "An agent brings each reviewer what needs them, with a summary",
+        "https://grovehq.com/blog/software-factory#automate-and-optimize-for-developer-attention"
+      ]
+    },
+    "reapprove": {
+      "when": "Once changes asked for in review are made, 1 in 4 pull requests waits over 4 working hours for approval.",
+      "title": "Approve as soon as the changes asked for are made",
+      "ask": "Have an agent check that the changes a reviewer asked for were made, then approve, so finished work isn’t left waiting.",
+      "decide": "Agree when an agent may approve: every change asked for is made, and nothing else moved.",
+      "build": "Have an agent check for that on a schedule, then approve, or say what is still missing.",
+      "done": "3 in 4 are approved within {target} of the changes being made",
+      "post": [
+        "An agent approves once the changes asked for are made",
+        "https://grovehq.com/blog/software-factory#automate-and-optimize-for-developer-attention"
+      ]
+    },
+    "conflicts": {
+      "when": "More than 15% of approved pull requests take in the main branch before they merge.",
+      "title": "Have an agent bring approved work up to date",
+      "ask": "Have an agent update approved work that has fallen behind, so nobody has to do it by hand.",
+      "decide": "Agree that an agent handles this, and asks the author only when two changes disagree.",
+      "build": "Have it look for approved work that has fallen behind, fix it and run the checks again.",
+      "done": "no more than 5% of approved pull requests have to take in newer code",
+      "post": [
+        "An agent is sent to fix a merge conflict as soon as one shows",
+        "https://grovehq.com/blog/software-factory#automate-and-optimize-for-developer-attention"
+      ]
+    },
+    "risky": {
+      "when": "More than 5% of the pull requests that touch sign-in, permissions, payments or the shape of the data merge with no person approving.",
+      "title": "Get a person’s yes on the riskiest code",
+      "ask": "Require one named person’s approval on sign-in, permissions, payments and data changes.",
+      "decide": "List the few folders where a mistake would hurt most, and name who approves changes to each.",
+      "build": "Require that person’s approval there. Give those changes a second AI review that looks only for security problems.",
+      "done": "a person approves every pull request that touches those folders",
+      "post": [
+        "Changes to the parts that matter most get a review of their own",
+        "https://grovehq.com/blog/software-factory#automate-and-optimize-for-developer-attention"
+      ]
+    },
+    "drafts": {
+      "when": "Fewer than half of pull requests start as a draft.",
+      "title": "Keep work in draft until the agent has tested it",
+      "ask": "Have your agent open work as a draft, test it, and only then mark it ready for review.",
+      "decide": "Agree that ready means the agent has used the change in a running copy, and it worked.",
+      "build": "Tell the agent to open a draft, test it, fix what it finds, and only then mark it ready.",
+      "done": "at least 3 in 4 pull requests start as a draft",
+      "post": [
+        "The agent tests its own work, and only then marks it ready",
+        "https://grovehq.com/blog/software-factory#bottleneck-2-parallelism-is-the-new-norm"
+      ]
+    },
+    "copies": {
+      "when": "Fewer than 80% of the latest pull requests, in repositories with screens, show a running copy to test in.",
+      "title": "Give every pull request its own running copy",
+      "ask": "Set up a running copy of the product for each pull request, so agents and people can try the change.",
+      "decide": "Pick the parts of the product an agent has to be able to use for real before a person looks.",
+      "build": "Set up a separate copy for each pull request, drafts too, and tell the agent how to find and use it.",
+      "done": "at least 9 in 10 pull requests get a running copy",
+      "post": [
+        "Each pull request gets its own environment, even as a draft",
+        "https://grovehq.com/blog/software-factory#bottleneck-2-parallelism-is-the-new-norm"
+      ]
+    },
+    "gate": {
+      "when": "At least one of tests, a linter, type checks and a security scan was not found. Type checks are looked for only in TypeScript and Python.",
+      "title": "Add the checks that are missing",
+      "ask": "Turn on the checks your build doesn’t run yet: {missing}.",
+      "decide": "Agree that a pull request can’t merge while one of these is failing.",
+      "build": "Add {missing}. Run them on every pull request, and on the agent’s machine first.",
+      "done": "every one of them runs on every pull request, and a failure stops the merge",
+      "post": [
+        "Checks that fail the build, not reminders in a prompt",
+        "https://grovehq.com/blog/software-factory#derisk-it"
+      ]
+    },
+    "rules": {
+      "when": "No check on how the code fits together was found.",
+      "title": "Turn your worst risk into a rule that fails the build",
+      "ask": "Pick the one mistake you could least afford, and have the build block any pull request that makes it.",
+      "decide": "Name the one mistake you could least afford, such as a page anyone can open without signing in.",
+      "build": "Make one safe way to do it, and a check that fails any pull request that goes around it.",
+      "done": "one rule guards that mistake on every pull request",
+      "post": [
+        "What to guard first, and how a rule can hold it",
+        "https://grovehq.com/blog/trellis-open-source#the-patterns"
+      ]
+    },
+    "looks": {
+      "when": "The product has screens, and no check on design rules was found.",
+      "title": "Make the build catch off-brand screens",
+      "ask": "Have the build block any screen that doesn’t use your own colors, sizes and components.",
+      "decide": "Put your colors, sizes and components in a few files, and name who approves changes to them.",
+      "build": "Add checks that fail a pull request that uses anything else.",
+      "done": "a screen that breaks the design rules can’t merge",
+      "post": [
+        "How the build holds a design system, so nobody reviews for it",
+        "https://grovehq.com/blog/trellis-design-police#the-approach-high-level"
+      ]
+    },
+    "owned": {
+      "when": "Under 90% of the files that hold the checks have a named owner.",
+      "title": "Name who can change the checks",
+      "ask": "Name one or two people who have to approve any change to your checks.",
+      "decide": "Pick one or two people who must agree before a check is changed.",
+      "build": "List the files that hold the checks in CODEOWNERS, and require an owner’s approval on them.",
+      "done": "every file that holds a check has a named owner",
+      "post": [
+        "An agent can propose a change to a check, and a person has to agree",
+        "https://grovehq.com/blog/trellis-open-source#what-a-frame-is"
+      ]
+    },
+    "switchoff": {
+      "when": "At least 3% of pull requests add a line that switches a check off.",
+      "title": "Agree on when a check can be switched off",
+      "ask": "Agree who can approve switching a check off, and have the build block the rest.",
+      "decide": "Agree on who may approve an exception, and where the reason is written down.",
+      "build": "Add a check that fails any pull request that adds one of these lines. Have its message say what to do instead.",
+      "done": "no more than 1% of pull requests switch a check off",
+      "post": [
+        "Text an agent may not add, with a list of approved exceptions",
+        "https://grovehq.com/blog/trellis-open-source#the-text-matchers"
+      ]
+    }
+  },
+  "aireview": {
+    "look": "See whether an AI reviewer is set up in each repository. For ten pull requests it left alone, say why: its settings, the author, the size, or because nothing is set up. A review run on somebody’s own machine leaves no trace on GitHub, so ask me if we do that.",
+    "with": {
+      "text": "Your agent finds which pull requests AI leaves alone and why, then proposes how to cover them all. Once you agree, it writes that up as a project in Grove.",
+      "ask": "Name the reviewer and its settings, what it should leave alone so it doesn’t nitpick, and what it costs a month for a team our size.",
+      "yes": "write it up as a project in Grove, and show me before anyone builds it."
+    },
+    "diy": {
+      "text": "Your agent finds which pull requests AI leaves alone and why, then proposes how to cover them all.",
+      "ask": "Name the reviewer and its settings, what it should leave alone so it doesn’t nitpick, and what it costs a month for a team our size.",
+      "yes": "show me the file or setting before you change it."
+    }
+  },
+  "aifirst": {
+    "look": "Take 20 pull requests where a person reviewed before the AI did. Say what the person found that the AI also found, and what asked them to start.",
+    "with": {
+      "text": "Your agent finds what people catch that AI would have caught minutes later, then proposes when to ask them. Once you agree, it writes that up as a project in Grove.",
+      "ask": "Say what would ask the reviewer, and when. It should not add to the wait for a first review.",
+      "yes": "write it up as a project in Grove, and show me before anyone builds it."
+    },
+    "diy": {
+      "text": "Your agent finds what people catch that AI would have caught minutes later, then proposes when to ask them.",
+      "ask": "Say what would ask the reviewer, and when. It should not add to the wait for a first review.",
+      "yes": "show me the file or setting before you change it."
+    }
+  },
+  "brief": {
+    "look": "Read the descriptions of 20 recent pull requests over 50 lines. For each, say if a reviewer could tell what it does, why it’s needed and how it’s built without opening the code.",
+    "with": {
+      "text": "Your agent finds what reviewers can’t tell from a pull request, then drafts the brief it should open with. Once you agree, it writes that up as a project in Grove.",
+      "ask": "Show the brief it would have written for two of those pull requests, and the lines to add to the agent’s instructions.",
+      "yes": "write it up as a project in Grove, and show me before anyone builds it."
+    },
+    "diy": {
+      "text": "Your agent finds what reviewers can’t tell from a pull request, then drafts the brief it should open with.",
+      "ask": "Show the brief it would have written for two of those pull requests, and the lines to add to the agent’s instructions.",
+      "yes": "show me the lines before you add them to the agent’s instructions, such as CLAUDE.md or AGENTS.md."
+    }
+  },
+  "reapprove": {
+    "look": "Take the 20 longest waits between the last change and the approval. Say if the reviewer had anything more to say, or only had to come back to it.",
+    "with": {
+      "text": "Your agent finds the approvals that only waited for someone to come back, then proposes which of them an agent could give. Once you agree, it writes that up as a project in Grove.",
+      "ask": "Say exactly when the agent may approve, when it must ask a person, and which parts of the code it never approves.",
+      "yes": "write it up as a project in Grove, and show me before anyone builds it."
+    },
+    "diy": {
+      "text": "Your agent finds the approvals that only waited for someone to come back, then proposes which of them an agent could give.",
+      "ask": "Say exactly when the agent may approve, when it must ask a person, and which parts of the code it never approves.",
+      "yes": "show me the file or setting before you change it."
+    }
+  },
+  "conflicts": {
+    "look": "Take 20 pull requests that took in the main branch after approval. Say which had a real conflict, which only had to be up to date to merge, and which files keep clashing.",
+    "with": {
+      "text": "Your agent finds why approved work has to be brought up to date, then proposes how to stop people doing it by hand. Once you agree, it writes that up as a project in Grove.",
+      "ask": "If most only had to be up to date, propose a merge queue. If they clashed, propose the agent, and name the files to split.",
+      "yes": "write it up as a project in Grove, and show me before anyone builds it."
+    },
+    "diy": {
+      "text": "Your agent finds why approved work has to be brought up to date, then proposes how to stop people doing it by hand.",
+      "ask": "If most only had to be up to date, propose a merge queue. If they clashed, propose the agent, and name the files to split.",
+      "yes": "show me the file or setting before you change it."
+    }
+  },
+  "risky": {
+    "look": "Check each folder this counted: it went by names such as auth, billing and migrations, so some may be harmless. For the rest, say what merged with no person approving.",
+    "with": {
+      "text": "Your agent finds the riskiest folders and who has been approving them, then proposes who must. Once you agree, it writes that up as a project in Grove.",
+      "ask": "List the folders, who would approve each, and how many pull requests a week that would hold for a person.",
+      "yes": "write it up as a project in Grove, and show me before anyone builds it."
+    },
+    "diy": {
+      "text": "Your agent finds the riskiest folders and who has been approving them, then proposes who must.",
+      "ask": "List the folders, who would approve each, and how many pull requests a week that would hold for a person.",
+      "yes": "show me the file or setting before you change it."
+    }
+  },
+  "drafts": {
+    "look": "Take 20 recent pull requests that opened as ready. Say how many had more commits after that, and what those fixed.",
+    "with": {
+      "text": "Your agent finds what gets fixed after work is called ready, then proposes what it should test first. Once you agree, it writes that up as a project in Grove.",
+      "ask": "Write the steps the agent would follow from opening a draft to marking it ready, and how it shows what it tested.",
+      "yes": "write it up as a project in Grove, and show me before anyone builds it."
+    },
+    "diy": {
+      "text": "Your agent finds what gets fixed after work is called ready, then proposes what it should test first.",
+      "ask": "Write the steps the agent would follow from opening a draft to marking it ready, and how it shows what it tested.",
+      "yes": "show me the lines before you add them to the agent’s instructions, such as CLAUDE.md or AGENTS.md."
+    }
+  },
+  "copies": {
+    "look": "See how a change is tried before it merges today, such as browser tests or a shared test site. GitHub shows only copies that left a deployment, a check or a link there, so look for others first.",
+    "with": {
+      "text": "Your agent finds how each change is tried before it merges, then proposes the simplest way to give each a copy. Once you agree, it writes that up as a project in Grove.",
+      "ask": "Say what each copy would hold, including its test data, what it costs, and how the agent signs in to it.",
+      "yes": "write it up as a project in Grove, and show me before anyone builds it."
+    },
+    "diy": {
+      "text": "Your agent finds how each change is tried before it merges, then proposes the simplest way to give each a copy.",
+      "ask": "Say what each copy would hold, including its test data, what it costs, and how the agent signs in to it.",
+      "yes": "set it up for one pull request first, and show me it working."
+    }
+  },
+  "gate": {
+    "look": "Confirm which of tests, a linter, type checks and a security scan run on every pull request, in each repository. Then see if a failure stops the merge.",
+    "with": {
+      "text": "Your agent confirms which checks are missing, then proposes which to add first. Once you agree, it writes that up as a project in Grove.",
+      "ask": "Say which to add first, how long it adds to each pull request, and what to do about what already fails today.",
+      "yes": "write it up as a project in Grove, and show me before anyone builds it."
+    },
+    "diy": {
+      "text": "Your agent confirms which checks are missing, then proposes which to add first.",
+      "ask": "Say which to add first, how long it adds to each pull request, and what to do about what already fails today.",
+      "yes": "show me the file or setting before you change it."
+    }
+  },
+  "rules": {
+    "look": "Look for the mistakes we could least afford: a route with no sign-in check, or one customer’s data reaching another. For each, say what stops it today: a rule, a person, or nothing.",
+    "with": {
+      "text": "Your agent finds the mistakes only a careful reviewer would catch, then proposes the first one to make impossible. Once you agree, it writes that up as a project in Grove.",
+      "ask": "Pick one. Show the single safe way, the check that guards it, and what already breaks it today. Its message should tell an agent what to do instead.",
+      "yes": "write it up as a project in Grove, and show me before anyone builds it."
+    },
+    "diy": {
+      "text": "Your agent finds the mistakes only a careful reviewer would catch, then proposes the first one to make impossible.",
+      "ask": "Pick one. Show the single safe way, the check that guards it, and what already breaks it today. Its message should tell an agent what to do instead.",
+      "yes": "show me the file or setting before you change it."
+    }
+  },
+  "looks": {
+    "look": "See where the colors, sizes and components are defined. Count the places in the code that go around them, and which part of the product has the most.",
+    "with": {
+      "text": "Your agent counts where screens go around your design, then proposes the first rule to add. Once you agree, it writes that up as a project in Grove.",
+      "ask": "Propose one rule to start with, such as colors, what it would flag today, and how an exception gets approved.",
+      "yes": "write it up as a project in Grove, and show me before anyone builds it."
+    },
+    "diy": {
+      "text": "Your agent counts where screens go around your design, then proposes the first rule to add.",
+      "ask": "Propose one rule to start with, such as colors, what it would flag today, and how an exception gets approved.",
+      "yes": "show me the file or setting before you change it."
+    }
+  },
+  "owned": {
+    "look": "List the files that decide what a pull request must pass, and who owns each. See if GitHub is set to require an owner’s approval, since the file alone does nothing.",
+    "with": {
+      "text": "Your agent lists the files that hold your checks and who can change them, then proposes an owner for each. Once you agree, it writes that up as a project in Grove.",
+      "ask": "Keep the list as short as it can be. Name the owner of each, and say how often it changed in this report’s days.",
+      "yes": "write it up as a project in Grove, and show me before anyone builds it."
+    },
+    "diy": {
+      "text": "Your agent lists the files that hold your checks and who can change them, then proposes an owner for each.",
+      "ask": "Keep the list as short as it can be. Name the owner of each, and say how often it changed in this report’s days.",
+      "yes": "show me the file or setting before you change it."
+    }
+  },
+  "switchoff": {
+    "look": "Read each line that switched a check off. Sort them into fair exceptions, shortcuts, and checks that are wrong too often. Say which check gets switched off most.",
+    "with": {
+      "text": "Your agent sorts the switched-off checks into fair exceptions and shortcuts, then proposes what to block. Once you agree, it writes that up as a project in Grove.",
+      "ask": "List what to block, the exceptions that would stay, and any check to fix or drop because it’s wrong too often.",
+      "yes": "write it up as a project in Grove, and show me before anyone builds it."
+    },
+    "diy": {
+      "text": "Your agent sorts the switched-off checks into fair exceptions and shortcuts, then proposes what to block.",
+      "ask": "List what to block, the exceptions that would stay, and any check to fix or drop because it’s wrong too often.",
+      "yes": "show me the file or setting before you change it."
+    }
+  }
+}

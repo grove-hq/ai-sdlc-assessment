@@ -1,0 +1,141 @@
+{
+  "groups": [
+    {
+      "value": "perBuilderWeek", "withAI": "Other developers, daily AI",
+      "rows": [
+        ["Other developers, no AI", 1.5],
+        ["Other developers, daily AI", 2.4]
+      ],
+      "source": "Other developers' pull requests are medians from [DX's guide to measuring AI](https://getdx.com/blog/ai-measurement-framework-guide/),"
+    },
+    {
+      "value": "medianLines", "withAI": "Other teams, with AI help",
+      "rows": [
+        ["Other teams, no AI", 26],
+        ["Other teams, with AI help", 96],
+        ["Other teams, agent alone", 89]
+      ],
+      "source": "and their sizes from [LinearB's 2026 benchmarks](https://assets.linearb.io/image/upload/v1765300694/resources/LinearB_2026_Software_Engineering_Benchmarks_Report.pdf)."
+    }
+  ],
+  "credit": "Other teams: medians from [DX](https://getdx.com/blog/ai-measurement-framework-guide/) (2026) and [LinearB](https://assets.linearb.io/image/upload/v1765300694/resources/LinearB_2026_Software_Engineering_Benchmarks_Report.pdf) (2026).",
+  "note": "All of this counts what merged, not what it was worth. The companies in these studies buy engineering analytics and their developers work full time, so treat the figures as a yardstick, not a ranking.",
+  "stages": [
+    { "id": "early", "name": "an early startup", "pick": "An early startup (seed, Series A)" },
+    { "id": "growth", "name": "a growing company", "pick": "A growing company (Series B, Series C)" },
+    { "id": "established", "name": "an established company", "pick": "An established company (Series D or later, public)" }
+  ],
+  "value": {
+    "step": 1.5, "pace": 40, "hold": 95, "least": 3, "judge": 30, "steady": 1.05,
+    "bets": "You named no bets, so every pull request of new work that needed no fix within three weeks counts here, and strategy adds nothing. The rest is worked out as below.",
+    "split": "You didn’t say how much time each bet should get, so all the new work on your bets counts here, and strategy adds nothing. The rest is worked out as below.",
+    "source": "What counts is pull requests with new work on your bets, up to the time you planned for each, that needed no fix within three weeks. What is possible is what the same team would merge if its time followed your plan, enough of it went on new work, each builder ran more at once and 95% of new work held up. Strategy, planning and delivery can each add half as much again at most, which is this report’s own line. It is set below the doubling that [one company of 802 developers](https://arxiv.org/abs/2607.01904) took ten months to reach. Nobody is asked to pass 40 merged a week, the highest figure we found a team publish (Pulley, December 2026). It is an upper bound and not a forecast: it assumes other work can wait and that reviews keep up. It counts pull requests, not what they were worth to customers."
+  },
+  "kinds": {
+    "title": "Kinds of work",
+    "healthy": {
+      "early": { "new": [60, 90], "invest": [10, 20], "lights": [0, 20] },
+      "growth": { "new": [60, 90], "invest": [10, 20], "lights": [0, 20] },
+      "established": { "new": [60, 90], "invest": [10, 20], "lights": [0, 20] }
+    },
+    "margin": { "points": 5, "share": 0.3 },
+    "rewritten": {
+      "limits": {
+        "early": [5, 7],
+        "growth": [5, 7],
+        "established": [5, 8]
+      }
+    },
+    "notes": {
+      "new": "The average company puts 55% of its effort into new things and 20% into improving what it has (LinearB, about 3,000 companies). This report counts both as new work.",
+      "invest": "The average company puts 15% of its effort into making developers’ work easier: refactoring, test automation and tooling (LinearB, about 3,000 companies).",
+      "lights": "The average company puts 10% of its effort into keeping the lights on (LinearB, about 3,000 companies).",
+      "rework": "Measured in code, not time\nHow much of the code written replaced or fixed code less than 21 days old. Clean-up and new work that builds on recent code are left out.\nThe best 30% of companies are at 5% or less, and the bottom 40% are over 7%, or 8% at the largest (LinearB, 2026). LinearB counts clean-up too, so these levels are generous here."
+    },
+    "credit": {
+      "early": "The targets are ranges around the average split across about 3,000 companies ([LinearB, 2025](https://linearb.io/blog/engineering-benchmarks-2025-devex-developer-productivity)): 75% on new work and improvements, 15% on tooling and refactoring, and 10% on keeping the lights on.",
+      "growth": "The targets are ranges around the average split across about 3,000 companies ([LinearB, 2025](https://linearb.io/blog/engineering-benchmarks-2025-devex-developer-productivity)): 75% on new work and improvements, 15% on tooling and refactoring, and 10% on keeping the lights on.",
+      "established": "The targets are ranges around the average split across about 3,000 companies ([LinearB, 2025](https://linearb.io/blog/engineering-benchmarks-2025-devex-developer-productivity)): 75% on new work and improvements, 15% on tooling and refactoring, and 10% on keeping the lights on."
+    },
+    "source": "The targets are ranges around the average split [LinearB reported in 2025](https://linearb.io/blog/engineering-benchmarks-2025-devex-developer-productivity) across about 3,000 companies: 75% on new work and improvements, 15% on tooling and refactoring, and 10% on keeping the lights on. New work’s range, 60 to 90%, follows where [LinearB](https://linearb.io/blog/software-development-metrics-guide) says trouble starts. The ranges for platform work, 10 to 20%, and upkeep, up to 20%, are this report’s own, set so the three can add up to 100%. They are the same at every stage, because the closest survey, [DX’s](https://getdx.com/research/benchmarks/), finds almost no difference by company size. Each share has a range: where it lands in 8 of 10 resamples of the team's weeks. On target means the share meets the target, and too low or too high means the whole range is more than 5 points past the target, and more than 30% of the target, which is this report's own line. Anything between is just off. Rework's level is from [LinearB's 2026 benchmarks](https://assets.linearb.io/image/upload/v1765300694/resources/LinearB_2026_Software_Engineering_Benchmarks_Report.pdf): 5% or less is where its best 30% of companies are, and over 7%, or 8% at an established company, is where its bottom 40% are. LinearB [counts changes](https://linearb.helpdocs.io/article/zi5bl0hpdh-new-code-metric) that revise or remove code under 21 days old, clean-up included, though it skips near-identical edits and changes within the same branch. This report leaves out clean-up and new work that builds on recent code, so a team is held to those levels a little more gently than LinearB's own customers are."
+  },
+  "waits": {
+    "title": "Waiting",
+    "limits": {
+      "early": { "review": [4, 8], "approve": [8, 16], "merge": [2, 3] },
+      "growth": { "review": [4, 8], "approve": [8, 16], "merge": [2, 3] },
+      "established": { "review": [4, 8], "approve": [8, 16], "merge": [2, 3] }
+    },
+    "source": "The levels for the waits are recommended targets and not measured averages. [GitKraken](https://www.gitkraken.com/blog/healthy-pr-lifecycle-time-benchmarks-targets-2026) aims for a first review within 4 business hours, ideally 2, approval within one business day after that, and merging within 2 hours, and says over 3 deserves a look. [Google](https://google.github.io/eng-practices/review/reviewer/speed.html) asks for a first answer within one business day. Fair for approval, two working days, is this report’s own. They are the same for companies of every size. Each is held to the time 3 in 4 pull requests came in under, not the average."
+  },
+  "merged": {
+    "limits": { "early": [2.4, 1.5], "growth": [2.4, 1.5], "established": [2.4, 1.5] },
+    "exceptional": 20,
+    "best": {
+      "perWeek": 40,
+      "teams": [
+        ["Pulley", "40 or more", "https://www.lesswrong.com/posts/Lrrnm3iujc6hgRXsC/touring-pulley-s-software-factory"],
+        ["Coinbase's Base team", "about 30", "https://unchainedcrypto.com/bases-weekly-pull-requests-per-engineer-are-up-tenfold-this-year-jesse-pollak-says/"]
+      ]
+    },
+    "source": "For output, Room to grow starts at [DX's](https://getdx.com/uploads/ai-assisted-engineering-q1-impact-report.pdf) median for developers who use AI every day (2.4), and Fair at its median for those who use none (1.5), at every company stage. Exceptional, 20 or more, is what [GitLab](https://handbook.gitlab.com/handbook/engineering/devops/measuring-productivity/) sets for its modular services. It is one company's bar, not a survey. DX counts each developer and this counts full-time builders, so a team with part-time builders reads higher here. The highest published rates are what named teams said of themselves in December 2026: [Pulley](https://www.lesswrong.com/posts/Lrrnm3iujc6hgRXsC/touring-pulley-s-software-factory) 40 or more, and [Base](https://unchainedcrypto.com/bases-weekly-pull-requests-per-engineer-are-up-tenfold-this-year-jesse-pollak-says/), Coinbase's blockchain, about 30. Neither said how it counted, so they show how far others have got, not a level to hold a team to."
+  },
+  "size": {
+    "limit": 400,
+    "credit": "Past 400 lines, reviewers find fewer of the problems ([SmartBear's study](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/) of code review at Cisco).",
+    "source": "A median pull request over 400 lines is marked too big at every company stage, because [SmartBear's study](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/) of code review at Cisco found that reviewers catch fewer problems beyond that."
+  },
+  "line": {
+    "ready": {
+      "limits": { "early": [90, 60, 42], "growth": [90, 60, 42], "established": [90, 60, 42] },
+      "note": "On target is 60 to 90%. [LinearB](https://linearb.io/blog/software-development-metrics-guide) says trouble tends to start when new features take under 40% or over 70% of the time, with about 20% more on improvements. Poor, under 42%, is this report’s own line.",
+      "source": "New work coming in is the share of builder time that went on new work, the same figure as New work under Kinds of work. It has a range to be in, 60 to 90%, because more isn’t better. [LinearB](https://linearb.io/blog/software-development-metrics-guide) says teams that spend under 40% of their time on new features tend to struggle, teams over 70% build up maintenance problems, and healthy teams put about 20% more into improving what they have. This report counts both as new work, so it adds the two. [DX](https://getdx.com/research/benchmarks/) finds the middle company spends 58% on new features and the top 10% spend 65%. It leaves out maintenance, support and bug fixes, and doesn’t say where improvements go. Its middle figure hardly changes with company size, so the range is the same at every stage. Fair is just outside the range on either side, and Poor is under 70% of its lower end, which is this report’s own line. LinearB’s split has no group for rework, so here fixes to recent code count as time not spent on new work. The report can’t tell a team with nothing planned from one that chose to fix things first. Where the tracker keeps the day each plan was ready to build, the report also shows how many weeks of planned work were ready to start. That is plans ready and not started, divided by the builds the team starts in a week. The range of one to two weeks is this report's own, because no source we found publishes one, and it doesn't change the score."
+    },
+    "plan": {
+      "limits": { "early": [90, 75, 50], "growth": [90, 75, 50], "established": [90, 75, 50] },
+      "redone": { "early": [2, 5, 7], "growth": [3, 5, 7], "established": [2, 5, 8] },
+      "note": "These lines are this report’s own, because we found no published ones. Under half means most new work starts without a clear plan. Four of the five questions follow published advice by [GitHub](https://docs.github.com/en/copilot/tutorials/cloud-agent/get-the-best-results), [Basecamp](https://basecamp.com/shapeup/1.5-chapter-06) and [INVEST](https://xp123.com/articles/invest-in-good-stories-and-smart-tasks/). The fifth, whether every decision is settled, is this report’s own, because whatever is left open gets guessed during the build.",
+      "source": "Plan quality is the share of new work that started from a clear plan. An agent finds what was written before each build began, in a tracker, a GitHub issue or a spec file, as it read that day where a record is kept. It asks five questions: who it’s for and why, a result you can check, what’s out of scope, what happens in the edge cases, and whether every decision is settled. Why it matters can be what people will be able to do or what goes wrong for them today, and it can come from the feature or epic the plan belongs to. Each yes has to be words copied from the text, and a clear plan answers at least four. Four of the questions follow [GitHub’s advice on tasks for agents](https://docs.github.com/en/copilot/tutorials/cloud-agent/get-the-best-results) (what is wanted, and how to accept it), [Basecamp’s Shape Up](https://basecamp.com/shapeup/1.5-chapter-06) (the problem, the risky cases and what is left out) and [INVEST](https://xp123.com/articles/invest-in-good-stories-and-smart-tasks/) (its value, and a test for it). The fifth, whether every decision is settled, is this report’s own. New work under 100 changed lines is left out, because [Google’s guide](https://google.github.io/eng-practices/review/developer/small-cls.html) calls 100 lines a reasonable size for one small change. A pull request’s description is nearly always written once the work is done, so by itself it counts as no plan. When it names a ticket nobody could open here, it stands in for that ticket, and has to answer all five because it was written knowing how the work turned out. That is still a guess at what the ticket said, so connect the tracker for a truer score. The levels are this report’s own, because no source we found publishes one: 90% or more is Exceptional, 75% Room to grow and 50% Fair. A clear plan is not proof of a good one, and the report doesn’t claim that clear plans lead to fewer fixes."
+    },
+    "stock": {
+      "limits": { "early": [2, 0.5, 0.2, 4], "growth": [2, 0.5, 0.2, 4], "established": [2, 0.5, 0.2, 4] },
+      "note": "This report’s own lines, because we found no published ones for teams that build with agents. The nearest is [Atomic Object’s guide](https://atomicobject.com/agentic-engineering/definition), which keeps plans at least one iteration ahead and runs two iterations a week.",
+      "source": "Plans ready to build is how many weeks of planned work were ready to start, on average, at the pace the team starts builds. It’s shown only where the tracker keeps the day each plan was ready. It has a range to be in, half a week to 2 weeks, because too few leaves builders waiting and too many go stale. Older advice to keep one or two sprints ready is left out: it assumes people write the code, and a product built with agents changes too much in a month. The lines are this report’s own. The nearest guide is [Atomic Object’s](https://atomicobject.com/agentic-engineering/definition), which keeps plans at least one iteration ahead and runs two iterations a week."
+    },
+    "par": {
+      "limits": { "early": [7, 4, 2], "growth": [7, 4, 2], "established": [7, 4, 2] },
+      "note": "This report’s own lines, since nobody publishes any for a day. The nearest is [a 2026 study](https://arxiv.org/abs/2609.33113), where most developers ran two to four agents at the same moment.",
+      "source": "Pull requests in a day is how many each builder worked on in a day they built, on average. It doesn’t say how many were being built at once: small ones done in turn count too, and work before the first commit can’t be seen. The levels are this report's own, because no source we found publishes one: 7 or more is Exceptional, 4 or more Room to grow, 2 or more Fair. [A 2026 study](https://arxiv.org/abs/2609.33113) of 14 developers who regularly run agents side by side found most ran two to four at once, which is a moment and not a day, so it is a guide to these levels and not their source."
+    },
+    "build": {
+      "limits": { "early": [0, 4, 23], "growth": [0, 6, 31], "established": [1, 6, 26] },
+      "note": "From [LinearB’s 2026 benchmarks](https://linearb.io/resources/engineering-benchmarks) for coding time: the top 10%, 30% and 60% of companies this size.",
+      "source": "Build speed runs from a pull request's first commit to ready for review, nights and weekends included, and three in four were faster than the figure shown. The levels are [LinearB's 2026 benchmarks](https://linearb.io/resources/engineering-benchmarks) for coding time: the top 10%, 30% and 60% of companies of each size. Work done before the first commit leaves no trace on GitHub, so the real build is longer."
+    },
+    "test": {
+      "limits": { "early": [5, 10, 20], "growth": [5, 10, 20], "established": [5, 10, 20] },
+      "note": "This report’s own lines, since nobody publishes this. The nearest is [DORA’s 2025 survey](https://services.google.com/fh/files/misc/2025_state_of_ai_assisted_software_development.pdf), where 27% of people said 8% or fewer of their releases were unplanned bug fixes.",
+      "source": "Test quality is the share of new work that needed a fix within three weeks of merging, where the fix changed at least five of its lines. An agent reads each of those fixes and leaves out the ones that repaired nothing the first had shipped. A fix that only adds lines is not seen, so the real share is higher. Only new work with three full weeks behind it counts. The levels are this report's own: up to 5% is Exceptional, 10% Room to grow and 20% Fair. No source measures quite this. The nearest is [DORA's 2025 survey](https://services.google.com/fh/files/misc/2025_state_of_ai_assisted_software_development.pdf), where 13% of the people asked said up to 4% of their releases were unplanned bug fixes, 27% said up to 8% and 53% up to 16%. The report cannot see how anyone tested."
+    },
+    "review": {
+      "people": { "review": [2, 4, 8], "approve": [4, 8, 16], "merge": [1, 2, 3] },
+      "limits": {
+        "early": { "review": [1, 5, 17], "approve": [7, 22, 41], "merge": [1, 3, 17] },
+        "growth": { "review": [1, 6, 16], "approve": [16, 24, 46], "merge": [1, 5, 19] },
+        "established": { "review": [1, 4, 13], "approve": [14, 23, 45], "merge": [1, 4, 16] }
+      },
+      "note": "These are recommended targets, in working hours, because no source we found measures many companies that way. [GitKraken](https://www.gitkraken.com/blog/healthy-pr-lifecycle-time-benchmarks-targets-2026) aims for a first review within 4, ideally 2, and [Google](https://google.github.io/eng-practices/review/reviewer/speed.html) for one business day at most.",
+      "aiOnly": "The lines are for the wait for a first review, from [LinearB’s 2026 benchmarks](https://linearb.io/resources/engineering-benchmarks). When nobody comments, LinearB [times that wait](https://linearb.helpdocs.io/article/0vif1ihmgc-how-is-cycle-time-calculated) up to the merge, so this does the same.",
+      "source": "Where people review, Review speed counts working hours, 9 to 5 on weekdays, since nobody is expected to review at night. The slowest of the first review, approval and merging sets the score. The levels are recommended targets, not measured averages: [GitKraken](https://www.gitkraken.com/blog/healthy-pr-lifecycle-time-benchmarks-targets-2026) aims for a first review within 4 business hours, ideally 2, approval within one business day after that, and merging within 2 hours, ideally 1, and says over 3 deserves a look. It doesn’t say whether its merging hours are working hours. [Google](https://google.github.io/eng-practices/review/reviewer/speed.html) asks for a first answer within one business day. Exceptional and Fair for approval, 4 and 16 hours, are this report’s own. Only a person’s review counts, and AI’s is shown and not scored. Where only AI reviews, the score is every hour from ready to merged, since AI works at night too, held to [LinearB’s 2026 benchmarks](https://linearb.io/resources/engineering-benchmarks) for a first review, because LinearB [times that wait](https://linearb.helpdocs.io/article/0vif1ihmgc-how-is-cycle-time-calculated) up to the merge when nobody comments. Where nothing reviews, there is no score."
+    },
+    "out": { "note": "Room to grow starts at the median for developers who use AI every day ([DX, 2026](https://getdx.com/uploads/ai-assisted-engineering-q1-impact-report.pdf)). Exceptional is what [GitLab sets](https://handbook.gitlab.com/handbook/engineering/devops/measuring-productivity/) for its modular services. It asks 5 to 10 a week of its main codebase." }
+  },
+  "openSource": "[GitLab's target](https://handbook.gitlab.com/handbook/engineering/devops/measuring-productivity/) of at most 2 open per engineer is one some of its own teams set. No source we found publishes a benchmark for it.",
+  "peer": {
+    "name": "Grove",
+    "owner": "grove-hq",
+    "perBuilderWeek": 26.1,
+    "note": "Grove is the team that makes this report. Its figure is over 90 days, measured the same way.",
+    "credit": "Grove is the team that makes this report, measured the same way."
+  }
+}
