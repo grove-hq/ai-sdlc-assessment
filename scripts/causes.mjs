@@ -101,7 +101,7 @@ export function evidence(N, prs, { ideal = null, waitLimits = null, against = nu
   // Whether plans were ready to start is known only where the tracker keeps the day each one was.
   if (N.line?.all.stock) { const v = N.line.all.stock.weeks; put('stage.stock', 'ahead', v < 0.5 ? { weeks: v } : false); }
 
-  // The card on new work coming in is about whatever took its time, so what points to a cause there points to one here too.
+  // The card on new work is about whatever took its time, so what points to a cause there points to one here too.
   { const p = N.lightsParts?.find((x) => x.id === 'routine')?.p; if (p && p[2] - p[0] >= 2 && p[2] >= 10 && p[2] >= 1.5 * p[0]) put('stage.ready', 'updates', { from: r0(p[0]), to: r0(p[2]), span }); }
   if (out.lights?.fresh) put('stage.ready', 'fresh', out.lights.fresh);
 

@@ -42,7 +42,7 @@ A card is about one bet or one part of the product, never two. Two bets to plan,
 The page groups the cards under the parts of its picture. You don't choose the group; it follows from the finding:
 
 - **Strategy**: `loose`, `outside`, `spread`, `order`, `thin`, `ideal`, a bet that grew or shrank, `lights`, `invest`, `repeat` and any `claim`.
-- **Each stage**: its own `stage.…` finding. `wait.…` and `pile` go under Review speed, `size` under Build speed, `room` with a bet under New work coming in and `room` alone under Pull requests in a day.
+- **Each stage**: its own `stage.…` finding. `wait.…` and `pile` go under Review speed, `size` under Build speed, `room` with a bet under New work and `room` alone under Pull requests in a day.
 - **Rework**: `rework`.
 
 The page marks "Start here" on the action with the highest impact label, and the lowest score settles a tie. Its group comes first, then Strategy, then the lowest scores. More agents at once goes last while review is Poor, because they would only add to the queue. The page writes the head of each group. For Strategy, with an ideal split, it says which bets need more time and where that time can come from: the bets over their ideal, and work on no bet when that is over too. A card about one of those bets leads that group, and after it the biggest come first: how much of the team's builder time each could shift. The first three groups are shown in full, each with its first card whole and the others as one line. Every later group is a line under "After that". So write the cards in any order, and aim for two to four of your own.

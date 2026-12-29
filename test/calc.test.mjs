@@ -7,7 +7,7 @@ import { CLEAR, ASKED, LINE, PLAN_LINES } from '../scripts/stages.mjs';
 const page = readFileSync('templates/report.html', 'utf8'), calc = page.slice(page.indexOf('const CALC={'), page.indexOf('const calcOf='));
 
 test('every measure says how it is worked out', () => {
-  for (const id of ['bets', 'kinds', 'parts', 'rework', ...LINE.map((x) => x.id)]) assert.match(calc, new RegExp(`^${id}:`, 'm'), id);
+  for (const id of ['bets', 'parts', 'rework', ...LINE.map((x) => x.id)]) assert.match(calc, new RegExp(`^${id}:`, 'm'), id);
 });
 test('what it says about plans is the rule the scripts use', () => {
   assert.ok(calc.includes(`at least ${CLEAR} of ${ASKED.length} questions`));

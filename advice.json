@@ -1558,7 +1558,7 @@
       ]
     },
     "lightsover": {
-      "when": "New work coming in scores low, and fixes and upkeep are what is most over target.",
+      "when": "New work scores low, and fixes and upkeep are what is most over target.",
       "title": "Bring fixes and upkeep down, starting with {part}",
       "ask": "Find the bugs and routine jobs that keep coming back, and make one change that stops the biggest.",
       "decide": "Split what the time went on into bugs, routine updates and one-off jobs. Pick the biggest that would come back next month.",
@@ -1566,7 +1566,7 @@
       "done": "fixes and upkeep take {target}% of builder time or less"
     },
     "investover": {
-      "when": "New work coming in scores low, and platform work is what is most over target.",
+      "when": "New work scores low, and platform work is what is most over target.",
       "title": "Cap platform work, starting with {part}",
       "ask": "Choose the platform work that clears a real problem, and stop the rest for now.",
       "decide": "Keep the pieces that clear a problem you can name today. Stop the rest.",
@@ -1578,7 +1578,7 @@
       ]
     },
     "reworkover": {
-      "when": "New work coming in scores low, and rework is what is most over target.",
+      "when": "New work scores low, and rework is what is most over target.",
       "title": "Stop building the same thing twice in {part}",
       "ask": "Find why code in {part} gets written twice, and fix the biggest cause.",
       "decide": "Read the biggest replacements there, and sort them: built in steps on purpose, missed something, or didn’t work.",
@@ -1586,7 +1586,7 @@
       "done": "no more than {target}% of the code you write replaces recent code"
     },
     "mixcheck": {
-      "when": "New work coming in scores low, and no other kind of work is over its own target.",
+      "when": "New work scores low, and no other kind of work is over its own target.",
       "title": "Decide if this split is right for you",
       "ask": "Look at how your time is split, and either keep it on purpose or move some to new work.",
       "decide": "Every other kind of work is within its target, so the gap is small. Trim one of them, or keep this split and set your own target.",

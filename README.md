@@ -5,7 +5,7 @@
 
 See the most your software factory could ship with the team you have. This free audit reads your last 90 days of merged pull requests, holds them against your strategy, and shows what to change first. Your coding agent runs it from one prompt.
 
-![The top of an audit: you could ship up to 2.1 times the value with the team you have. Strategy shows the most it could add, and so do planning and delivery together. Below is a picture of the work flowing from strategy to planning, delivery and output, each with a score and one number. Every stage is named, and the bar for plan quality is orange, marked Start here](docs/report.jpg)
+![The top of an audit: you could ship up to 4.4 times the value with the team you have. Strategy shows the most it could add, and so do planning and delivery together. Below is a picture of the work flowing from strategy to planning, delivery and output, each with a score and one number. Every stage is named, and the bar for plan quality is orange, marked Start here](docs/report.jpg)
 
 *The company in this sample is made up.*
 
@@ -48,8 +48,8 @@ Long plans in a tracker add to it. Your agent tells you the figure for your own 
 
 One page. It opens with what your team could ship: how many of your pull requests a week are new work on your bets, how many could be, and where the difference comes from. Then it follows the work:
 
-- **Strategy:** how much time each bet got, beside what you expected.
-- **Planning:** how much time went on new work, and how much of it started from a clear plan.
+- **Strategy:** how much time each bet got, beside what you expected, and how much went on new work.
+- **Planning:** how much new work started from a clear plan, and whether enough plans are ready to build.
 - **Delivery:** how fast work is built and reviewed, and how much needed a fix.
 - **Output:** what merged, and how much recent code was replaced.
 - **What to do next:** one list, in order. Each action has a prompt that finds the cause first, then proposes a change and waits for your yes.

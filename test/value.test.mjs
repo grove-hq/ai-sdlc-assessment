@@ -9,17 +9,18 @@ const team = (over = {}) => valueOf({ bets: [{ share: 30, want: 35, fresh: 80 },
 test('the parts add up to the headline', () => {
   const v = team();
   assert.equal(v.now + v.parts.reduce((t, p) => t + p[1], 0), v.to);
-  assert.deepEqual(v.parts.map((p) => p[0]), ['Strategy', 'Planning', 'Delivery']);
+  assert.deepEqual(v.parts.map((p) => p[0]), ['Strategy', 'Delivery']);
 });
 test('a bet that got too much time does not make up for one that got too little', () => {
-  const even = team({ bets: [{ share: 40, want: 40, fresh: 100 }, { share: 40, want: 40, fresh: 100 }] }), skewed = team({ bets: [{ share: 70, want: 40, fresh: 175 }, { share: 10, want: 40, fresh: 25 }] });
+  const even = team({ fresh: 70, bets: [{ share: 40, want: 40, fresh: 100 }, { share: 40, want: 40, fresh: 100 }] }), skewed = team({ fresh: 70, bets: [{ share: 70, want: 40, fresh: 175 }, { share: 10, want: 40, fresh: 25 }] });
   assert.ok(!even.parts.some((p) => p[0] === 'Strategy'));
   assert.ok(skewed.now < even.now);
   assert.equal(skewed.parts[0][0], 'Strategy');
 });
-test('no step adds more than half as much again', () => {
+test('time moved adds at most half as much again, and delivery at most doubles', () => {
   const v = team({ bets: [{ share: 5, want: 80, fresh: 200 }], fresh: 3, rate: 1, back: 60 });
-  assert.ok(v.to <= Math.ceil(v.now * 1.5 ** 3) + 2);
+  assert.ok(v.to <= Math.ceil(v.now * 1.5 ** 2 * 2) + 2);
+  assert.ok(v.to > v.now * 1.5 ** 3, 'the limit on delivery is the higher one');
 });
 test('nobody is asked to merge more than the highest pace published', () => {
   assert.match(team({ rate: 32, back: 4 }).parts.at(-1)[2], /could merge 25% more/);
@@ -29,10 +30,11 @@ test('a very small team never gets a figure per builder, or one that can be work
   assert.ok(!/could merge \d+% more/.test(JSON.stringify(team({ shown: false }))));
   assert.deepEqual(team({ shown: false, rate: 2 }), team({ shown: false, rate: 60 }));
 });
-test('unclear plans share the gain with delivery only when planning has none of its own', () => {
+test('unclear plans share the gain with delivery, whatever new work adds under strategy', () => {
   assert.equal(team({ fresh: 70, clear: false }).parts.at(-1)[0], 'Planning and delivery');
   assert.equal(team({ fresh: 70, clear: true }).parts.at(-1)[0], 'Delivery');
-  assert.equal(team({ clear: false }).parts.at(-1)[0], 'Delivery');
+  assert.deepEqual(team({ clear: false }).parts.map((p) => p[0]), ['Strategy', 'Planning and delivery']);
+  assert.equal(team({ clear: null }).parts.at(-1)[0], 'Delivery');
 });
 test('with too little to go by it says nothing', () => {
   assert.equal(team({ bets: [], plain: 20 }), null);
@@ -86,14 +88,15 @@ test('with no bets it counts new work, never calls it value, and asks for the be
   assert.match(v.say[0], /^You could ship up to [\d.]+\u00d7 the new work with the team you have\.$/);
   assert.match(v.say[1], /are new work that holds up/);
   assert.equal(v.open, 'bets');
-  assert.deepEqual(v.parts.map((p) => p[0]), ['Planning', 'Delivery']);
+  assert.deepEqual(v.parts.map((p) => p[0]), ['Builder time', 'Delivery']);
   assert.ok(!/value|bets/.test(v.say.join(' ')));
 });
-test('bets with no share expected of them count, and strategy adds nothing', () => {
+test('bets with no share expected of them count, and only new work adds to strategy', () => {
   const v = team({ bets: [{ share: 30, want: null, fresh: 80 }, { share: 20, want: 30, fresh: 60 }] });
   assert.equal(v.open, 'split');
   assert.match(v.say[1], /are new work on your bets/);
-  assert.ok(!v.parts.some((p) => p[0] === 'Strategy'));
+  assert.match(v.parts[0][2], /^New work got 46% of time\. Aim for 60%\.$/);
+  assert.ok(!team({ fresh: 70, bets: [{ share: 30, want: null, fresh: 80 }, { share: 20, want: 30, fresh: 60 }] }).parts.some((p) => p[0] === 'Strategy'));
 });
 test('a team with bets and shares is asked for nothing', () => assert.equal(team().open, null));
 test('a team is never told it has nothing to gain when a step could not be seen', () => {
@@ -105,9 +108,10 @@ test('a team is never told it has nothing to gain when a step could not be seen'
   assert.equal(team({ ...full, bets: [], plain: 400 }), null);
 });
 test('a bet that has to be done counts like any other, and the box names the bet furthest short', () => {
-  const bets = [{ name: 'Security', share: 3, want: 20, fresh: 30, must: true }, { name: 'Search', share: 40, want: 45, fresh: 100 }], [p] = team({ bets }).parts;
+  const bets = [{ name: 'Security', share: 3, want: 20, fresh: 30, must: true }, { name: 'Search', share: 40, want: 45, fresh: 100 }], [p] = team({ bets, fresh: 70 }).parts, [both] = team({ bets }).parts;
   assert.equal(p[0], 'Strategy');
   assert.equal(p[2], '\u201cSecurity\u201d got 3% of time. You planned 20%.');
+  assert.equal(both[2], '\u201cSecurity\u201d got 3% of time, not 20%. New work got 46% of time. Aim for 60%.');
   assert.deepEqual(team({ bets }), team({ bets: bets.map(({ must, ...b }) => b) }));
 });
 test('work agents did alone is counted today and never multiplied', () => {

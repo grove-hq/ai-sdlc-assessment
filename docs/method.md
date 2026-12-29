@@ -12,18 +12,18 @@ The top of the report says how much value the same team could ship, as "up to" a
 
 | Step | What it assumes | Most it can add |
 |---|---|---|
-| Strategy | Your team's time follows the split you said you expect | Half as much again |
-| Planning | New work gets at least 60% of builder time | Half as much again |
-| Delivery | Each builder merges up to 40 a week by running more at once, and 95% of new work needs no fix | Half as much again |
+| Strategy: your bets | Your team's time follows the split you said you expect | Half as much again |
+| Strategy: new work | New work gets at least 60% of builder time | Half as much again |
+| Delivery | Each builder merges up to 40 a week by running more at once, and 95% of new work needs no fix | Twice as much |
 
-- **The headline gives both totals.** Strategy and planning change what your pull requests are about, so the total stays the same. Only each builder merging more raises it, and it is assumed to raise every kind of work by as much.
+- **The headline gives both totals.** Strategy changes what your pull requests are about, so the total stays the same. Only each builder merging more raises it, and it is assumed to raise every kind of work by as much.
 - **Every bet you named counts the same,** including work that has to be done, such as a security audit. The box names the one furthest short of the time you planned.
 - **Work agents wrote alone counts today and is never multiplied,** because it took none of your builders' time. What each builder merges leaves it out too.
-- **The limit on each step is this report's own.** It is set below the doubling that [one company of 802 developers](https://arxiv.org/abs/2607.01904) took ten months to reach. 40 a week is the highest figure we found a team publish (Pulley, December 2026).
+- **Delivery can double at most,** which [one company of 802 developers](https://arxiv.org/abs/2607.01904) took ten months to do. The limits on your bets and new work are this report's own. Together they put the highest multiple anyone can see at 4.5×. 40 a week is the highest figure we found a team publish (Pulley, December 2026).
 - **It assumes other work can wait and reviews keep up.** That clearer plans let builders run more at once is this report's reasoning, not something it measured.
 - **With fewer than three steady builders**, running more at once is left out, because the gain would give away one person's pace. The figure is then lower than it could be.
 - **Figures under 10 keep a decimal,** and the multiple is worked out from the two figures printed beside it, so they always agree.
-- **With no bets,** it counts all new work that needed no fix, and says new work and not value, because nobody has said which work matters most. Strategy adds nothing until you name your bets. When you named bets and not how much time each should get, it counts the new work on them, and strategy adds nothing.
+- **With no bets,** it counts all new work that needed no fix, and says new work and not value, because nobody has said which work matters most. Your bets add nothing until you name them. When you named bets and not how much time each should get, it counts the new work on them, and moving time between them adds nothing.
 - **It is left out** when fewer than three pull requests a week count, or when it finds nothing to gain and could not see every step. The headline is then the share of time on your bets or on new work. The same goes for a single month.
 
 ## The stages and their scores
@@ -32,7 +32,7 @@ Each stage is scored Poor, Fair, Room to grow or Exceptional. There is no total.
 
 | Stage | What it reads | Exceptional | Room to grow | Fair | Where the levels come from |
 |---|---|---|---|---|---|
-| New work coming in | Builder time spent on new work | None | 60 to 90%, called On target | 42 to 59%, or over 90% | LinearB, and this report's own |
+| New work | Builder time spent on new work | None | 60 to 90%, called On target | 42 to 59%, or over 90% | LinearB, and this report's own |
 | Plan quality | New work that started from a clear plan | 90% or more | 75% | 50% | This report's own |
 | Plans ready to build, only where the tracker keeps the day a plan was ready | Weeks of planned work ready to start | None | 0.5 to 2 weeks, called On target | 0.2 to 0.4 weeks, or over 2 | This report's own |
 | Pull requests in a day | Pull requests each builder works on in a day | 7 or more | 4 | 2 | This report's own |
@@ -44,7 +44,7 @@ Each stage is scored Poor, Fair, Room to grow or Exceptional. There is no total.
 
 Anything past Fair is Poor. The hours are for a company of up to 200 people, and [benchmarks.json](../benchmarks.json) has the others.
 
-**New work coming in** is the share of builder time spent on new work. It has a range to be in, 60 to 90%, because more isn't better: LinearB sees teams struggle below that and build up maintenance problems above it. It can't tell a team with nothing planned from one that chose to fix things first.
+**New work** is the share of builder time spent on new work. It sits under Strategy beside your bets, because both say where the time went. With no bets named, it is the score of that first section. It has a range to be in, 60 to 90%, because more isn't better: LinearB sees teams struggle below that and build up maintenance problems above it. It can't tell a team with nothing planned from one that chose to fix things first.
 
 **Plans ready to build** is how many weeks of planned work were ready to start, on average: the plans marked ready and not started, divided by the builds the team starts in a week. It is a measure only where your tracker keeps the day each plan was ready, for at least half of what was built since and at least three full weeks. Without that record it isn't shown and nothing is marked down. It has a range to be in, half a week to 2 weeks. Under a day of plans is Poor, and so is over 4 weeks, because a plan that old describes a product that has moved on. The lines are this report's own. The nearest published guide we found for teams that build with agents is [Atomic Object's](https://atomicobject.com/agentic-engineering/definition), which keeps plans at least one iteration ahead and runs two iterations a week. Older advice to keep one or two sprints ready assumes people write the code, so it isn't used.
 

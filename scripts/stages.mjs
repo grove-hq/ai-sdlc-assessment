@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import { addDays, diffDays, nice, kindShares } from './lib.mjs';
 import { firstOf, spent, stagesOf, usualOffset, wholeOf } from './waits.mjs';
 
-/** The stages in the order work passes through them. `reads` is a stage that reads the quality of the work and never holds back how much gets through. */
+/** The stages in the order work passes through them. New work belongs to Strategy, because it says what the time went on. Planning and Delivery hold the rest. `reads` is a stage that reads the quality of the work and never holds back how much gets through. */
 export const LINE = [
-  { id: 'ready', name: 'New work coming in', short: 'New work', group: 'Planning', asks: 'How much builder time goes on new work?', matters: 'New work is what moves the product forward. Too little and the next thing you planned waits. Too much and nobody is looking after what you already have.' },
+  { id: 'ready', name: 'New work', short: 'New work', group: 'Strategy', asks: 'How much builder time goes on new work?', matters: 'New work is what moves the product forward. Too little and the next thing you planned waits. Too much and nobody is looking after what you already have.' },
   { id: 'plan', name: 'Plan quality', short: 'Plans', group: 'Planning', reads: true, asks: 'How much new work starts from a clear plan?', matters: 'Without a clear plan, the builder or the agent has to guess. You see what they guessed once it\u2019s built, when it costs the most to change.' },
   { id: 'stock', name: 'Plans ready to build', short: 'Ready plans', group: 'Planning', asks: 'Is there enough planned work to start next?', matters: 'When a build ends, someone should have a finished plan to pick up. With too few they wait, or start on something nobody planned.' },
   { id: 'par', name: 'Pull requests in a day', short: 'Pull requests', group: 'Delivery', matters: 'One builder can have several agents building at once. The more that moves each day, the more ships, as long as reviews keep up.', asks: 'How much does each builder move in a day?' },
