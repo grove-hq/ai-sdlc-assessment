@@ -189,7 +189,7 @@ const figures = (key, f, c) => {
   if (key === 'fewer') return { now: N.line.pace.now, before: N.line.pace.before };
   if (key === 'further') return { n: pct(N.shipped.overall.perBuilderWeek), more: Math.round(100 * (value.more - 1)) };
   if (key.startsWith('parallel')) return { n: T.perDay, target: nextLevel('par') };
-  if (['slow', 'slowbig'].includes(key)) return { hours: r0(T.build), target: `${nextLevel('build')} hours` };
+  if (['slow', 'slowbig'].includes(key)) return { hours: r0(T.build), working: r0(T.buildWork) >= 1 ? `or over ${r0(T.buildWork)} in working hours` : 'nights included', target: `${nextLevel('build')} hours` };
   if (key === 'size') return { median: N.shipped.overall.medianLines };
   if (key === 'aiwait') return { hours: r0(c.recent ? N.line.p[2].whole : T.whole), when: c.recent ? ` in the last ${M.span} days` : '', target: `${BM.line.review.limits[AT]?.review[1]} hours` };
   if (f?.on === 'wait') { const s = N.waiting.stages.find((x) => x.id === f.subject), n = BM.line.review.people[f.subject][1]; return { hours: one(c.recent ? s.p[2] : s.slow), now: one(s.p[2] ?? s.slow), before: one(s.p[0] ?? s.slow), when: c.recent ? ` in the last ${M.span} days` : '', target: `${n} working hours` }; }

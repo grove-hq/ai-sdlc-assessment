@@ -74,7 +74,7 @@ A team that is none of these, such as one where people review a third of the wor
 
 When a figure is within 5% of a line, the page says it is on the line, since a small change would move the label.
 
-All other hours include nights and weekends. That covers Build speed and the picture of where the time goes, because the work waits through them too. Each time is what 3 in 4 pull requests came in under, not an average. Working hours go by the clock most of the team's commits were made on, so evening work and other time zones aren't seen.
+All other hours include nights and weekends. That covers Build speed and the picture of where the time goes, because the work waits through them too. The card about slow builds also gives the figure in working hours, which isn't scored, since the benchmark it would be held to counts nights. Each time is what 3 in 4 pull requests came in under, not an average. Working hours go by the clock most of the team's commits were made on, so evening work and other time zones aren't seen.
 
 In the report, Behind it says how each figure is worked out: the sum, then what goes into it and what is left out.
 

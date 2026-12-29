@@ -3383,7 +3383,7 @@
    "when": "Build speed scores low, and size is not what sets it.",
    "sees": "problem",
    "title": "A quarter of builds take over {hours} hours to be ready",
-   "ask": "That counts from first commit to ready for review, nights included. Have your agent find where the time went.",
+   "ask": "That’s from first commit to ready for review, {working}. Have your agent find where the time went.",
    "done": "3 in 4 builds are ready for review within {target}, or you know why they take longer",
    "who": "engineering",
    "read": [

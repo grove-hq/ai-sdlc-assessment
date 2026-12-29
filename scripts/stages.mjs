@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { addDays, diffDays, nice, kindShares } from './lib.mjs';
-import { firstOf, spent, stagesOf, usualOffset, wholeOf } from './waits.mjs';
+import { firstOf, spent, stagesOf, usualOffset, wholeOf, workHours } from './waits.mjs';
 
 /** The stages in the order work passes through them. New work belongs to Strategy, because it says what the time went on. Planning and Delivery hold the rest. `reads` is a stage that reads the quality of the work and never holds back how much gets through. */
 export const LINE = [
@@ -162,7 +162,7 @@ export function measure({ rows, contrib, raw, all, R, W, rework, repairs = new M
   const clock = usualOffset(rows.map((r) => r.key), new Map(rows.map((r) => [r.key, (raw.get(r.key)?.commits || []).flatMap((c) => c[2].map((a) => a[3]))])));
   const timed = R ? rows.filter((r) => R.prs[r.key] && raw.get(r.key)).map((r) => { const p = raw.get(r.key), dates = ownOf(p).flatMap((c) => c[2].slice(0, 1).map((a) => Date.parse(a[3])));
     const { from, ready, hours: build } = buildHours(R.prs[r.key], p.mergedAt, dates.length ? Math.min(...dates) : null);
-    return { r, from, ready, build, once: dates.filter((t) => t <= ready).length <= 1, wait: stagesOf(R.prs[r.key], p.mergedAt, clock, p.commits.flatMap((c) => (c[2] || []).slice(0, 1).map((a) => Date.parse(a[3]))).filter(Boolean)), who: firstOf(R.prs[r.key], p.mergedAt), ...wholeOf(R.prs[r.key], p.mergedAt) }; }) : [];
+    return { r, from, ready, build, buildWork: workHours(from, ready, clock), once: dates.filter((t) => t <= ready).length <= 1, wait: stagesOf(R.prs[r.key], p.mergedAt, clock, p.commits.flatMap((c) => (c[2] || []).slice(0, 1).map((a) => Date.parse(a[3]))).filter(Boolean)), who: firstOf(R.prs[r.key], p.mergedAt), ...wholeOf(R.prs[r.key], p.mergedAt) }; }) : [];
 
   // When each pull request became ready, by that clock.
   const readyAt = (t) => { const d = new Date(t + clock * 6e4), day = d.getUTCDay(), h = d.getUTCHours(); return day === 0 || day === 6 || (day === 5 && h >= 15) ? 2 : h >= 15 ? 1 : 0; };
@@ -234,6 +234,8 @@ export function measure({ rows, contrib, raw, all, R, W, rework, repairs = new M
       perDay: wd.length ? r1(moved(wd, inside) / wd.length) : null,
       plans: PL.length, ...(clear?.items && { read: readIn(a, b, J) }),
       built: T.length, build: T.length ? at(T.map((x) => x.build), 0.75) : null,
+      // The same builds in working hours. It has no score, as the levels it would be held to count every hour.
+      buildWork: T.length ? at(T.map((x) => x.buildWork), 0.75) : null,
       judged: J.length, waitingOn: fresh.filter(mine).length - J.length, back: share(J.filter((r) => back.has(r.key)).length, J.length),
       whole: T.length ? at(T.map((x) => x.whole), 0.75) : null,
       // What a person is waited on for, in working hours. `ready` is every hour.
