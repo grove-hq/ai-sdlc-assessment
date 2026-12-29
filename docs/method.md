@@ -12,12 +12,12 @@ The top of the report says how much value the same team could ship, as "up to" a
 
 | Step | What it assumes | Most it can add |
 |---|---|---|
-| Strategy | Your team's time follows the split you said you expect for the bets you chose | Half as much again |
+| Strategy | Your team's time follows the split you said you expect | Half as much again |
 | Planning | New work gets at least 60% of builder time | Half as much again |
 | Delivery | Each builder merges up to 40 a week by running more at once, and 95% of new work needs no fix | Half as much again |
 
 - **The headline gives both totals.** Strategy and planning change what your pull requests are about, so the total stays the same. Only each builder merging more raises it, and it is assumed to raise every kind of work by as much.
-- **Strategy looks only at the bets you chose.** More time on work that has to be done, such as upgrades, doesn't ship more. New work on it still counts in today's figure.
+- **Every bet you named counts the same,** including work that has to be done, such as a security audit. The box names the one furthest short of the time you planned.
 - **Work agents wrote alone counts today and is never multiplied,** because it took none of your builders' time. What each builder merges leaves it out too.
 - **The limit on each step is this report's own.** It is set below the doubling that [one company of 802 developers](https://arxiv.org/abs/2607.01904) took ten months to reach. 40 a week is the highest figure we found a team publish (Pulley, December 2026).
 - **It assumes other work can wait and reviews keep up.** That clearer plans let builders run more at once is this report's reasoning, not something it measured.

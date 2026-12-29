@@ -784,7 +784,7 @@ const themes = (() => {
 // New work, and how much of it agents wrote with no person committing. Those take none of anyone's time, so they stay out of each builder's pace too.
 const byAgent = (r) => !!P.prs[r[0]]?.byAgent, newOn = (f) => { const l = N.rows.filter((r) => r[4] === 'new' && f(r)); return { fresh: l.length, alone: l.filter(byAgent).length }; };
 const value = valueOf({
-  plain: N.rows.filter((r) => r[4] === 'new').length, bets: !hasBets ? [] : N.columns.filter((c) => !RESERVED[c.id]).map((c) => ({ share: c.share, want: wanted(c.id), must: !!c.gate, ...newOn((r) => r[3] === c.id) })),
+  plain: N.rows.filter((r) => r[4] === 'new').length, bets: !hasBets ? [] : N.columns.filter((c) => !RESERVED[c.id]).map((c) => ({ share: c.share, want: wanted(c.id), name: c.name, ...newOn((r) => r[3] === c.id) })),
   merged: M.prs, apart: N.rows.filter(byAgent).length, weeks: M.days / 7, fresh: N.line.all.fresh, freshGoal: levelsOf(B, stage).fresh[1], back: N.line.all.back, judged: M.rework ? N.line.all.judged : 0,
   // Where agents ship a lot alone, what they merge shows how much the team already runs at once.
   rate: sh.overall.perBuilderWeek + (N.agents?.view && sh.overall.builders ? sh.overall.aloneWeek / sh.overall.builders : 0), shown: MAIN.merges, clear: clearPlans(scored.plan.k, plansLost(N.line.all.read)), rules: B.value });

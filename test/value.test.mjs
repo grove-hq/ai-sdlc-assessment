@@ -23,7 +23,7 @@ test('no step adds more than half as much again', () => {
 });
 test('nobody is asked to merge more than the highest pace published', () => {
   assert.match(team({ rate: 32, back: 4 }).parts.at(-1)[2], /could merge 25% more/);
-  assert.match(team({ rate: 58 }).parts.at(-1)[2], /holds up without a fix\. Aim for 95%/);
+  assert.match(team({ rate: 58 }).parts.at(-1)[2], /needs no fix\. Aim for 95%/);
 });
 test('a very small team never gets a figure per builder, or one that can be worked out', () => {
   assert.ok(!/could merge \d+% more/.test(JSON.stringify(team({ shown: false }))));
@@ -48,7 +48,7 @@ test('fixes are left out of the sum when too few pieces were judged', () => {
   assert.equal(team({ judged: 10, back: 50 }).now, team({ judged: 10, back: null }).now);
 });
 test('the headline says how many of everything merged count', () => {
-  assert.match(team().say[1], /^\d+ of your 50 pull requests a week are new work on your bets\. It could be \d+ of \d+\.$/);
+  assert.match(team().say[1], /^You merge 50 pull requests a week, and \d+ are new work on your bets\. It could be \d+ of \d+\.$/);
 });
 test('it never asks for less than the team already does', () => {
   const v = team({ bets: [{ share: 40, want: 80, fresh: 1500 }], fresh: 70, back: 3, rate: 39.5, judged: 200 });
@@ -65,7 +65,7 @@ test('the multiple matches the two figures beside it, however small', () => {
   for (let k = 0.3; k < 12; k += 0.07) {
     const v = team({ bets: [{ share: 30, want: 35, fresh: 185 * k }, { share: 10, want: 25, fresh: 40 * k }], merged: 700 * k });
     if (!v) continue;
-    const [now, to] = [v.say[1].match(/^[\d.]+/)[0], v.say[1].match(/could be ([\d.]+) of [a-z ]*\d+\.$/)[1]].map(Number), times = Number(v.say[0].match(/[\d.]+/)[0]);
+    const [now, to] = [v.say[1].match(/and ([\d.]+) (?:is|are) new work/)[1], v.say[1].match(/could be ([\d.]+) of [a-z ]*\d+\.$/)[1]].map(Number), times = Number(v.say[0].match(/[\d.]+/)[0]);
     assert.equal(times, Math.round((10 * to) / now) / 10);
     assert.ok(Math.abs(now + v.parts.reduce((t, p) => t + p[1], 0) - to) < 0.01);
   }
@@ -104,12 +104,11 @@ test('a team is never told it has nothing to gain when a step could not be seen'
   assert.equal(team({ ...full, bets: [{ share: 80, want: null, fresh: 400 }] }), null);
   assert.equal(team({ ...full, bets: [], plain: 400 }), null);
 });
-test('a must-do bet adds nothing to strategy, and its new work still counts', () => {
-  const chosen = [{ share: 40, want: 40, fresh: 100 }], short = { share: 3, want: 20, fresh: 30, must: true };
-  const v = team({ bets: [...chosen, short] });
-  assert.ok(!v.parts.some((p) => p[0] === 'Strategy'));
-  assert.ok(v.now > team({ bets: chosen }).now);
-  assert.match(team({ bets: [{ share: 30, want: 40, fresh: 100 }, short] }).parts[0][2], /^30% of time follows your plan for the bets you chose\. Aim for 40%\.$/);
+test('a bet that has to be done counts like any other, and the box names the bet furthest short', () => {
+  const bets = [{ name: 'Security', share: 3, want: 20, fresh: 30, must: true }, { name: 'Search', share: 40, want: 45, fresh: 100 }], [p] = team({ bets }).parts;
+  assert.equal(p[0], 'Strategy');
+  assert.equal(p[2], '\u201cSecurity\u201d got 3% of time. You planned 20%.');
+  assert.deepEqual(team({ bets }), team({ bets: bets.map(({ must, ...b }) => b) }));
 });
 test('work agents did alone is counted today and never multiplied', () => {
   const bets = [{ share: 30, want: 40, fresh: 100 }], agents = [{ share: 30, want: 40, fresh: 300, alone: 200 }];
@@ -118,16 +117,12 @@ test('work agents did alone is counted today and never multiplied', () => {
   assert.ok(Math.abs(b.to - b.now - (a.to - a.now)) <= 1.1);
   assert.equal(team({ bets: [{ share: 30, want: 40, fresh: 200, alone: 200 }] }), null);
 });
-test('with only must-do bets strategy adds nothing, and the other steps still can', () => {
-  const v = team({ bets: [{ share: 20, want: 60, fresh: 150, must: true }] });
-  assert.deepEqual(v.parts.map((p) => p[0]), ['Planning', 'Delivery']);
-  assert.ok(!/NaN|Infinity/.test(JSON.stringify(v)));
-});
-test('the strategy step says the same shares its gain is worked out from', () => {
-  const v = team({ bets: [{ share: 30, want: 40, fresh: 300 }, { share: 5, want: 20, fresh: 0, must: true }], fresh: 70, back: 4, rate: 45 });
+// The gain is worked out over every bet, so a bet on target counts in it too.
+test('the strategy step names the shares its gain is worked out from', () => {
+  const v = team({ bets: [{ share: 30, want: 40, fresh: 300 }, { share: 5, want: 5, fresh: 0 }], fresh: 70, back: 4, rate: 45 });
   const [from, to] = v.parts[0][2].match(/\d+/g).map(Number);
   assert.deepEqual([from, to], [30, 40]);
-  assert.ok(Math.abs(v.to / v.now - to / from) < 0.05);
+  assert.ok(Math.abs(v.to / v.now - (to + 5) / (from + 5)) < 0.05);
 });
 test('new work on a bet only agents built still counts, though it took no builder time', () => {
   const bets = [{ share: 30, want: 40, fresh: 100 }];
