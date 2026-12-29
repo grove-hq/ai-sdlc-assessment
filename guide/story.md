@@ -35,6 +35,7 @@ A card is about one bet or one part of the product, never two. Two bets to plan,
 
 - **Every stage that is Poor or Fair, and the stage marked "Lowest score" or "Next"**: `stage.ready` (too little of the time goes on new work, or too much), `stage.plan` (new work without a clear plan), `stage.par` (little going at once), `stage.build` (slow builds), `stage.test` (new work that needed a fix) and the slowest `wait.…`. Write one when you can say what was being built there or what the founder should look at first. Otherwise leave it.
 - **Size**, when work over 400 lines waits at least twice as long for a first review, or needs at least half as many fixes again for the same number of lines.
+- **Each builder getting more merged**, when that is part of what the headline adds and no other action covers it. When builders have at least a quarter fewer things going than at the start, it says so instead. It is sized by its share of what the headline adds.
 - **Review that is slowing down**, when one step took at least a quarter longer in the last 30 days than in the first 30, even if it is still on target. A slower approval or merge shows only once it is past its target.
 - **Rework**, when a part of the product is over the target in the last 30 days even without its one biggest replacement, and the team as a whole is over it then too.
 

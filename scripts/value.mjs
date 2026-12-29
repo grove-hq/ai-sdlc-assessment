@@ -59,5 +59,5 @@ export function valueOf({ bets, merged, apart = 0, weeks, fresh, freshGoal, back
     [plans ? 'Planning and delivery' : 'Delivery', less(n[3], n[2]), more <= 1.02 && firm > 1 ? `Catch more before it merges. ${Math.round(held)}% of new work needs no fix. Aim for ${hold}%.`
       : `${how} Each builder could merge ${Math.round(100 * (faster - 1))}% more.`],
   ].filter(([, v]) => v > 0);
-  return { now: n[0], to: n[3], all, total, open, parts, say: [`You could ship up to ${one(n[3] / n[0])}\u00d7 the ${what} with the team you have.`, `${counted}. It could be ${n[3]} of ${total > all ? total : `the same ${all}`}.`] };
+  return { now: n[0], to: n[3], all, total, open, parts, more: faster, say: [`You could ship up to ${one(n[3] / n[0])}\u00d7 the ${what} with the team you have.`, `${counted}. It could be ${n[3]} of ${total > all ? total : `the same ${all}`}.`] };
 }

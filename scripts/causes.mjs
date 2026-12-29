@@ -88,6 +88,8 @@ export function evidence(N, prs, { ideal = null, waitLimits = null, against = nu
   if (W?.open?.p?.[2] > 0 && W.open.p[2] < 2 && !(DAY?.par?.spread?.[0] < 60)) put('room', 'serial', { open: Math.round(W.open.p[2] * 10) / 10, span });
   const slowest = waitLimits && (W?.stages || []).filter((s) => waitLimits[s.id] && Math.round(s.slow) > waitLimits[s.id][1]).sort((a, b) => b.slow - a.slow)[0];
   if (slowest) put('room', 'reviews', { hours: r0(slowest.slow), what: { review: 'for a first review', approve: 'in review before approval', merge: 'between approval and merge' }[slowest.id] });
+  // Review that got at least a quarter slower while builders took on less.
+  { const w = (W?.stages || []).find((x) => x.id === 'review'), [a, , b] = w?.p || []; if (a > 0 && b >= 1.25 * a && Math.min(w.n?.[0] ?? 0, w.n?.[2] ?? 0) >= ENOUGH.reviewed) put('more', 'slowed', { from: Math.round(a * 10) / 10, to: Math.round(b * 10) / 10, span }); }
   // An agent that leaves no trace in the commits is not seen, so this needs some trace to count from.
   const traced = (N.agents?.withPersonShare || 0) + (N.agents?.prShare || 0);
   if (traced >= 5 && traced < 33) put('room', 'byhand', { share: r0(traced) });
@@ -99,7 +101,7 @@ export function evidence(N, prs, { ideal = null, waitLimits = null, against = nu
     else if (rest >= 1 && over >= 2 * rest) put('stage.build', 'bigbuild', { share, over: says(over), rest: says(rest) }); }
   { const top = DAY?.ready?.kinds?.[0]; if (top && top[1] >= 40) for (const key of ['stage.ready', 'stage.stock']) put(key, 'filled', { name: N.kinds.find((k) => k.id === top[0])?.name || top[0], share: r0(top[1]) }); }
   // Whether plans were ready to start is known only where the tracker keeps the day each one was.
-  if (N.line?.all.stock) { const v = N.line.all.stock.weeks; for (const key of ['stage.ready', 'lights', 'invest', 'room']) put(key, 'ahead', v < 0.5 ? { weeks: v } : false); }
+  if (N.line?.all.stock) { const v = N.line.all.stock.weeks; for (const key of ['stage.ready', 'lights', 'invest', 'room', 'more']) put(key, 'ahead', v < 0.5 ? { weeks: v } : false); }
 
   if (out.lights?.fresh) put('stage.ready', 'fresh', out.lights.fresh);
 
@@ -138,7 +140,7 @@ export function evidence(N, prs, { ideal = null, waitLimits = null, against = nu
 }
 
 /** What a card is about, as the key `evidence` files it under: by the kind of advice it gets, then the finding. */
-export const subjectOf = (f, topic, about) => (!f ? null : topic === 'short' ? `short.${about || f.subject}` : topic === 'upkeep' ? 'lights' : topic === 'agents' ? 'room' : ['room', 'invest', 'pile'].includes(topic) ? topic : topic === 'rework' && f.on === 'kind' ? 'rework' : f.type === 'loose' ? `loose.${about || ''}` : f.id);
+export const subjectOf = (f, topic, about) => (!f ? null : topic === 'short' ? `short.${about || f.subject}` : topic === 'upkeep' ? 'lights' : topic === 'agents' ? 'room' : ['room', 'invest', 'pile', 'more'].includes(topic) ? topic : topic === 'rework' && f.on === 'kind' ? 'rework' : f.type === 'loose' ? `loose.${about || ''}` : f.id);
 
 /** One sentence of this team's figures for a cause the data points to, from advice.json's "tests". */
 export const sentence = (tests, test, figures) => { const t = tests[test]?.[figures.as || 'some'] || tests[test]?.some || ''; return t.replace(/\{(\w+)\}/g, (_, k) => figures[k]); };

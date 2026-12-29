@@ -1135,6 +1135,114 @@
    "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
   }
  },
+ "fewer": {
+  "causes": [
+   [
+    "Not enough work is planned and ready",
+    "A build ends, and nothing is ready to start beside it.",
+    "noplan",
+    "ahead",
+    "",
+    "list the plans that were ready on those days and not started."
+   ],
+   [
+    "Finished work waits longer, so builders wait too",
+    "Builders hold off on the next thing until a review comes back.",
+    "loop",
+    "slowed",
+    "",
+    "see whether builders started something new while a review was open, or waited for it."
+   ],
+   [
+    "It was a slower time of year",
+    "Holidays or time off fell in those weeks.",
+    "faded",
+    null,
+    "",
+    "ask me who was away and when, and compare with the weeks before."
+   ],
+   [
+    "Work is happening that pull requests don’t show",
+    "Design, calls or research filled those days.",
+    "outside",
+    null,
+    "",
+    "ask me. Pull requests can’t show it."
+   ],
+   [
+    "This is how the team means to work",
+    "The team works on one deep project at a time.",
+    "paused",
+    "means",
+    "",
+    "see whether those days belong to one large project."
+   ]
+  ],
+  "look": "Compare each builder’s days in the first and last month of the report: how many pull requests were in progress, how long each waited, and what else was planned and ready. List what only the team can tell you as questions.",
+  "helps": {
+   "text": "If builders had nothing ready to start on, Grove plans the next project while the last one builds.",
+   "page": "https://grovehq.com/solutions/product-roadmap"
+  },
+  "do": {
+   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
+   "yes": "read “Bottleneck 2: Parallelism is the new norm” on https://grovehq.com/blog/software-factory.md, then show me the setup before you build it.",
+   "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
+  }
+ },
+ "further": {
+  "causes": [
+   [
+    "Not enough work is planned and ready",
+    "A build ends, and nothing is ready to start beside it.",
+    "noplan",
+    "ahead",
+    "",
+    "list the plans that were ready on those days and not started."
+   ],
+   [
+    "Finished work waits longer, so builders wait too",
+    "Builders hold off on the next thing until a review comes back.",
+    "loop",
+    "slowed",
+    "",
+    "see whether builders started something new while a review was open, or waited for it."
+   ],
+   [
+    "It was a slower time of year",
+    "Holidays or time off fell in those weeks.",
+    "faded",
+    null,
+    "",
+    "ask me who was away and when, and compare with the weeks before."
+   ],
+   [
+    "Work is happening that pull requests don’t show",
+    "Design, calls or research filled those days.",
+    "outside",
+    null,
+    "",
+    "ask me. Pull requests can’t show it."
+   ],
+   [
+    "This is how the team means to work",
+    "The team works on one deep project at a time.",
+    "paused",
+    "means",
+    "",
+    "see whether those days belong to one large project."
+   ]
+  ],
+  "look": "Take ten building days with few pull requests in progress. Check how long each waited, and what else was planned and ready. List what only the team can tell you as questions.",
+  "helps": {
+   "text": "If builders had nothing ready to start on, Grove plans the next project while the last one builds.",
+   "page": "https://grovehq.com/solutions/product-roadmap"
+  },
+  "do": {
+   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
+   "yes": "read “Bottleneck 2: Parallelism is the new norm” on https://grovehq.com/blog/software-factory.md, then show me the setup before you build it.",
+   "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
+  }
+ },
  "parallellater": {
   "causes": [
    [
@@ -2465,6 +2573,9 @@
   },
   "tried": {
    "some": "Only {share}% of recent pull requests show a running copy."
+  },
+  "slowed": {
+   "some": "3 in 4 first reviews came within {to} working hours in the last {span} days, up from {from} in the first."
   }
  },
  "cards": {
@@ -3182,6 +3293,56 @@
    "title": "Little is in progress at once",
    "ask": "Each builder worked on {n} pull requests in a day, and the target is {target}. Have your agent find out why.",
    "done": "you know why, and have decided whether to change it",
+   "who": "engineering",
+   "read": [
+    [
+     "Grove’s software factory: working in parallel",
+     "https://grovehq.com/blog/software-factory#bottleneck-2-parallelism-is-the-new-norm",
+     "Grove"
+    ],
+    [
+     "Best practices for Claude Code",
+     "https://code.claude.com/docs/en/best-practices",
+     "Anthropic"
+    ],
+    [
+     "Working in small batches",
+     "https://dora.dev/capabilities/working-in-small-batches/",
+     "DORA"
+    ]
+   ]
+  },
+  "fewer": {
+   "when": "Output is where most of the headline’s gain is, nothing else covers it, and each builder has at least a quarter fewer things going than at the start.",
+   "sees": "problem",
+   "title": "Builders have fewer things going than before",
+   "ask": "Each builder worked on {now} pull requests in a day in the last {span} days, down from {before}. Have your agent find out why.",
+   "done": "you know why it fell, and have decided whether to change anything",
+   "who": "engineering",
+   "read": [
+    [
+     "Grove’s software factory: working in parallel",
+     "https://grovehq.com/blog/software-factory#bottleneck-2-parallelism-is-the-new-norm",
+     "Grove"
+    ],
+    [
+     "Best practices for Claude Code",
+     "https://code.claude.com/docs/en/best-practices",
+     "Anthropic"
+    ],
+    [
+     "Working in small batches",
+     "https://dora.dev/capabilities/working-in-small-batches/",
+     "DORA"
+    ]
+   ]
+  },
+  "further": {
+   "when": "Output is where most of the headline’s gain is, nothing else covers it, and it hasn’t fallen.",
+   "sees": "problem",
+   "title": "Each builder could get more merged",
+   "ask": "Each builder merges {n} pull requests a week, and the headline counts on {more}% more. Have your agent find what holds the next one up.",
+   "done": "you know what holds the next one up, and have decided whether to change it",
    "who": "engineering",
    "read": [
     [

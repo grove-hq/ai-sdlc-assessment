@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { ranked } from '../scripts/causes.mjs';
 import { habits } from '../scripts/habits.mjs';
@@ -49,4 +50,11 @@ test('the cause that nothing is wrong is always offered, last', () => {
   const l = [['On purpose', 's', 'flag', 'means', '', 'c'], ...['a', 'b', 'c', 'd'].map((x) => [x, 's', 'flag', null, '', 'c'])];
   assert.deepEqual(ranked(l, {}, {}).map((x) => x[0]), ['a', 'b', 'c', 'On purpose']);
   assert.deepEqual(ranked(l, {}, {}, 4).map((x) => x[0]), ['a', 'b', 'c', 'd', 'On purpose']);
+});
+test('the action on output counts slower reviews as a lead only when they slowed by a quarter', () => {
+  const causes = JSON.parse(readFileSync(new URL('../advice.json', import.meta.url), 'utf8')), all = causes.fewer.causes;
+  const seen = ranked(all, { slowed: { from: 2.6, to: 3.9, span: 30 }, ahead: false }, causes.tests);
+  assert.match(seen[0][0], /Finished work waits longer/);
+  assert.ok(!seen.some((x) => /planned and ready/.test(x[0])), 'plans were ready, so that cause is out');
+  assert.ok(seen.some((x) => /slower time of year/.test(x[0])));
 });

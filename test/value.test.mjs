@@ -132,3 +132,7 @@ test('new work on a bet only agents built still counts, though it took no builde
   const bets = [{ share: 30, want: 40, fresh: 100 }];
   assert.ok(team({ bets: [...bets, { share: 0, want: 20, fresh: 100, alone: 100 }] }).now > team({ bets }).now + 5);
 });
+test('the figure for each builder is there for the action that covers it, and is 1 when nothing is left', () => {
+  assert.ok(team({ rate: 26, back: 4 }).more > 1.5);
+  assert.equal(team({ rate: 58 }).more, 1);
+});
