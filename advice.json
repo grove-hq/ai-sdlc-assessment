@@ -35,15 +35,14 @@
     "see whether the strategy gives this bet its time later, or puts another bet first for now."
    ]
   ],
-  "look": "Read what the strategy lists as the next steps for {part}. For each one, say whether it is planned, being built, finished or not started. Then read what took the time instead.",
+  "look": "First, does anything need to change? If the strategy gives this bet its time later, or its time is rising and no project is waiting on someone, say so in two lines, with what’s still to come, and stop. If not, list every project under this bet, and say whether each is planned, being built, finished or not started. If a prototype could be in another repository, ask me which.",
   "helps": {
    "text": "Grove checks each new idea against your strategy, and flags what doesn’t fit before anyone builds it.",
    "page": "https://grovehq.com/solutions/product-decisions"
   },
   "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
-   "grove": "if we plan in Grove, plan it there: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+   "save": true
   }
  },
  "mustdo": {
@@ -88,8 +87,7 @@
   },
   "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
-   "grove": "if we plan in Grove, plan it there: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+   "save": true
   }
  },
  "thin": {
@@ -134,8 +132,7 @@
   },
   "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
-   "grove": "if we plan in Grove, plan it there: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+   "save": true
   }
  },
  "fell": {
@@ -180,8 +177,7 @@
   },
   "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
-   "grove": "if we plan in Grove, plan it there: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+   "save": true
   }
  },
  "unplaced": {
@@ -548,8 +544,7 @@
   },
   "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
-   "grove": "if we plan in Grove, plan it there: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+   "save": true
   }
  },
  "waiting": {
@@ -594,8 +589,8 @@
   },
   "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "update them where we keep our plans.",
-   "grove": "if we plan in Grove, update those projects in Grove."
+   "yes": "show me the changes first, then make them where we keep our plans.",
+   "grove": "if we plan in Grove, show me the changes first, then make them in those projects and give me the links."
   }
  },
  "little": {
@@ -763,7 +758,7 @@
     "chain",
     null,
     "",
-    "group the fixes by what was wrong, with the date of the latest in each group. It’s ruled out if no group has three or more."
+    "group the fixes by underlying fault, with the date of the latest in each group. It’s ruled out if no group has three or more."
    ],
    [
     "It was a one-off",
@@ -936,7 +931,7 @@
     "loop",
     null,
     "",
-    "group the fixes by what was wrong, with the date of the latest in each group. It’s ruled out if no group has three or more."
+    "group the fixes by underlying fault, with the date of the latest in each group. It’s ruled out if no group has three or more."
    ],
    [
     "It’s new and still settling in",
@@ -971,8 +966,7 @@
   "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "ask": "Say how many of these fixes it would have stopped at most.",
-   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
-   "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
+   "save": true
   }
  },
  "planless": {
@@ -1086,7 +1080,7 @@
   "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "yes": "make that change where we keep our plans, and show me the words first.",
-   "grove": "if we plan in Grove, make that change, and raise what the next plan still leaves open as threads in Grove."
+   "grove": "if we plan in Grove, show me the words first. Then make that change, raise what the next plan still leaves open as threads, and give me the link."
   }
  },
  "parallel": {
@@ -2299,8 +2293,7 @@
   },
   "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
-   "grove": "if we plan in Grove, plan it there: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+   "save": true
   }
  },
  "split": {
@@ -2365,7 +2358,7 @@
    "text": "Your agent finds why plans leave this out, then proposes the one thing to change.",
    "ask": "Propose the one change that would have filled the gap in most of these plans. Show it on the plan that is next to be built.",
    "yes": "make that change where we keep our plans, and show me the words first.",
-   "grove": "if we plan in Grove, make that change, and raise what the next plan still leaves open as threads in Grove."
+   "grove": "if we plan in Grove, show me the words first. Then make that change, raise what the next plan still leaves open as threads, and give me the link."
   }
  },
  "settled": {
@@ -2403,8 +2396,8 @@
   "do": {
    "text": "Your agent checks last month’s fixes and tells you if it has settled.",
    "ask": "If it has settled, propose leaving it alone. If not, name the kind of fix that keeps coming back and the one change that would stop it.",
-   "yes": "if we agreed to leave it alone, tell me what to look at next month, and do nothing else. If we agreed a change, read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
-   "grove": "if we plan in Grove, if we agreed to leave it alone, tell me what to look at next month, and do nothing else. If we agreed a change, plan it in Grove: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+   "save": true,
+   "first": "If we agreed to leave it alone, tell me what to look at next month, and do nothing else. If we agreed a change:"
   }
  },
  "room": {
@@ -2444,10 +2437,9 @@
    "page": "https://grovehq.com/solutions/product-roadmap"
   },
   "do": {
-   "text": "Your agent checks what already exists for this, then proposes the first step. Once you agree, it writes the plan with you.",
+   "text": "Your agent checks what already exists for this, then proposes the first step. Once you agree, it saves a draft plan for you to finish.",
    "ask": "Name the first project to plan, what a customer could do once it ships, and what it needs decided.",
-   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
-   "grove": "if we plan in Grove, plan it there: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+   "save": true
   }
  },
  "next": {
@@ -2457,10 +2449,9 @@
    "page": "https://grovehq.com/solutions/product-roadmap"
   },
   "do": {
-   "text": "Your agent checks what already exists for this, then proposes the first step. Once you agree, it writes the plan with you.",
+   "text": "Your agent checks what already exists for this, then proposes the first step. Once you agree, it saves a draft plan for you to finish.",
    "ask": "Name the first project to plan or finish, what a customer could do once it ships, and which work gives up the time.",
-   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
-   "grove": "if we plan in Grove, plan it there: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+   "save": true
   }
  },
  "new": {
@@ -2491,7 +2482,8 @@
    "open": "My software factory audit found this, and its numbers show why: {title}.",
    "start": "Check it before we act on it. Only read for now. Don’t write, plan, build or change anything, anywhere, until I’ve said yes to your proposal in step 3.",
    "report": "Tell me if it still holds, in plain words anyone on the team would follow, and with counts. If the report is wrong, the team already does this, or it means to work this way, say so and stop there."
-  }
+  },
+  "save": "First list what you’ll write and where, and wait for my OK. Then save what you found, the outcome, what done looks like and each open question, adding only what’s missing. If we plan in Grove, use the project that covers this or a new one, with each question as a thread. If not, use the issue or spec file that covers this, or a new one like https://grovehq.com/examples/prd/template.md. Then stop, and end your message with a link that opens it, so I can finish planning there and not in this chat. Building anything is a separate yes."
  },
  "tests": {
   "new": {

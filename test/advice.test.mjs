@@ -39,8 +39,8 @@ test('every action has one prompt, and says where Grove helps only when its prom
   const all = JSON.parse(readFileSync(new URL('../advice.json', import.meta.url), 'utf8')), acts = Object.entries(all).filter(([, a]) => a?.do);
   assert.ok(acts.length > 40);
   for (const [id, a] of acts) {
-    assert.ok(a.do.text && a.do.yes, id);
-    assert.equal(!!a.helps, !!a.do.grove, `${id}: 'helps' and 'grove' go together`);
+    assert.ok(a.do.text && (a.do.save || a.do.yes) && !(a.do.save && a.do.yes), id);
+    assert.equal(!!a.helps, !!(a.do.grove || a.do.save), `${id}: 'helps' and 'grove' go together`);
     if (a.helps) { assert.match(a.helps.text, /Grove/, id); assert.ok(a.helps.text.split(/\s+/).length <= 24, `${id} is too long`); assert.match(a.helps.page, /^https:\/\/grovehq\.com\//, id); }
   }
 });
@@ -51,4 +51,18 @@ test('every action has something to read, from Grove and from others', () => {
     for (const [title, url, by] of c.read) { assert.ok(title && by, id); assert.match(url, /^https:\/\//, id); }
     assert.equal(c.read.filter(([, u]) => u.startsWith('https://grovehq.com/')).length, 1, `${id} should have one page of ours`);
   }
+});
+
+test('an action that ends in a plan shows it first, saves it, links it and stops', () => {
+  const all = JSON.parse(readFileSync(new URL('../advice.json', import.meta.url), 'utf8')), saves = Object.entries(all).filter(([, a]) => a?.do?.save).map(([id]) => id), t = all.prompt.save;
+  for (const id of ['less', 'mustdo', 'thin', 'fell', 'runout', 'repeat', 'claim', 'settled', 'room', 'next']) assert.ok(saves.includes(id), id);
+  assert.match(t, /^First list what you’ll write and where, and wait for my OK\./);
+  assert.match(t, /end your message with a link that opens it/);
+  assert.match(t, /Building anything is a separate yes\.$/);
+  assert.doesNotMatch(JSON.stringify(Object.values(all).map((a) => a?.do)), /interview me/);
+});
+
+test('changes to plans in Grove are shown before they are made', () => {
+  const all = JSON.parse(readFileSync(new URL('../advice.json', import.meta.url), 'utf8'));
+  for (const id of ['waiting', 'gaps', 'plangap']) assert.match(all[id].do.grove, /show me the (words|changes) first/, id);
 });

@@ -29,7 +29,7 @@ Clone https://github.com/grove-hq/software-factory-audit into ./software-factory
 
 You need Node 18 or later, git, and GitHub's command line signed in with read access to the repositories (`gh auth login`). It is tested in Claude Code. Any agent that can run commands should manage it.
 
-Your agent asks up to three questions: what you're betting on, how you'd like to split the team's time, and whether it sorted your product under the right bets. "Go" is a complete answer to the last one.
+Your agent asks up to three questions: what you're betting on, how you'd like to split the team's time, and whether it sorted your product under the right bets. "Go" is a complete answer to the last one. It asks once more if your split and your strategy's dates disagree.
 
 ### What a run uses
 

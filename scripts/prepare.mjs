@@ -237,7 +237,7 @@ ordered.forEach((g, i) => {
   for (const p of g.ps) p.group = id;
   const biggest = [...g.ps].sort((a, b) => b.days - a.days)[0];
   const named = g.gk.startsWith('project:') ? g.ps[0].project : tracker.get(g.ps[0].ticket)?.title;
-  groups[id] = { planned: g.gk.startsWith('project:') || g.gk.startsWith('ticket:'), days: +g.days.toFixed(3), prs: g.ps.map((p) => p.key), title: named ? cleanTitle(named) : cleanTitle(biggest.title) };
+  groups[id] = { planned: g.gk.startsWith('project:') || g.gk.startsWith('ticket:'), days: +g.days.toFixed(3), prs: g.ps.map((p) => p.key), ref: g.gk.startsWith('ticket:') ? g.gk.slice(7) : '', title: named ? cleanTitle(named) : cleanTitle(biggest.title) };
 });
 
 // ---- Files for the labellers. A group stays in one file so its bet is decided once.

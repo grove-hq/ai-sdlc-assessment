@@ -72,6 +72,8 @@ Add the answers to `<folder>/ideal.json`, by the bets' names as `areas.json` wil
 
 When the strategy itself gives a share for a bet, show it in the question for them to confirm.
 
+Before you save the split, hold it against the strategy's own dates and order for the days this report covers. Only a date or an order the strategy states counts, not a feeling that it differs. When they disagree, ask once, in one message, before any number is shown: "Your strategy leaves Team calendars until the spring, and you gave it 25%. Is 25% what you wanted over these 90 days, or where you want to get to?" Save the share they want for these 90 days. If they keep it, go on and don't ask again. Never change it yourself.
+
 ## Reading them
 
 Take from `strategy.md`, for `areas.json`:

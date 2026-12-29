@@ -29,6 +29,8 @@ A card is about one bet or one part of the product, never two. Two bets to plan,
 
 `why` sits under the title. The figure is beside it, so it does not repeat them.
 
+When `why` on a `repeat` card names a fault, give the day it was last fixed, as `{{fixed.<pull request>}}`: `{{fixed.412}}` becomes the day that fix merged. Say a fault "keeps coming back" only if it was fixed in the last two weeks of the report. Leave out one that has been quiet for longer, or say when it stopped.
+
 ### The cards the page writes
 
 `digest.md` lists the stages with a score for each: Poor, Fair, Room to grow or Exceptional. The page writes a plain card for each of these, and yours takes its place when you write one for the same finding:
