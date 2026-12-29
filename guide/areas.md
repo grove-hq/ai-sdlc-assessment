@@ -16,6 +16,7 @@ When `previous/areas.json` is in the run folder, begin with a copy of it and not
 - Keep each piece's bet and its `from` or `because`, while the bet is still in the strategy. Where the bets changed, place the pieces again under the new ones.
 - Read `sample.txt` for what is new. Add a piece, or an area, only for work that fits none of the old ones, and place it as below.
 - Rename, split or merge a part only when the founder asks.
+- Keep each of its `jobs` that still has work, with the same `kind`.
 
 In the question to the founder, mark the new pieces "new" and say in one line that the rest is as it was in the last report. `numbers.mjs` prints `PARTS` when an earlier part has gone missing.
 
@@ -36,6 +37,18 @@ Pull requests that share a project or ticket are kept together afterwards: when 
 
 Place each piece by what it was for, never by what it does to the total. Don't stretch a bet to cover more, and when 3 and 4 are close, choose `OUTSIDE`. The report says how much of the time sits on a bet because you judged it so.
 
+## Settle the big jobs before anyone labels
+
+A few jobs run over many pull requests and end with the product doing much what it did before: moving to another payments provider, a new version of a service, a rebuilt query engine, a new framework. Read one row at a time, each step can look like new work, upkeep or an investment, so one job can move the whole report. Settle its kind once, here, for all of its rows.
+
+Look in `sample.txt` for every move, migration, replacement or rebuild with five pull requests or more. Read a few of its pull requests, the first and the last included. List it under `jobs` in `areas.json`, with an `id` in short capitals, what `rows` belong to it, and the `kind` of the first line that fits what the whole job is for:
+
+1. `keep`: something outside the team forced it, and a pull request or the founder says so. The old service is closing, support ends, a contract or a law changed.
+2. `new`: when it ends, the people who use the product can do something they couldn't, or it is faster, more reliable or more secure for them, and a pull request says which. An aim it states counts, even when that part isn't built yet.
+3. `invest`: neither. The team chose it, and people can do the same things as before.
+
+Write what you read in `because`, up to 20 words. A feature built for the first time is not a job here, however many steps it takes. Replacing a part that already works is one, even when the new part opens the way to a feature. Most teams have none to three, and then `jobs` is an empty list.
+
 ## One question to the founder
 
 Show the whole list once, already placed, so that "go" is a complete answer:
@@ -43,6 +56,7 @@ Show the whole list once, already placed, so that "go" is a complete answer:
 - Each bet and must-do as a heading, with one plain sentence on what counts toward it, in your words. The founder should not have to ask what a bet means here.
 - Under it its pieces, numbered straight through the whole list, each with a few words on what it is and why it is there. Put the ones you are least sure of last in each group and mark them "not sure".
 - **Outside the strategy** as the last heading, the same way.
+- **Big jobs**, only when you listed some: each with how it will count and why, such as "Move to the new payments provider: counts as platform investment, because nothing in the pull requests says it was forced."
 
 **When a bet has no pieces, or next to none,** say so under its heading and ask: "I found nothing for this here. Is it built in a repository I haven't read?" If it is, add that repository and start again from `fetch.mjs`, because without it the report would say nobody works on that bet. When you can't read it, leave the bet out of `areas.json` and `ideal.json`, scale the other shares up so they add to 100, and tell the founder you did, now and when you hand over the report.
 
@@ -65,6 +79,9 @@ From then on use their names for things. A piece they move has `"from": "founder
       "pieces": [ { "id": "SYNC", "name": "Availability sync", "bet": "ONB", "because": "A new account can't take a first booking until its calendar is read.", "covers": "Keeps each person's free time right by reading the calendars they already use." }, { "id": "PAGE", "name": "Booking page", "bet": "OUTSIDE", "because": "It was restyled for accounts that already book." } ] },
     { "id": "SIGN", "name": "Sign-up and import", "covers": "Creating an account, importing bookings",
       "pieces": [ { "id": "IMPORT", "name": "Spreadsheet import", "bet": "ONB", "from": "importing existing bookings from a spreadsheet" } ] }
+  ],
+  "jobs": [
+    { "id": "CALAPI", "name": "Move to the new calendar API", "rows": "Anything that builds, switches to or cleans up after the new calendar API.", "kind": "keep", "because": "The old API stops working in March." }
   ]
 }
 ```

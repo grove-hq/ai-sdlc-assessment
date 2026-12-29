@@ -21,7 +21,9 @@ number<TAB>AREA<TAB>BET<TAB>KIND<TAB>PIECE<TAB>PART
 
 A project's pull requests stay together. When a group puts at least 60% of its time in one place, a bet or outside the strategy, `numbers.mjs` moves the rest of the group there too, whichever screens they touched. So label AREA and PIECE by where each one landed, and don't bend them to keep a project together.
 
-**KIND: what sort of change it is.** Take the first that fits:
+**KIND: what sort of change it is.** When `areas.json` has `jobs`, look there first. When a row does part of a job, write the job's `id` as its KIND, such as `CALAPI`, whatever the row looks like by itself: its design, its data changes, its switch-over and its clean-up. A fix to a part of the job that isn't live yet belongs to the job too. Only a row that corrects something already live for customers is `fix` instead. A row that touches the same screens for another reason is not part of the job.
+
+For every other row, take the first that fits:
 
 - `fix`: something already shipped did not do what it was built to do, and this corrects it. A wrong value, a visual defect, a crash, an intermittent result. You can name what malfunctioned. A description that opens with a problem does not settle it: when the product worked as designed and the design is what changes, it is `new`.
 - `new`: it builds, changes or removes something the product does, or makes the product better for the people who use it. That includes the steps of a feature nobody can see yet: its design document, its data model, its API, a first slice behind a flag. It also includes work that makes the product faster, more reliable or more secure for them, seen or not: backups they can be restored from, their data kept apart from other customers', an access check or a log an audit asks for.
@@ -38,7 +40,7 @@ These are the four groups the report's targets were measured with, so that a tea
 
 Steps of the same kind get the same label. When a project does one thing in several parts, such as moving each screen off an old field, every part has the same kind.
 
-**PART: for `new` rows only.** Write `-` for every other kind. Treat a flag as switched on, and take the one that fits this pull request by itself:
+**PART: for `new` rows only,** and for the rows of a job whose `kind` is `new`. Write `-` for every other kind. Treat a flag as switched on, and take the one that fits this pull request by itself:
 
 - `USE`: it changes something a person using the product can do, see or notice.
 - `BASE`: it needs a later pull request before anyone could notice, or it protects people without them seeing it. A design, a data model, an API nothing calls yet, an access check, backups.

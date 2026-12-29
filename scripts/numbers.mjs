@@ -11,7 +11,7 @@ import { readClear, readRepairs, LINE, lineFor, measure, readPlans } from './sta
 
 const o = args();
 const dir = runDir(o);
-const { P, A, labels, second, errors, counted } = loadRun(dir);
+const { P, A, labels, second, errors, counted, jobs } = loadRun(dir);
 if (errors.length) failAll(errors, 'areas.json and the labels');
 const cfg = P.config;
 if (P.unit !== 'day') fail('this run was prepared by a kit that counted hours, and the kit now counts days. Run prepare.mjs again, then rework.mjs, then this.');
@@ -425,7 +425,10 @@ const judged = pct((100 * sum(rows.filter((r) => { const p = tied.get(pieceOf(r)
 const partsOf = (X) => X.areas.flatMap((a) => [[a.id, a.name], ...(a.pieces || []).map((p) => [`${a.id}.${p.id}`, `${a.name}: ${p.name}`])]);
 const before = existsSync(join(dir, 'previous', 'areas.json')) ? readJson(join(dir, 'previous', 'areas.json')) : null;
 const parts = before?.areas ? (() => { const now = new Set(partsOf(A).map(([id]) => id)), then = partsOf(before), was = new Set(then.map(([id]) => id)); return { kept: then.filter(([id]) => now.has(id)).length, added: partsOf(A).filter(([id]) => !was.has(id)).length, gone: then.filter(([id]) => !now.has(id)).map(([, name]) => name) }; })() : null;
-const meta = { parts, agreement, judged, repos: cfg.repos, madeUp: cfg.madeUp || undefined, start: cfg.start, end: cfg.end, days: cfg.days, span, lookback: RECENT_DAYS, periods: P.periods.map((p) => p.label), prs: rows.length, builders: shipped.overall.builders, people, steady: regulars, reviewed: waiting ? pct((100 * waiting.reviewed) / rows.length) : null, onBets, builderDays: pct(total), rework: reworkOn, byProject, tickets: Math.round((100 * rows.filter((r) => r.planned).length) / rows.length), ignored: P.ignored, left: { depBots: P.counts.depBots, rollups: P.counts.rollups, noPerson: P.counts.noPerson }, byAgent: P.counts.byAgent, answered: answered.size };
+// The big moves and rebuilds settled as a whole, with what each came to.
+const settled = [...jobs].map(([id, j]) => { const mine = rows.filter((r) => labels.get(r.key).job === id); return { name: j.name, kind: LABEL_KINDS[j.kind], because: j.because, prs: mine.length, share: pct((100 * sum(mine)) / total) }; });
+const saysJob = (j) => `${j.name}: ${j.prs} pull request${j.prs === 1 ? '' : 's'}, ${Math.round(j.share)}% of builder time, all counted as ${KINDS[j.kind].toLowerCase()}`;
+const meta = { ...(settled.length && { jobs: settled }), parts, agreement, judged, repos: cfg.repos, madeUp: cfg.madeUp || undefined, start: cfg.start, end: cfg.end, days: cfg.days, span, lookback: RECENT_DAYS, periods: P.periods.map((p) => p.label), prs: rows.length, builders: shipped.overall.builders, people, steady: regulars, reviewed: waiting ? pct((100 * waiting.reviewed) / rows.length) : null, onBets, builderDays: pct(total), rework: reworkOn, byProject, tickets: Math.round((100 * rows.filter((r) => r.planned).length) / rows.length), ignored: P.ignored, left: { depBots: P.counts.depBots, rollups: P.counts.rollups, noPerson: P.counts.noPerson }, byAgent: P.counts.byAgent, answered: answered.size };
 // What replaced what: for the rework that counts, whose recent lines went, biggest first. Work the tracker ties to a project goes by the
 // project's name, and the rest by the pull request's title, so the list reads the same with a tracker or without one.
 if (rewritten) {
@@ -486,6 +489,7 @@ const md = [
     // Where it is: each part and each bet, over the window and in the last period, so a card can say where to plan better.
     ...[['area', 'part of the product', rewritten.areas], ['col', 'bet', rewritten.bets]].filter(([, , list]) => list.length).map(([set, what, list]) => `The same share by ${what}, of its own changed lines, over the window and then in the last ${span} days: ${[...list].sort((a, b) => b.lastRewrote - a.lastRewrote).map((x) => `${x.name} ${show('share', x.share)} ({{rewritten.${set}.${x.id}.share}})${x.p[2] == null ? '' : `, then ${show('share', x.p[2])} ({{rewritten.${set}.${x.id}.p3}})`}`).join('; ')}.`),
     'The rework card says by itself which parts and bets are still over the target, so do not list them in its "why". Say what was being built there and why the rewriting matters.'] : []),
+  ...(settled.length ? ['', 'Big moves and rebuilds, each settled as a whole:', '', ...settled.map((j) => `- ${saysJob(j)}. ${j.because}`)] : []),
   ...(agreement ? ['', `A second labelling pass over ${agreement.prs} pull requests put ${agreement.kind}% in the same kind and ${agreement.area}% in the same part of the product.`] : []),
   '', `## Where it went: area by ${hasBets ? 'bet' : 'kind of work'} (share of all time, cells of 1% or more)`, ...A.areas.map((a) => `- ${a.name}: ${cols.filter((c) => grid[a.id][c] >= 1).map((c) => `${colName(c)} ${show('share', grid[a.id][c])}`).join(', ') || 'under 1% everywhere'}`),
   '', '## What shipped', `Overall: ${show('prs', shipped.overall.prs)} pull requests, ${show('builders', shipped.overall.builders)} builders, ${show('perBuilderWeek', shipped.overall.perBuilderWeek)} per builder per week (full weeks ranged ${shipped.overall.weekLow} to ${shipped.overall.weekHigh}).${B.merged ? ` For a company at the stage: ${Object.entries(B.merged.limits).map(([k, [ok, near]]) => { const v = Math.round(shipped.overall.perBuilderWeek * 10) / 10; return `${k}, ${v >= B.merged.exceptional ? 'Exceptional' : v >= ok ? 'Room to grow' : v >= near ? 'Fair' : 'Poor'}`; }).join('; ')}.` : ''}`,
@@ -512,6 +516,7 @@ const md = [
 ].join('\n') + '\n';
 writeFileSync(join(dir, 'digest.md'), md);
 if (parts?.gone.length) console.log(`PARTS: the last report had these and areas.json no longer does, so this report can't be read against it there: ${parts.gone.slice(0, 12).join('; ')}${parts.gone.length > 12 ? `; and ${parts.gone.length - 12} more` : ''}. Put them back with the same ids unless the founder asked for the change (guide/areas.md).`);
+for (const j of settled) console.log(`JOB: ${saysJob(j)}.`);
 console.log(`OK: ${rows.length} pull requests, ${findings.length} findings hold up, ${noisy.length} moved but are too noisy to call. Wrote ${join(dir, 'numbers.json')} and ${join(dir, 'digest.md')}.`);
 const idle = A.bets.filter((b) => ideal?.bets[b.id] !== 0 && !rows.some((r) => r.col === b.id));
 if (idle.length) console.log(`BETS: nothing merged for ${idle.map((b) => b.name).join(', ')}. Ask the founder whether that work is in a repository you haven't read, unless they have told you. guide/areas.md says what to do if it is.`);

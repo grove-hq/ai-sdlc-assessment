@@ -95,6 +95,8 @@ Every pull request is sorted three ways.
 | Keeping the lights on | Work the team had to do to keep what is already shipped working. Shown in two parts: fixing defects, and updates and routine upkeep. |
 | Rework | A fix that mostly rewrites lines the team merged in the 21 days before, whoever wrote them. Counted from the code, and kept out of keeping the lights on. |
 
+A big move or rebuild is settled as a whole. Changing payments provider can take 30 pull requests, and read one at a time, each step can pass for new work, upkeep or an investment. So the agent decides once how the whole job counts, shows you with the parts of the product, and every step follows. Only fixes to what is already live count apart. In a test on one repository with two such jobs, new work came out between 42% and 68% over five sortings without this step, and between 49% and 53% over five sortings with it.
+
 Chosen against forced is the line most of the field draws: "keeping the lights on" against productivity or technical investment in the engineering-analytics tools, reactive against proactive in DORA's reports and in ISO 14764. Rework is measured from code by those tools too, over windows of 14 to 30 days, each with its own rule. Ours is in [scripts/numbers.mjs](../scripts/numbers.mjs) and printed on the report.
 
 The four kinds are shares of builder time and add up to 100%. Rework also has a row of its own under Output, scored in code: of all the code the team wrote, the share that replaced or fixed code merged in the 21 days before. The row shows it for each part of the product and each bet.

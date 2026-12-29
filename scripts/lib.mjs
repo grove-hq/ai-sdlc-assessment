@@ -359,6 +359,15 @@ export function loadRun(dir) {
       else if (p.bet && p.bet !== 'MIXED' && !p.from && !p.because) errors.push(`areas.json: piece ${a.id}.${p.id} goes to ${p.bet}, so it needs "from": the strategy's words that put it there, or "founder" when the founder said so. When you judged it yourself, say why in "because"`);
       else if (p.bet && p.from && p.from !== 'founder') errors.push(...wrong(p.from).map((e) => `areas.json: piece ${a.id}.${p.id}, "from": ${e}`));
   }
+  // Moves and rebuilds settled as a whole: a row names the job, and the job says what kind of work it was.
+  const jobs = new Map();
+  for (const j of A.jobs || []) {
+    const id = String(j?.id || '').toLowerCase(), at = `areas.json: job "${j?.name || j?.id || JSON.stringify(j)}"`;
+    if (!/^[a-z][a-z0-9_-]*$/.test(id) || !j.name || !j.rows || !j.because) errors.push(`${at} needs an "id" in short capitals, a "name", what "rows" belong to it, and "because"`);
+    else if (id in LABEL_KINDS || jobs.has(id)) errors.push(`${at}: id "${j.id}" is a kind of work or used twice`);
+    if (!['new', 'keep', 'invest'].includes(j?.kind)) errors.push(`${at}: kind "${j?.kind}" must be new, keep or invest`);
+    if (id) jobs.set(id, j);
+  }
   const counted = Object.values(P.prs).filter((p) => p.period >= 0 && p.owner && !p.rollup);
   const want = new Set(counted.map((p) => p.key));
   const read = (sub, errs) => {
@@ -369,17 +378,18 @@ export function loadRun(dir) {
         const c = line.split(/\t|\s*\|\s*/).map((x) => x.trim());
         if (!line.trim() || line.startsWith('```') || !/^[\d-]+$/.test(c[0])) return;
         const at = `${sub}/${f} line ${i + 1}`;
-        const [key, area, bet, kind, piece] = [c[0], (c[1] || '').toUpperCase(), (c[2] || '').toUpperCase(), (c[3] || '').toLowerCase(), (c[4] || '').toUpperCase()];
+        const [key, area, bet, said, piece] = [c[0], (c[1] || '').toUpperCase(), (c[2] || '').toUpperCase(), (c[3] || '').toLowerCase(), (c[4] || '').toUpperCase()];
+        const job = jobs.has(said) ? said : null, kind = job ? jobs.get(job).kind : said;
         if (!want.has(key)) return errs.push(`${at}: ${key} is not a pull request in this run`);
         if (labels.has(key)) return errs.push(`${at}: ${key} is labelled twice`);
         if (!areas.has(area)) return errs.push(`${at}: area "${c[1]}" is not in areas.json`);
         if (bet !== 'NONE' && !bets.has(bet)) return errs.push(`${at}: bet "${c[2]}" is not in areas.json (use NONE when no bet fits)`);
-        if (!(kind in LABEL_KINDS)) return errs.push(`${at}: kind "${c[3]}" must be new, fix, keep or invest`);
+        if (!(kind in LABEL_KINDS)) return errs.push(`${at}: kind "${c[3]}" must be new, fix, keep or invest${jobs.size ? ', or the id of a job in areas.json' : ''}`);
         if (!areas.get(area).has(piece)) return errs.push(`${at}: piece "${c[4]}" is not a piece of ${area} (use OTHER when none fits)`);
-        const half = kind === 'new' ? (c[5] || '').toLowerCase() : '';
+        const half = kind === 'new' && !(job && c[5] === '-') ? (c[5] || '').toLowerCase() : ''; // a job settled again as new work has no part on its rows yet
         if (half && !['use', 'base'].includes(half)) return errs.push(`${at}: part "${c[5]}" must be USE or BASE`);
         // A piece that areas.json ties to a bet counts toward it; the labeller's bet decides only for the other pieces.
-        labels.set(key, { area, bet: areas.get(area).get(piece) || (bet === 'NONE' ? null : bet), kind, piece, half });
+        labels.set(key, { area, bet: areas.get(area).get(piece) || (bet === 'NONE' ? null : bet), kind, piece, half, job });
       });
     }
     return labels;
@@ -391,9 +401,10 @@ export function loadRun(dir) {
     const missing = keys.filter((k) => !labels.has(k));
     if (missing.length) errors.push(`batches/${f}: ${missing.length} of ${keys.length} rows have no valid label in labels/${f} (${missing.slice(0, 6).join(', ')}${missing.length > 6 ? ', …' : ''})`);
   }
+  for (const [id, j] of jobs) if (labels.size && ![...labels.values()].some((l) => l.job === id)) errors.push(`areas.json: no pull request was labelled ${j.id}, so "${j.name}" was not counted as you settled it. Write ${j.id} as the KIND of its rows in labels/, or take the job out`);
   // A second, independent pass over some of the files, when there is one: how often two labellers agree.
   const second = read('labels2', []);
-  return { P, A, labels, second, errors, counted };
+  return { P, A, labels, second, errors, counted, jobs };
 }
 
 export function failAll(errors, what) {
