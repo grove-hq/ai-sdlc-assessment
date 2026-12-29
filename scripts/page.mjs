@@ -804,7 +804,7 @@ const offCard = () => cardOn('NONE') ?? cardOn('OUTSIDE') ?? ((i) => (i < 0 ? nu
   const unsaid = cards.filter((c) => c.bold && !c.under).map((c) => `card "${c.title}": its figure, ${c.bold}, has nothing under it to say what it is`);
   if (unsaid.length) failAll(unsaid, 'story.json'); }
 // A bet away from what the founder expected is shown beside the others first, since that is where its time went or came from.
-for (const c of cards) if (['ideal', 'thin'].includes(c.f?.type) && c.pic?.[0] === 'bars' && c.pic[1].length > 1 && c.pic[1].some((x) => x[3] != null)) c.versus = { title: 'Builder time on each bet, against what you expected', bars: c.pic[1].filter((x) => x[1] || x[3]).map(([n, v, on, want]) => [n, v, on, want == null ? `${v}%` : `${v}%, expected ${want}%`]).sort((x, y) => y[1] - x[1]) };
+for (const c of cards) if (['ideal', 'thin'].includes(c.f?.type) && c.pic?.[0] === 'bars' && c.pic[1].length > 1 && c.pic[1].some((x) => x[3] != null)) c.versus = { title: 'Builder time on each bet, against what you expected', bars: c.pic[1].filter((x) => x[1] || x[3]).map(([n, v, on, want]) => [n, v, on, want]).sort((x, y) => y[1] - x[1]) };
 for (const c of cards) { c.spots = partsOf(c); c.options = prompts(c); c.behind = behindOf(c); if (c.f?.type === 'repeat' && c.sees === 'problem') c.covered = coveredSay(coveredBy(c.f)); }
 // A Claude artifact sends a press as a comment, which holds 4 KB.
 const long = cards.flatMap((c) => c.options.filter(([, x]) => Buffer.byteLength(x) > 4000).map(([l]) => `card "${c.title}": what its "${l}" button sends is over 4,000 bytes. Shorten its why, decide, plan or build`));
