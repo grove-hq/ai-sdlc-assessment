@@ -295,7 +295,7 @@ const behindOf = (c) => { const f = c.f, keys = (l) => [...new Set(l.map((x) => 
 const PIC_SAYS = { review: 'By when it was ready: ', build: 'Builds, by how long they took: ', test: 'When the fixes came: ', par: 'Building days, by pull requests in progress for each builder: ' };
 // What the reader's agent gets when they press a button: what the report found, then four steps in the same order on every card. It diagnoses, reports, proposes one change, and does nothing before a yes.
 const prompts = (c) => { let cut = 0; const fits = (make) => { let t; for (cut = 0; cut < 4; cut++) { t = make(); if (Buffer.byteLength(t) <= 4000) return t; } return t; };
-  const a = ADVICE[c.topic], P0 = ADVICE.prompt, blanks = (t) => t.replace(/\{(\w+)\}/g, (_, k) => ({ span: M.span, part: c.part || 'the biggest', date: c.date, missing: c.habit?.words })[k] ?? '');
+  const a = ADVICE[c.topic], P0 = ADVICE.prompt, blanks = (t) => t.replace(/\{(\w+)\}/g, (_, k) => ({ span: M.span, part: c.part || 'the biggest', date: c.date, gap: planGap, missing: c.habit?.words })[k] ?? '');
   // Three kinds of prompt: a problem to look into, a finding whose cause the numbers show, and an action from a report made before the kit told them apart.
   const Q = P0[c.sees] || {}, prob = c.sees === 'problem';
   const found = () => [Q.open ? Q.open.replace('{title}', c.title) : `I picked this from my software factory audit: ${c.title}`, Q.start || P0.start,
@@ -806,7 +806,7 @@ const offCard = () => cardOn('NONE') ?? cardOn('OUTSIDE') ?? ((i) => (i < 0 ? nu
 // A bet away from what the founder expected is shown beside the others first, since that is where its time went or came from.
 for (const c of cards) if (['ideal', 'thin'].includes(c.f?.type) && c.pic?.[0] === 'bars' && c.pic[1].length > 1 && c.pic[1].some((x) => x[3] != null)) c.versus = { title: 'Builder time on each bet, against what you expected', bars: c.pic[1].filter((x) => x[1] || x[3]).map(([n, v, on, want]) => [n, v, on, want]).sort((x, y) => y[1] - x[1]) };
 for (const c of cards) { c.spots = partsOf(c); c.options = prompts(c); c.behind = behindOf(c); if (c.f?.type === 'repeat' && c.sees === 'problem') c.covered = coveredSay(coveredBy(c.f)); }
-// A Claude artifact sends a press as a comment, which holds 4 KB.
+// People paste these into their agent, so they stay short.
 const long = cards.flatMap((c) => c.options.filter(([, x]) => Buffer.byteLength(x) > 4000).map(([l]) => `card "${c.title}": what its "${l}" button sends is over 4,000 bytes. Shorten its why, decide, plan or build`));
 if (long.length) failAll(long, 'story.json');
 // The head of each group: the part of the picture it is about, and what to aim for there.
