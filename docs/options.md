@@ -6,6 +6,8 @@ Add "place work by project" and the report counts each project your pull request
 
 ## Tickets and tags
 
+Your agent works out which trackers your pull requests point to, such as Grove, Linear or Jira, and asks before it opens any. If you say no, it goes by GitHub alone. You can also name one in the prompt, or point it to notes or a planning document, and it won't ask about those.
+
 Links to Linear, Jira, Shortcut, Asana, ClickUp and Trello, ticket keys, GitHub issues, labels and milestones are read from the pull requests when they are there, as evidence of why the work was done. Nothing depends on them.
 
 To read the team as if a tool's tags were not there, add a line such as `Ignore tags from: linear` to the prompt. It takes `linear`, `jira`, `shortcut`, `asana`, `clickup`, `trello`, `grove`, `issues` and `keys`, separated by commas.
@@ -25,7 +27,7 @@ Anyone you share the report with can copy its prompts too, and paste them to the
 
 ## If you plan in Grove
 
-Write `in Grove` for the strategy, the projects or both. The agent then reads your bets from the workspace, uses project tags as evidence, saves the report in a feature's Scratchpad, and can turn a recommendation into new work or a change to the strategy. [guide/grove.md](../guide/grove.md) has all of it, and nothing else in the kit needs Grove.
+Write `in Grove` for the strategy, and say yes when the agent asks to read your projects there. It then reads your bets from the workspace, uses project tags as evidence, saves the report in a feature's Scratchpad, and can turn a recommendation into new work or a change to the strategy. [guide/grove.md](../guide/grove.md) has all of it, and nothing else in the kit needs Grove.
 
 ## Files
 

@@ -11,26 +11,23 @@ See the most your software factory could ship with the team you have. This free 
 
 ## Run it
 
-Open your coding agent in a clone of your repository, fill in the three lines and paste:
+Open your coding agent in a clone of your repository, fill in the two lines and paste:
 
 ```text
 Run a software factory audit on my team: how much we ship toward our strategy, how much more we could ship with the team we have, and what to change first. Use the last 90 days.
 
 Repositories: OWNER/NAME
 Strategy: A FILE OR LINK, OR "ask me"
-Projects: WHERE YOU PLAN THEM, SUCH AS GROVE OR LINEAR, OR "nowhere"
 
 Clone https://github.com/grove-hq/software-factory-audit into ./software-factory-audit/kit and follow its guide/run.md, with ./software-factory-audit as the run folder. Change nothing in my repositories unless I agree to it.
 ```
 
 - **Repositories:** one or several, separated by commas.
 - **Strategy:** any document that says what the team is betting on. With "ask me", your agent asks for three to five bets. With no bets at all, you still get everything else.
-- **Projects:** where you plan work, such as Grove, Linear, Jira, GitHub Issues or Notion. If your agent is connected to it, it reads the plans behind the work there. This is up to you: with "nowhere", it opens no tracker and goes by GitHub alone.
-- **Anything else** you want it to know, such as notes or a planning document, is optional. Add it to the prompt.
 
 You need Node 18 or later, git, and GitHub's command line signed in with read access to the repositories (`gh auth login`). It is tested in Claude Code. Any agent that can run commands should manage it.
 
-Your agent asks up to three questions: what you're betting on, how you'd like to split the team's time, and whether it sorted your product under the right bets. "Go" is a complete answer to the last one. It asks once more if your split and your strategy's dates disagree.
+Your agent asks up to four questions: what you're betting on, how you'd like to split the team's time, whether it may read your tracker, and whether it sorted your product under the right bets. "Go" is a complete answer to the last one. It asks once more if your split and your strategy's dates disagree.
 
 ### What a run uses
 
@@ -62,7 +59,7 @@ It never names a builder. Builder time is an estimate from commits, so read it a
 ## What leaves your computer
 
 - **The scripts talk only to GitHub.** They read your pull requests and change nothing. Everything they save stays in `software-factory-audit/`, which hides itself from git.
-- **Your agent reads the titles, descriptions and file names** of your pull requests, the code that later fixes changed, the plans and specs in your repositories, and your strategy. It reads your tracker, such as Grove, Linear or Jira, or any other context only if you give it. All of that goes to whichever model it runs on.
+- **Your agent reads the titles, descriptions and file names** of your pull requests, the code that later fixes changed, the plans and specs in your repositories, and your strategy. It finds which tracker you use, such as Grove, Linear or Jira, and asks before it reads any of it. Any other context is up to you too. All of it goes to whichever model it runs on.
 - **Nothing is sent to Grove, the company,** to track what you do with the audit. If you click one of the report's links to grovehq.com, the address says you came from an audit, and nothing about you or your team.
 - **In Claude, the report is a private page** until you share it. For a file on your computer and nothing online, add `Report: as a file` to the prompt.
 

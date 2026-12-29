@@ -2,6 +2,7 @@
 // Everything that isn't judgement, done once: who built what, how much of its builders' days each pull request took,
 // which pull requests belong together, and the files the labellers read.
 //   node scripts/prepare.mjs --run DIR [--batch 60] [--agents login,branch/] [--ignore grove]
+import { askAbout, toolsIn } from './links.mjs';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { about, shareOut } from './helpers.mjs';
@@ -298,9 +299,10 @@ console.log(`Left out: ${left.depBots} from bots that update versions${routine.s
 console.log(`Credit: ${Object.entries(credit).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join('; ')}.`);
 console.log(`AGENTS: ${win.filter((p) => p.byAgent).length} pull requests that agents wrote alone. Ask the founder whether anything else does, as guide/areas.md says.`);
 console.log(`Tickets: ${Math.round((100 * keyed) / Math.max(1, win.length))}% of pull requests name a ticket, issue or project${prefixes.length ? ` (${prefixes.join(', ')})` : ''}${ignore.size ? `; ignored: ${[...ignore].join(', ')}` : ''}. ${ordered.filter((g) => g.ps.length > 1).length} groups hold more than one pull request.`);
-console.log(`Wrote ${files.length} files in ${join(dir, 'batches')}, ${join(dir, 'sample.txt')}${wanted.length ? ` and ${join(dir, 'tickets.txt')} (${wanted.length} tickets worth looking up, if a tracker is connected)` : ''}.`);
+console.log(askAbout(toolsIn(win.map((p) => `${p.title}\n${p.head}\n${p.body || ''}`), ignore), prefixes, win.length));
+console.log(`Wrote ${files.length} files in ${join(dir, 'batches')}, ${join(dir, 'sample.txt')}${wanted.length ? ` and ${join(dir, 'tickets.txt')} (${wanted.length} tickets worth looking up, once the founder says you may)` : ''}.`);
 const texts = files.map((rows, i) => ({ name: String(i + 1).padStart(2, '0'), size: Buffer.byteLength(rows.join('\n')) })), helpers = shareOut(texts), use = about(texts);
 const usd = (n) => `$${Math.max(1, Math.round(n))}`, mil = (n) => (n / 1e6).toFixed(1);
 console.log(`USE: about ${mil(use.light.tokens)} to ${mil(use.heavy.tokens)} million new tokens for the whole run with ${use.helpers} helpers in all (${helpers.length} to label now, ${use.helpers - helpers.length} to read later), or ${usd(use.light.dollars)} to ${usd(use.heavy.dollars)} at Claude's list prices. The high end is an agent with many tools and apps connected. Reading long plans from a tracker adds to it.`);
 console.log(`LABELLERS: ${helpers.length}, once areas.json is written. ${helpers.map((h, i) => `Labeller ${i + 1}: ${[h.first.length && `${h.first.join(', ')} into labels/`, h.second.length && `${h.second.join(', ')} into labels2/`].filter(Boolean).join('; ')}.`).join(' ')}`);
-console.log(`NEXT: start rework.mjs, reviews.mjs and practices.mjs in the background, all at once, with --run ${dir}. Then propose areas from sample.txt.`);
+console.log(`NEXT: ask about the trackers now. Meanwhile, start rework.mjs, reviews.mjs and practices.mjs in the background, all at once, with --run ${dir}. Then propose areas from sample.txt.`);

@@ -39,6 +39,12 @@ export const pagesIn = (text) => all(PAGES, text);
 // The tool a link belongs to, by the names "Ignore tags from:" takes.
 const TOOL = [['linear', /linear\.app/i], ['shortcut', /shortcut\.com/i], ['asana', /asana\.com/i], ['clickup', /clickup\.com/i], ['basecamp', /basecamp\.com/i], ['trello', /trello\.com/i], ['jira', /\/browse\/|selectedIssue=/i]];
 const toolOf = (url) => TOOL.find(([, re]) => re.test(url))?.[0];
+// Every tool a plan can be in, as a founder would name it, with what gives it away.
+const NAMED = [['Linear', /linear\.app\//i], ['Jira', /\/browse\/[a-z][a-z0-9_]*-\d|[?&]selectedIssue=/i], ['Grove', /grovehq\.app\/|<!--\s*grove:/i], ['Shortcut', /app\.shortcut\.com\//i], ['Asana', /app\.asana\.com\//i], ['ClickUp', /app\.clickup\.com\//i], ['Basecamp', /basecamp\.com\/\d/i], ['Trello', /trello\.com\/c\//i], ['Notion', /notion\.(?:so|com|site)\//i], ['Confluence', /\/wiki\/spaces\//i], ['Google Docs', /docs\.google\.com\/document\//i], ['Coda', /coda\.io\/d\//i]];
+/** The tools the pull requests link to, as [name, how many of them do], most first. texts: one for each pull request. ignore: names from "Ignore tags from:". */
+export const toolsIn = (texts, ignore = new Set()) => NAMED.filter(([n]) => !ignore.has(n.toLowerCase())).map(([n, re]) => [n, texts.filter((t) => re.test(t || '')).length]).filter(([, k]) => k).sort((a, b) => b[1] - a[1]);
+/** What the agent is told, so it can name the tools when it asks the founder. keys: the starts of ticket names seen, whose tool the pull requests may not say. */
+export const askAbout = (tools, keys, of) => `TRACKERS: ${tools.length ? tools.map(([n, k], i) => `${n} in ${k}${i ? '' : ` of the ${of} pull requests`}`).join(', ') : 'none linked'}. ${keys.length ? `Ticket names start with ${keys.join(', ')}. ` : ''}Ask before you open any, as step 3 of guide/run.md says.`;
 /** The plan a pull request points to by link: its ticket, or failing that the page it links to. Tools the founder asked to ignore are skipped. */
 export const linkedPlan = (text, ignore = new Set()) => ticketsIn(text).find((l) => !ignore.has(toolOf(l.url))) || pagesIn(text).find((l) => !ignore.has(toolOf(l.url))) || null;
 /** ClickUp writes CU-86abc1 in branches and titles. It has letters after the dash, so the usual key rule misses it. */

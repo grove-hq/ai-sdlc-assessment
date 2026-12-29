@@ -1,6 +1,6 @@
 # Teams that plan in Grove
 
-Read this when the inputs say the strategy or the projects are in Grove. No other part of the kit needs Grove.
+Read this when the strategy is in Grove, or the founder says you may read their projects there. No other part of the kit needs Grove.
 
 Use the `grove` command or the Grove connector, whichever you have. The commands are below, and the connector has a tool for each. With neither, ask the founder for the bets as `guide/bets.md` says.
 
@@ -49,7 +49,6 @@ Run a software factory audit on my team: how much we ship toward our strategy, h
 
 Repositories: OWNER/NAME
 Strategy: in Grove
-Projects: in Grove
 
 Clone https://github.com/grove-hq/software-factory-audit into /root/software-factory-audit/kit and follow its guide/run.md, with /root/software-factory-audit as the run folder. Change nothing in my repositories.
 ```
