@@ -25,7 +25,8 @@ Clone https://github.com/grove-hq/software-factory-audit into ./software-factory
 
 - **Repositories:** one or several, separated by commas.
 - **Strategy:** any document that says what the team is betting on. With "ask me", your agent asks for three to five bets. With no bets at all, you still get everything else.
-- **Projects:** where you plan work, such as Grove, Linear, Jira, GitHub Issues or Notion. If your agent is connected to it, it can read the plans behind the work.
+- **Projects:** where you plan work, such as Grove, Linear, Jira, GitHub Issues or Notion. If your agent is connected to it, it reads the plans behind the work there. This is up to you: with "nowhere", it opens no tracker and goes by GitHub alone.
+- **Anything else** you want it to know, such as notes or a planning document, is optional. Add it to the prompt.
 
 You need Node 18 or later, git, and GitHub's command line signed in with read access to the repositories (`gh auth login`). It is tested in Claude Code. Any agent that can run commands should manage it.
 
@@ -61,8 +62,8 @@ It never names a builder. Builder time is an estimate from commits, so read it a
 ## What leaves your computer
 
 - **The scripts talk only to GitHub.** They read your pull requests and change nothing. Everything they save stays in `software-factory-audit/`, which hides itself from git.
-- **Your agent reads the titles, descriptions and file names** of your pull requests, the code that later fixes changed, the plans and specs behind the work, and your strategy. Those go to whichever model it runs on.
-- **The report sends nothing back to Grove.** If you click one of its links to grovehq.com, the address says you came from an audit, and nothing about you or your team.
+- **Your agent reads the titles, descriptions and file names** of your pull requests, the code that later fixes changed, the plans and specs in your repositories, and your strategy. It reads your tracker, such as Grove, Linear or Jira, or any other context only if you give it. All of that goes to whichever model it runs on.
+- **Nothing is sent to Grove, the company,** to track what you do with the audit. If you click one of the report's links to grovehq.com, the address says you came from an audit, and nothing about you or your team.
 - **In Claude, the report is a private page** until you share it. For a file on your computer and nothing online, add `Report: as a file` to the prompt.
 
 ## Go further
