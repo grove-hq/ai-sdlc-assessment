@@ -4,24 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { AGENT_OWNED, agentView, isDocs, isUpdater, judged, routineBots } from '../scripts/lib.mjs';
-
-test('each bet is judged on both shares from a quarter by agents alone, and leads with what merged from a half', () => {
-  assert.equal(agentView(5, 6, 400), null);
-  assert.equal(agentView(25, 10, 400), 'both');
-  assert.equal(agentView(23, 37, 400), 'both');
-  assert.equal(agentView(50, 10, 400), 'lead');
-  assert.equal(agentView(10, 90, 6), null, 'a handful of pull requests in the last period decides nothing');
-});
-
-test('a bet gets no verdict when time and what merged disagree', () => {
-  assert.equal(judged(5, 20, 20, null), 'low', 'time alone decides when agents do little by themselves');
-  assert.equal(judged(5, 20, 20, 'both'), 'split');
-  assert.equal(judged(5, 6, 20, 'both'), 'low');
-  assert.equal(judged(5, 40, 20, 'both'), 'split', 'too low by one and too high by the other');
-  assert.equal(judged(20, 25, 20, 'both'), 'good');
-  assert.equal(judged(20, 25, 20, 'lead'), 'near');
-});
+import { AGENT_OWNED, isDocs, isUpdater, routineBots } from '../scripts/lib.mjs';
 
 test('work an agent wrote and merged counts, takes no builder time, and belongs to nobody', () => {
   const dir = mkdtempSync(join(tmpdir(), 'agents-')), bot = { login: 'acme-factory', bot: true }, sam = { login: 'sam', bot: false };
@@ -40,13 +23,6 @@ test('work an agent wrote and merged counts, takes no builder time, and belongs 
   assert.equal(counts.builders, 1);
   assert.deepEqual([...new Set(contrib.map((c) => c[0]))], ['1']);
 });
-test('a bet that is over on both counts is over, not Mixed', () => {
-  assert.equal(judged(15, 10, 5, 'both'), 'high');
-  assert.equal(judged(15, 10, 5, 'lead'), 'high');
-  assert.equal(judged(10, 15, 5, 'both'), 'high');
-  assert.equal(judged(15, 5, 5, 'both'), 'split', 'on target by one count is a real disagreement');
-  assert.equal(judged(15, 1, 5, 'both'), 'split', 'over by one and just under by the other');
-});
 test('bots that only move versions are left out, whatever a company calls them', () => {
   const bot = (login) => ({ login, bot: true });
   for (const [a, head] of [[bot('renovate'), ''], [bot('acme-renovate'), ''], [bot('acme-tools'), 'renovate/node-24.x'], [{ login: 'dependabot[bot]' }, '']]) assert.ok(isUpdater(a, head), a.login);
@@ -59,4 +35,20 @@ test('bots that only move versions are left out, whatever a company calls them',
 test('release notes and docs pages are words, not a build', () => {
   for (const f of ['docs/v3/release-notes/a.mdx', 'CHANGELOG.md', 'docs/images/a.png']) assert.ok(isDocs(f), f);
   for (const f of ['src/docs.ts', 'app/document/page.tsx']) assert.ok(!isDocs(f), f);
+});
+
+test('what the person names as an agent takes no builder time, even under someone\'s name', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'agents-')), sam = { login: 'sam', bot: false };
+  const pr = (number, head) => ({ repo: 'acme/app', number, title: `Add thing ${number}`, body: '', author: sam, mergedBy: sam, mergedAt: '2026-12-10T12:00:00Z', head, base: 'main', merge: `m${number}`, mergeParents: 1, landed: [], commitCount: 1, issues: [], labels: [], milestone: '', files: [['src/a.js', 10, 1]],
+    commits: [[`c${number}`, `Add thing ${number}`, [['sam', 'Sam', 'sam@example.com', '2026-12-10T10:00:00+01:00']]]] });
+  writeFileSync(join(dir, 'config.json'), JSON.stringify({ repos: ['acme/app'], days: 90, lookback: 28, start: '2026-09-29', end: '2026-12-27', from: '2026-09-01' }));
+  writeFileSync(join(dir, 'prs.jsonl'), [pr(1, 'sam/search'), pr(2, 'nightly/tidy')].map((p) => JSON.stringify(p)).join('\n'));
+  const read = (...more) => { execFileSync('node', ['scripts/prepare.mjs', '--run', dir, ...more]); return JSON.parse(readFileSync(join(dir, 'prepared.json'), 'utf8')); };
+  assert.equal(read().counts.byAgent, 0, 'nothing on GitHub gives it away');
+  const { prs, counts } = read('--agents', 'nightly/');
+  assert.deepEqual([counts.byAgent, counts.counted, prs[2].byAgent, prs[2].days, prs[1].byAgent], [1, 2, true, 0, false]);
+});
+test('every team is counted by the same rule: no share by agents changes how', () => {
+  for (const f of ['lib', 'numbers', 'stages', 'page']) assert.doesNotMatch(readFileSync(`scripts/${f}.mjs`, 'utf8'), /agentView|agents\??\.view/);
+  assert.doesNotMatch(readFileSync('templates/report.html', 'utf8'), /D\.view/);
 });

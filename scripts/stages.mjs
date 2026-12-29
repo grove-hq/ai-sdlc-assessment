@@ -121,7 +121,7 @@ export function readRepairs(path) {
   return !existsSync(path) ? new Map() : new Map(readFileSync(path, 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => { const [a, b, says] = l.split('\t').map((x) => (x || '').trim()); return [`${a}|${b}`, /^y/i.test(says)]; }));
 }
 
-export function measure({ rows, contrib, raw, all, R, W, rework, repairs = new Map(), plans, clear = null, periods, start, end, betIds, shipped, weeks, lookback, view = null }) {
+export function measure({ rows, contrib, raw, all, R, W, rework, repairs = new Map(), plans, clear = null, periods, start, end, betIds, shipped, weeks, lookback }) {
   const byKey = new Map(rows.map((r) => [r.key, r]));
   // Plans: when each one's build began, from the first commit on a pull request that names it.
   // A commit that several pull requests list, as stacked branches do, belongs to the smallest one that holds it. Merges are nobody's.
@@ -142,7 +142,7 @@ export function measure({ rows, contrib, raw, all, R, W, rework, repairs = new M
   for (const [key, who, day, part] of contrib) { const r = byKey.get(key); if (!r) continue; const id = `${who}|${day}`, d = days.get(id) || days.set(id, { day, fresh: 0, all: 0, prs: new Set(), kinds: {} }).get(id); d.all += part; d.kinds[r.kind] = (d.kinds[r.kind] || 0) + part; if (r.kind === 'new') d.fresh += part; d.prs.add(key); }
   const worked = [...days.values()], daysOn = new Map();
   // Where agents ship a lot on their own, the days they worked on their own pull requests count too, or a team that has many of them going would look slow.
-  const solo = view ? rows.filter((r) => r.byAgent && raw.get(r.key)).flatMap((r) => [...new Set(ownOf(raw.get(r.key)).map((c) => c[2][0]?.[3]?.slice(0, 10)).filter(Boolean))]) : [];
+  const solo = rows.filter((r) => r.byAgent && raw.get(r.key)).flatMap((r) => [...new Set(ownOf(raw.get(r.key)).map((c) => c[2][0]?.[3]?.slice(0, 10)).filter(Boolean))]);
   const moved = (wd, on) => wd.reduce((s, x) => s + x.prs.size, 0) + solo.filter(on).length;
   for (const [key, , day] of contrib) (daysOn.get(key) || daysOn.set(key, new Set()).get(key)).add(day);
 
@@ -231,7 +231,7 @@ export function measure({ rows, contrib, raw, all, R, W, rework, repairs = new M
     const count = (f) => share(list.filter(f).length, list.length);
     return {
       days: wd.length,
-      perDay: wd.length ? r1(moved(wd, inside) / wd.length) : null, ...(view && { withAgents: true }),
+      perDay: wd.length ? r1(moved(wd, inside) / wd.length) : null,
       plans: PL.length, ...(clear?.items && { read: readIn(a, b, J) }),
       built: T.length, build: T.length ? at(T.map((x) => x.build), 0.75) : null,
       judged: J.length, waitingOn: fresh.filter(mine).length - J.length, back: share(J.filter((r) => back.has(r.key)).length, J.length),
@@ -390,7 +390,7 @@ export function tell(id, m, s, L) {
   }
   if (id === 'par') {
     if (k === 'none') return why === 'small' ? none('Not scored', 'too few builders', small) : none('Too few to say', 'too few days of building', few(LEAST.days, 'builder-days'));
-    return has(out1(m.perDay), m.withAgents ? 'pull requests in a day for each builder, agents\u2019 own included' : 'pull requests each builder works on in a day', [['Daily pull requests per builder', out1(m.perDay)]], atLeast(L.par), { by: 'By pull requests worked on in a day' });
+    return has(out1(m.perDay), 'pull requests worked on in a day for each builder', [['Daily pull requests per builder', out1(m.perDay)]], atLeast(L.par), { by: 'By pull requests worked on in a day' });
   }
   if (id === 'build') {
     if (k === 'none') return why === 'unread' ? none('Not read', 'no review times', 'It needs the time each pull request was ready for review.') : why === 'late' ? none('Not seen', 'built before the first commit', '3 in 4 pull requests were ready for review within minutes of their first commit, so the time spent building them can\u2019t be seen. Opening a draft pull request at the start of the work would show it.') : none('Too few to say', 'too few pull requests', few(LEAST.built, 'pull requests'));
@@ -437,7 +437,7 @@ export function digs(id, m, x, { areaName = String, kindName = String } = {}) {
         // Only a fair comparison is worth drawing: pieces of about the same size, with enough fixes between them to say anything.
         sure && R.held && Math.max(...R.held.map((h) => h.lines)) <= 2 * Math.min(...R.held.map((h) => h.lines)) && R.held[0].fixed + R.held[1].fixed >= 10 && { at: 'more', title: 'New work that needed a fix, by how it was planned', tip: `New pull requests that needed a fix within 3 weeks, out of all of them. Size can explain a gap: the middle piece with a clear plan changed ${R.held[0].lines.toLocaleString('en-US')} lines, and the middle one without changed ${R.held[1].lines.toLocaleString('en-US')}.`, bars: R.held.map((h, i) => [i ? 'No clear plan' : 'A clear plan', of(h.fixed, h.new), i, `${of(h.fixed, h.new)}% (${h.fixed} of ${h.new})`]) }]; },
     // `at` says where a panel goes: 'main', 'side' or 'more'. `week` is the stage's own graph by week, drawn by the page.
-    par: () => [{ at: 'main', title: 'Pull requests a builder works on in a day, by share of days', tip: `Over ${d.days} building days.${m.withAgents ? ' Pull requests agents worked on alone are left out here.' : ''}`, bars: pc([['1', d.on[0]], ['2 or 3', d.on[1]], ['4 to 6', d.on[2]], ['7 or more', d.on[3]]], top(d.on)) },
+    par: () => [{ at: 'main', title: 'Pull requests a builder works on in a day, by share of days', tip: `Over ${d.days} building days. Pull requests agents worked on alone are left out here.`, bars: pc([['1', d.on[0]], ['2 or 3', d.on[1]], ['4 to 6', d.on[2]], ['7 or more', d.on[3]]], top(d.on)) },
       { at: 'side', week: 1 },
       d.once && { at: 'side', title: 'Most being built at the same moment, by share of days', tip: 'The most pull requests a builder had between first commit and ready for review at one time that day. Work before the first commit can\u2019t be seen, so the real number is higher.', bars: pc([['1', d.once[0]], ['2', d.once[1]], ['3 or 4', d.once[2]], ['5 or more', d.once[3]]], top(d.once)) }],
     build: () => [{ at: 'main', title: 'How long builds take, by share of pull requests', tip: 'From first commit to ready for review. Time as a draft counts as building.', bars: pc([['Under an hour', d.took[0]], ['1 to 4 hours', d.took[1]], ['4 to 24 hours', d.took[2]], ['Over a day', d.took[3]]], top(d.took)) },

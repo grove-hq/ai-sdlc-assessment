@@ -60,6 +60,8 @@ Show the whole list once, already placed, so that "go" is a complete answer:
 
 **When a bet has no pieces, or next to none,** say so under its heading and ask: "I found nothing for this here. Is it built in a repository I haven't read?" If it is, add that repository and start again from `fetch.mjs`, because without it the report would say nobody works on that bet. When you can't read it, leave the bet out of `areas.json` and `ideal.json`, scale the other shares up so they add to 100, and tell the founder you did, now and when you hand over the report.
 
+**Agents that work alone** come last, in one line. `prepare.mjs` printed how many pull requests they wrote. Ask: "I found 68 pull requests that agents wrote alone. They count in what merged, and add nothing to anyone's time. Does anything else open pull requests by itself, maybe under someone's name?" When there were none, say so and ask the same. If they name one, find its login, or the start of the branch names it always uses, and run `prepare.mjs` again with `--agents` and all of them, a branch ending in a slash: `--agents acme-builder,nightly/`. Use every option you gave it the first time too. Do this before anyone labels.
+
 Then ask one thing: "Reply go, or tell me what to move, such as: 4 to Team calendars, 9 outside." With no bets, show the areas and their pieces. Don't ask about pieces one at a time, or bet by bet. When they ask what something means, answer it and show the list again only if it changed.
 
 From then on use their names for things. A piece they move has `"from": "founder"` in place of `because`. One they left where you put it keeps its `because`.

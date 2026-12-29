@@ -3,7 +3,7 @@
 //   node scripts/numbers.mjs --run DIR
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { AGENT_OWNED, agentView, judged as judge, ideals, COUNTED, DAY_HOURS, HOLDS, HTML, KINDS, KIND_SAYS, LABEL_KINDS, RECENT_DAYS, RESERVED, REVIEWED, REWORK_COUNTS, REWROTE, STEADY, addDays, args, benchmarks, diffDays, fail, failAll, loadRun, mainPage, need, nice, pct, readJson, rewrittenIn, rewrittenIs, rewrittenWhere, rewroteAs, rng, runDir, said, saysHours, show, teammates, writeJson } from './lib.mjs';
+import { AGENT_OWNED, against, ideals, COUNTED, DAY_HOURS, HOLDS, HTML, KINDS, KIND_SAYS, LABEL_KINDS, RECENT_DAYS, RESERVED, REVIEWED, REWORK_COUNTS, REWROTE, STEADY, addDays, args, benchmarks, diffDays, fail, failAll, loadRun, mainPage, need, nice, pct, readJson, rewrittenIn, rewrittenIs, rewrittenWhere, rewroteAs, rng, runDir, said, saysHours, show, teammates, writeJson } from './lib.mjs';
 import { toRead } from './fixes.mjs';
 import { saysSlow, waitHealth, waits } from './waits.mjs';
 import { EASING, evidence, sentence } from './causes.mjs';
@@ -201,12 +201,12 @@ const regulars = [...inWindow.values()].filter((h) => h >= fullTime * STEADY.of)
 for (let wk = monday(cfg.start); wk <= cfg.end; wk = addDays(wk, 7)) {
   const mine = rows.filter((r) => monday(r.merged) === wk);
   const builders = fte(wk, addDays(wk, 6));
-  weeks.push({ start: wk, label: nice(wk), full: wk >= cfg.start && addDays(wk, 6) <= cfg.end, prs: mine.length, builders, perBuilder: builders ? pct(mine.filter((r) => !r.byAgent).length / builders) : 0, medianLines: median(mine.map((r) => r.lines)),
+  weeks.push({ start: wk, label: nice(wk), full: wk >= cfg.start && addDays(wk, 6) <= cfg.end, prs: mine.length, builders, perBuilder: builders ? pct(mine.length / builders) : 0, medianLines: median(mine.map((r) => r.lines)),
     // Who wrote them: a person with an agent, an agent on its own, a person with no agent named.
     who: [mine.filter((r) => r.withAgent && !r.byAgent).length, mine.filter((r) => r.byAgent).length, mine.filter((r) => !r.withAgent && !r.byAgent).length] });
 }
-// What each builder merges is people's work only. An agent's own pull requests take none of a builder's time, so they are counted beside it.
-const shippedOf = (mine, a, b) => { const builders = fte(a, b), alone = mine.filter((r) => r.byAgent).length, wks = (diffDays(a, b) + 1) / 7; return { prs: mine.length, builders, alone, aloneWeek: pct(alone / wks), perBuilderWeek: builders ? pct((mine.length - alone) / builders / ((diffDays(a, b) + 1) / 7)) : 0, newPrs: mine.filter((r) => r.kind === 'new').length, medianLines: median(mine.map((r) => r.lines)) }; };
+// What merged for each builder counts everything, agents' own work included, for every team. `alone` says how much of it agents wrote with no person committing.
+const shippedOf = (mine, a, b) => { const builders = fte(a, b), alone = mine.filter((r) => r.byAgent).length, wks = (diffDays(a, b) + 1) / 7; return { prs: mine.length, builders, alone, aloneWeek: pct(alone / wks), perBuilderWeek: builders ? pct(mine.length / builders / ((diffDays(a, b) + 1) / 7)) : 0, newPrs: mine.filter((r) => r.kind === 'new').length, medianLines: median(mine.map((r) => r.lines)) }; };
 const shipped = { weeks, periods: P.periods.map((p, i) => ({ label: p.label, ...shippedOf(rows.filter((r) => r.period === i), p.start, p.end) })), overall: shippedOf(rows, cfg.start, cfg.end) };
 const fullWeeks = weeks.filter((w) => w.full);
 // How each week's builder time split by kind of work, a pull request counting in the week it merged.
@@ -215,11 +215,9 @@ shipped.overall.weekLow = Math.min(...fullWeeks.map((w) => w.perBuilder));
 shipped.overall.weekHigh = Math.max(...fullWeeks.map((w) => w.perBuilder));
 values.builders = shipped.overall.builders; values.people = people;
 if (hasBets) { values['bets.share'] = onBets; values['nobet.share'] = nobet.share; }
-// Agents that work alone leave no builder time, so a bet can look short of it while they ship its work. See agentView in lib.mjs.
-const byAlone = (l) => (l.length ? (100 * l.filter((r) => r.byAgent).length) / l.length : 0), latest = rows.filter((r) => r.period === 2), view = agentView(byAlone(rows), byAlone(latest), latest.length);
 const mergedShare = (f) => [null, 0, 1, 2].map((p) => { const l = rows.filter((r) => p === null || r.period === p); return l.length ? (100 * l.filter(f).length) / l.length : 0; }); // Kept whole, so the page rounds it once and it matches the same share under Output.
 if (hasBets) { for (const c of columns) c.merged = mergedShare((r) => r.col === c.id); nobet.merged = mergedShare((r) => !betIds.has(r.col)); }
-const verdict = (c, want) => judge(c.share, c.merged[0], want, view);
+const verdict = (c, want) => against(c.share, want);
 // The split the founder wants, asked for before they saw any of this.
 const ideal = ideals(dir, A);
 if (ideal) { for (const [id, v] of Object.entries(ideal.bets)) values[`ideal.${id}.share`] = v; if (ideal.none != null) values['ideal.none.share'] = ideal.none; }
@@ -228,9 +226,11 @@ for (const k of ['prs', 'builders', 'perBuilderWeek', 'newPrs', 'medianLines']) 
 // ---- Agents on their own: pull requests no person committed to. People's builder time above does not hold this work,
 // beyond its owner's share of the day each one merged, so it is counted beside it.
 const solo = rows.filter((r) => r.byAgent);
+/** Agents alone wrote at least a quarter of these, and three or more. */
+const MANY = (l) => { const n = l.filter((r) => r.byAgent).length; return n >= 3 && n * 4 >= l.length; };
 const tally = (list, f) => [...list.reduce((m, r) => m.set(f(r), (m.get(f(r)) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]);
 const paired = rows.filter((r) => r.withAgent).length;
-const agents = { view, prs: solo.length, prShare: (100 * solo.length) / rows.length, withPerson: paired, withPersonShare: (100 * paired) / rows.length, hours: sum(solo, (r) => r.agentHours), alongside: sum(rows.filter((r) => !r.byAgent), (r) => r.agentHours),
+const agents = { prs: solo.length, prShare: (100 * solo.length) / rows.length, withPerson: paired, withPersonShare: (100 * paired) / rows.length, hours: sum(solo, (r) => r.agentHours), alongside: sum(rows.filter((r) => !r.byAgent), (r) => r.agentHours),
   onBets: solo.length && hasBets ? (100 * solo.filter((r) => betIds.has(r.col)).length) / solo.length : null, kinds: tally(solo, (r) => r.kind).map(([k, n]) => [KINDS[k], n]), areas: tally(solo, (r) => r.area).map(([a, n]) => [areaName[a], n]) };
 values['agents.withPerson.share'] = agents.withPersonShare; values['agents.prs'] = agents.prs; values['agents.prs.share'] = agents.prShare; values['agents.hours'] = agents.hours;
 
@@ -264,7 +264,7 @@ if (B.line) {
   const named = new Map(all.map((p) => [`${p.repo}#${p.number}`, p])), raw = new Map(rows.map((r) => [r.key, named.get(`${cfg.repos[P.prs[r.key].repo]}#${P.prs[r.key].number}`)]).filter(([, p]) => p));
   const keyed = new Map([...raw].map(([key, p]) => [`${p.repo}#${p.number}`, key]));
   line = measure({ rows, contrib: P.contrib, raw, all: all.filter((p) => at.has(p.repo)).map((p) => [keyed.get(`${p.repo}#${p.number}`) || `${p.repo}#${p.number}`, p]), R: existsSync(join(dir, 'reviews.json')) ? readJson(join(dir, 'reviews.json')) : null, rework: R.prs || null, repairs, plans, clear, periods: P.periods, start: cfg.start, end: cfg.end,
-    betIds, shipped, weeks: fullWeeks.map((w) => w.start), lookback: RECENT_DAYS, view });
+    betIds, shipped, weeks: fullWeeks.map((w) => w.start), lookback: RECENT_DAYS });
   // The fixes nobody has read yet, for repairs.tsv: until each is read, all of them count.
   if (line.unread.length) writeFileSync(join(dir, 'fixes-to-read.txt'), await toRead({ pairs: line.unread, prs: P.prs, repos: cfg.repos, from: cfg.from, dir,
     words: (k) => ({ title: raw.get(k)?.title || '', body: String(raw.get(k)?.body || '').replace(/<!--[\s\S]*?(-->|$)/g, ' ').replace(HTML, ' ').replace(/\s+/g, ' ').trim() }) }));
@@ -330,7 +330,7 @@ ranked.forEach((hi, i) => {
   // A bet that got the time the founder wants for it, even when that is none, is not short of anything.
   if (ideal?.bets[hi.id] != null && verdict(hi, ideal.bets[hi.id]) !== 'low') return;
   // Nor is one that agents did much of, which its time doesn't show.
-  if (view && ideal?.bets[hi.id] == null && hi.merged[0] >= 5 && hi.merged[0] > hi.share) return;
+  if (ideal?.bets[hi.id] == null && hi.merged[0] >= 5 && hi.merged[0] > hi.share && MANY(rows.filter((r) => r.col === hi.id))) return;
   if (hi.share < 5) add({ id: `thin.${hi.id}`, type: 'thin', confidence: hi.hi < 5 ? 'solid' : 'likely', big: `col.${hi.id}.share`, trend: hi.p, on: 'col', subject: hi.id, lead: `of builder time went on ${hi.name}`, text: `${hi.name} got ${show('share', hi.share)} of builder time.`, prs: top((r) => r.col === hi.id) });
   // The order of the list says what matters most only where nobody said how much time each bet should get.
   const lo = !Object.keys(ideal?.bets || {}).length && hi.share >= 5 && ranked.slice(i + 1).filter((x) => x.share - hi.share >= 5 && x.share >= 1.5 * hi.share).sort((a, b) => b.share - a.share)[0];
@@ -359,7 +359,7 @@ if (reworkOn) { const k = kind('rework'); add({ id: 'rework', type: 'rework', co
     add({ id: `rework.${id}`, type: 'rework', confidence: 'label', big: `piece.${id}.rework.share`, time: share, on: 'area', subject: area, lead: `of builder time went on rework in ${pieceName(area, piece)}`, text: `${show('share', share)} of builder time went on rework in ${pieceName(area, piece)}, across ${mine.length} pull requests.`, prs: top((r) => r.kind === 'rework' && r.area === area && r.piece === piece) }); } }
 { const [a, c] = [shipped.periods[0], shipped.periods[2]]; const move = a.perBuilderWeek ? (c.perBuilderWeek - a.perBuilderWeek) / a.perBuilderWeek : 0;
   add({ id: 'shipped', type: 'shipped', confidence: 'count', big: 'shipped.perBuilderWeek', trend: shipped.periods.map((p) => p.perBuilderWeek), lead: 'pull requests per builder per week',
-    text: `${shipped.overall.builders === people ? `${people} builders` : `${people} people, counting as ${show('builders', shipped.overall.builders)} full-time builders by the days they built,`} merged ${show('prs', shipped.overall.prs)} pull requests in ${cfg.days} days: ${show('perBuilderWeek', shipped.overall.perBuilderWeek)} each a week, ${Math.abs(move) < 0.1 ? 'steady across the window' : `${move > 0 ? 'up' : 'down'} from ${show('perBuilderWeek', a.perBuilderWeek)} in ${firstN} days to ${show('perBuilderWeek', c.perBuilderWeek)} in the last`}.`, prs: [] }); }
+    text: `${shipped.overall.builders === people ? `${people} builders` : `${people} people, counting as ${show('builders', shipped.overall.builders)} full-time builders by the days they built,`} merged ${show('prs', shipped.overall.prs)} pull requests in ${cfg.days} days: ${show('perBuilderWeek', shipped.overall.perBuilderWeek)} a week for each builder, ${Math.abs(move) < 0.1 ? 'steady across the window' : `${move > 0 ? 'up' : 'down'} from ${show('perBuilderWeek', a.perBuilderWeek)} in ${firstN} days to ${show('perBuilderWeek', c.perBuilderWeek)} in the last`}.`, prs: [] }); }
 
 // A stage of the wait is a finding whatever its length. The digest says at which company stages it is healthy.
 const WAITED = { review: 'waiting for a first review', approve: 'in review, before anyone approved it', merge: 'approved and not merged yet' };
@@ -370,7 +370,7 @@ for (const s of waiting?.stages || []) if (s.share >= 10 || atSome(B.waits?.limi
   // What is open is not split by who wrote it, so with much of it by agents alone the two can't be compared.
   // The count for each builder also rises when builders leave, so the pile itself has to have grown.
   const [was, is] = [a * shipped.periods[0].builders, c * shipped.periods[2].builders];
-  if (!view && a > 0 && c >= 2 && c >= 1.25 * a && is >= 1.25 * was && n <= 1.1 * m) add({ id: 'pile', type: 'pile', on: 'open', subject: 'open', confidence: 'count', big: 'open.p3.openPerBuilder', lead: `pull requests open at once for each builder in ${lastN}, up from ${show('openPerBuilder', a)} in ${firstN}, with no more of them merged`,
+  if (!MANY(rows) && a > 0 && c >= 2 && c >= 1.25 * a && is >= 1.25 * was && n <= 1.1 * m) add({ id: 'pile', type: 'pile', on: 'open', subject: 'open', confidence: 'count', big: 'open.p3.openPerBuilder', lead: `pull requests open at once for each builder in ${lastN}, up from ${show('openPerBuilder', a)} in ${firstN}, with no more of them merged`,
     text: `Each builder had ${show('openPerBuilder', c)} pull requests open at once in ${lastN}, up from ${show('openPerBuilder', a)} in ${firstN}, and merged ${show('perBuilderWeek', n)} a week against ${show('perBuilderWeek', m)}.`, prs: [] }); }
 
 // Whatever the page can mark as off for some stage has a finding, so a card can always say what to do about it.
@@ -468,7 +468,7 @@ const LINED = !N.line || !B.stages?.some((x) => x.id === stage) ? ['- Not scored
 const md = [
   `# Numbers: ${cfg.repos.length > 3 ? `${cfg.repos.length} repositories` : cfg.repos.join(', ')}, ${cfg.start} to ${cfg.end}`,
   `${rows.length} merged pull requests by ${people} people, about ${show('builderDays', total)}: each clock hour in which a person committed is an eighth of a builder-day, up to one day, shared across the pull requests they committed to that day. By those days the ${people} count as ${show('builders', meta.builders)} full-time builders. Three periods: ${meta.periods.join('; ')}.`,
-  `${agents.prs} of the pull requests (${show('share', agents.prShare)}, {{agents.prs.share}}) were written by an agent with no person committing, in about ${agents.hours} agent-hours ({{agents.hours}}); they take none of people's builder time, so they are in the counts of pull requests, and not in the shares or in what each builder merges. ${show('share', agents.withPersonShare)} ({{agents.withPerson.share}}) name an agent as co-author of a person's commits.`,
+  `${agents.prs} of the pull requests (${show('share', agents.prShare)}, {{agents.prs.share}}) were written by an agent with no person committing, in about ${agents.hours} agent-hours ({{agents.hours}}); they take none of people's builder time, so they are in the counts of pull requests, and in what merged for each builder, and not in the shares of time. ${show('share', agents.withPersonShare)} ({{agents.withPerson.share}}) name an agent as co-author of a person's commits.`,
   `Share is of all builder-days; the range is where it lands in 8 of 10 resamples of the team's weeks. "Change" says whether the move from the first period to the last keeps its direction.`,
   '', '## Areas', '| id | area | share (range) | by period | change | placeholder |', '|---|---|---|---|---|---|', ...areas.map((x) => row(x, 'area')),
   ...(hasBets ? ['', '## Bets and what is left', '| id | bet | share (range) | by period | change | placeholder |', '|---|---|---|---|---|---|', ...columns.map((x) => row(x, 'col')),

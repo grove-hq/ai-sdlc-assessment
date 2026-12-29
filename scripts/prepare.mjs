@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Everything that isn't judgement, done once: who built what, how much of its builders' days each pull request took,
 // which pull requests belong together, and the files the labellers read.
-//   node scripts/prepare.mjs --run DIR [--batch 60] [--agents login,login] [--ignore grove]
+//   node scripts/prepare.mjs --run DIR [--batch 60] [--agents login,branch/] [--ignore grove]
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { about, shareOut } from './helpers.mjs';
@@ -21,7 +21,9 @@ const isRelease = (p) => !!p.author?.bot && (/^(changeset-release\/|release-plea
 const AGENT = /\[bot\]|^(claude|copilot|cursor|cursoragent|devin|codex|sweep|jules|openhands|aider|amp|factory-droid)(-|$)|\b(bot|agent)\b|noreply@anthropic\.com|bot@|agent@/i;
 // Bots that only carry text or files from one place to another. Nobody chose what they wrote, so with no person behind them they are left out.
 const ROUTINE = /crowdin|weblate|transifex|lokalise|l10n|i18n|translat|(^|[-_])sync([-_]|$)/i;
-const extraAgents = new Set(String(o.agents || '').toLowerCase().split(',').filter(Boolean));
+// What the person said writes on its own: a login, or a branch it always uses, such as nightly/, when it commits under someone's name.
+const extraAgents = new Set(String(o.agents || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean));
+const ownBranch = [...extraAgents].filter((x) => x.endsWith('/')), byBranch = (p) => ownBranch.some((x) => (p.head || '').toLowerCase().startsWith(x));
 const botLogins = new Set();
 for (const p of raw) for (const a of [p.author, p.mergedBy]) if (a?.bot) botLogins.add(a.login.toLowerCase());
 const isAgent = (login, name = '', email = '') => {
@@ -102,7 +104,7 @@ for (const p of prs) {
   p.owner = fromCommits || fromCoauthors || author || merger;
   const alone = !p.owner && !!p.author && isAgent(p.author.login) && !ROUTINE.test(p.author.login);
   if (inWindow(p) && (p.commits.length || !p.landed?.length)) credit[fromCommits ? 'the commits name a person' : fromCoauthors ? 'an agent wrote it and a co-author is named' : author ? 'an agent wrote it for the person who opened it' : merger ? 'an agent wrote it, credited to whoever merged' : alone ? 'an agent wrote and merged it' : 'no person found']++;
-  p.byAgent = !fromCommits;
+  p.byAgent = !fromCommits || byBranch(p);
   // An agent wrote it and an agent or a bot merged it, so there is nobody to credit. It shipped all the same, so it counts, under no builder.
   p.agentOnly = alone;
   if ((!p.owner && !p.agentOnly) || p.rollup) continue;
@@ -111,11 +113,11 @@ for (const p of prs) {
   // pull request no person committed to takes no builder time. It still counts as merged, under whoever opened or merged it.
   const cells = new Map();
   const mark = (who, when) => { const k = `${who}\t${when.slice(0, 10)}`; cells.set(k, (cells.get(k) || 0) + 1); (dayHours.get(k) ?? dayHours.set(k, new Set()).get(k)).add(when.slice(0, 13)); }; // the author's own calendar day and clock hour, in their own time zone
-  for (const c of own) { const first = c[2][0]; const who = first && person(first); if (who && first[3]) mark(who, first[3]); }
+  for (const c of own) { const first = c[2][0]; const who = !byBranch(p) && first && person(first); if (who && first[3]) mark(who, first[3]); }
   ownDays.set(p.key, [...cells.entries()].map(([k, n]) => [...k.split('\t'), n]));
   // An agent's own hours are counted for each pull request, since agents run side by side.
   p.withAgent = !p.byAgent && own.some((c) => c[2].some((a) => isAgent(...a)));
-  p.agentHours = new Set(own.filter((c) => c[2][0]?.[3] && isAgent(...c[2][0])).map((c) => hourOf(c[2][0][3]))).size;
+  p.agentHours = new Set(own.filter((c) => c[2][0]?.[3] && (byBranch(p) || isAgent(...c[2][0]))).map((c) => hourOf(c[2][0][3]))).size;
 }
 
 // ---- Time. Each clock hour that holds a person's commit is one part in DAY_HOURS of a builder-day, up to one day, and
@@ -294,6 +296,7 @@ writeJson(join(dir, 'prepared.json'), { unit: 'day', dayHours: DAY_HOURS, config
 console.log(`OK: ${win.length} pull requests by ${builders.size} people, about ${Math.round(totalDays)} builder-days, ${cfg.start} to ${cfg.end}.`);
 console.log(`Left out: ${left.depBots} from bots that update versions${routine.size ? ` (${[...routine].join(', ')} among them: each makes one small change over and over. If one is an agent that builds things, run this again with --agents and its name)` : ''}, ${left.rollups} roll-ups of other pull requests, ${left.noPerson} with no person behind them.`);
 console.log(`Credit: ${Object.entries(credit).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join('; ')}.`);
+console.log(`AGENTS: ${win.filter((p) => p.byAgent).length} pull requests that agents wrote alone. Ask the founder whether anything else does, as guide/areas.md says.`);
 console.log(`Tickets: ${Math.round((100 * keyed) / Math.max(1, win.length))}% of pull requests name a ticket, issue or project${prefixes.length ? ` (${prefixes.join(', ')})` : ''}${ignore.size ? `; ignored: ${[...ignore].join(', ')}` : ''}. ${ordered.filter((g) => g.ps.length > 1).length} groups hold more than one pull request.`);
 console.log(`Wrote ${files.length} files in ${join(dir, 'batches')}, ${join(dir, 'sample.txt')}${wanted.length ? ` and ${join(dir, 'tickets.txt')} (${wanted.length} tickets worth looking up, if a tracker is connected)` : ''}.`);
 const texts = files.map((rows, i) => ({ name: String(i + 1).padStart(2, '0'), size: Buffer.byteLength(rows.join('\n')) })), helpers = shareOut(texts), use = about(texts);

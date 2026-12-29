@@ -240,12 +240,6 @@ export function ideals(dir, A) {
 }
 /** Who a pull request belongs to when an agent wrote it and no person opened or merged it: nobody on the team. */
 export const AGENT_OWNED = 'agent';
-/**
- * How to show the bets when agents ship work on their own, which takes none of anyone's builder time. From a quarter of what merged, time alone says too
- * little, so each bet also shows its share of what merged ('both'). From a half, that share comes first ('lead'). The two cut-offs are this report's own.
- * share and last: agents' share of what merged, over the window and in its last period. of: how many merged in that period, since a handful says nothing.
- */
-export const agentView = (share, last, of) => { const v = Math.round(Math.max(share, of >= 20 ? last : 0)); return v >= 50 ? 'lead' : v >= 25 ? 'both' : null; };
 // ---- Bots that keep versions up to date. Nobody decides what they write, so their pull requests are left out.
 const UPDATERS = 'dependabot|renovate|snyk|greenkeeper|depfu|scala-steward|pre-commit-ci|mergify|imgbot|allcontributors|semantic-release|release-please';
 const DEP_BOT = new RegExp(`^(${UPDATERS}|github-actions)`, 'i'), RENAMED = new RegExp(`(^|[-_])(${UPDATERS})([-_\\[]|$)`, 'i');
@@ -264,17 +258,6 @@ export const routineBots = (prs, keep = new Set()) => {
 };
 /** Whether a file is words for people to read, such as release notes or a docs page, and not part of what runs. */
 export const isDocs = (path) => /\.(md|mdx|markdown|rst|adoc)$/i.test(path) || /(^|\/)(docs?|documentation|changelogs?|release-notes)\//i.test(path);
-/**
- * A bet against the share the founder expected, by time and by what merged. When one says it is off and the other doesn't, there is no verdict: 'split'.
- * One that is off and one that is close to off on the same side agree, so the bet is off.
- */
-export const judged = (time, merged, ideal, view) => {
-  const a = against(time, ideal); if (!view) return a;
-  const b = against(merged, ideal), way = (v) => (v === 'low' || v === 'high' ? v : 'ok');
-  if (way(a) === way(b)) return view === 'lead' ? b : a;
-  const [off, other, v] = way(a) === 'ok' ? [b, a, time] : [a, b, merged];
-  return way(off) !== 'ok' && other === 'near' && (Math.round(v) > ideal) === (off === 'high') ? off : 'split';
-};
 /** How a share sits against the founder's ideal: on target within 3 points or 15% of it, close within 5 points or 30%, off beyond that. */
 export const against = (share, ideal) => { const d = Math.round(share) - ideal, a = Math.abs(d); return a <= Math.max(3, 0.15 * ideal) ? 'good' : a <= Math.max(5, 0.3 * ideal) ? 'near' : d < 0 ? 'low' : 'high'; };
 
