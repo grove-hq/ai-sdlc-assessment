@@ -30,6 +30,8 @@ The top of the report says how much value the same team could ship, as "up to" a
 
 Each stage is scored Poor, Fair, Room to grow or Exceptional. There is no total. "Start here" marks the action that would change the most: High impact before Medium. When two are level, the one with the lowest score comes first. Scores depend on your company's stage where the source gives a figure by company size.
 
+Three small bars on each card show the measure in each 30 days, the latest one dark. A card says "Slipping" or "Improving" when the last 30 days are at least a quarter worse or better than the first. A share also has to move by a few points: 20 for plan quality, 3 for test quality and 2 for rework. The score itself stays the one for all 90 days. New work and ready plans have a range to be in, so they show the bars and no word.
+
 | Stage | What it reads | Exceptional | Room to grow | Fair | Where the levels come from |
 |---|---|---|---|---|---|
 | New work | Builder time spent on new work | None | 60 to 90%, called On target | 42 to 59%, or over 90% | LinearB, and this report's own |

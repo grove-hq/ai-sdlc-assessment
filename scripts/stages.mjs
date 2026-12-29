@@ -520,10 +520,10 @@ export function lineFor(line, { B, stage, on: may, bets, goal, names }) {
   const way = wayOf(line.all, may), on = { ...may, way }, notes = B.line.review;
   const L = levelsOf(B, stage), r = Math.round, linked = line.all.from.plan + line.all.from.ticket >= 5;
   return [line.all, ...line.p].map((m, i) => {
-    const s = score(m, L, on), start = startWith(s), plan = r(m.from.plan), ticket = r(m.from.ticket);
+    const s = score(m, L, on), start = startWith(s), three = (id) => { if (i) return {}; const p = line.p.map((x) => { const y = score(x, L, on); if (id === 'review' && y.review.k !== 'none' && way !== 'ai') y.review.slow = s.review.slow || y.review.slow; return exact(id, x, y, L); }); return p.filter((v) => v != null).length < 2 ? {} : { p: p.map((v) => (v == null ? null : +v.toFixed(2))), to: heading(id, p) }; }, plan = r(m.from.plan), ticket = r(m.from.ticket);
     return {
       // Review shows where the time goes even when nothing scores it, since that is all a team with no review has to go by.
-      stages: shownStages(line).map((x) => ({ ...tell(x.id, m, s, L), ...(s[x.id].near && { near: +s[x.id].near.toFixed(2) }), ...(s[x.id].k !== 'none' && { sum: x.id === 'stock' ? [m.stock.plans, m.stock.pace] : x.id === 'plan' ? [m.read.good, m.read.n, m.read.of, m.read.off] : m.sums?.[x.id] }), ...(x.id === 'review' ? { way, digs: reviewDigs(m, s, L, way), ...(way === 'ai' && { note: notes.aiOnly }) } : (s[x.id].k !== 'none' || (x.id === 'plan' && s.plan.why === 'unread' && m.behind?.plan)) && { digs: digs(x.id, m, tell(x.id, m, s, L), names) }), ...(s[x.id].k !== 'none' && { ...place(x.id, m, s, L), blind: blindTo(x.id, m, s, i) }) })),
+      stages: shownStages(line).map((x) => ({ ...tell(x.id, m, s, L), ...(s[x.id].near && { near: +s[x.id].near.toFixed(2) }), ...(s[x.id].k !== 'none' && three(x.id)), ...(s[x.id].k !== 'none' && { sum: x.id === 'stock' ? [m.stock.plans, m.stock.pace] : x.id === 'plan' ? [m.read.good, m.read.n, m.read.of, m.read.off] : m.sums?.[x.id] }), ...(x.id === 'review' ? { way, digs: reviewDigs(m, s, L, way), ...(way === 'ai' && { note: notes.aiOnly }) } : (s[x.id].k !== 'none' || (x.id === 'plan' && s.plan.why === 'unread' && m.behind?.plan)) && { digs: digs(x.id, m, tell(x.id, m, s, L), names) }), ...(s[x.id].k !== 'none' && { ...place(x.id, m, s, L), blind: blindTo(x.id, m, s, i) }) })),
       ...((W) => ({ through: W ? r(W.through) : null, half: W ? r(W.half) : null }))(way && m.behind?.seen?.way[['both', 'people'].includes(way) ? 'people' : way]), start, out: s.out.k === 'none' ? null : Math.round(m.out * 10) / 10,
       say: [bets ? saysBets(bets[i], goal) : `${r(m.fresh)}% of builder time went on new work.`, saysStart(start, s)].filter(Boolean),
       by: { ...(bets ? { bet: [r(bets[i]), 100 - r(bets[i])] } : { kind: [r(m.fresh), 100 - r(m.fresh)] }), ...(linked && { plan: [plan, ticket, Math.max(0, 100 - plan - ticket)] }) },
@@ -535,6 +535,20 @@ export function lineFor(line, { B, stage, on: may, bets, goal, names }) {
  * A finding for each stage a card can be about. The wait for a review and the number merged have findings of their own, so Review speed uses those.
  * One is there for every stage the page scores under Exceptional, and `why` is what its card says when the story brings no words of its own.
  */
+/** The exact figure behind a stage's score in one period, or null where that period has too little to score. */
+const exact = (id, m, s, L) => (s[id].k === 'none' ? null : id === 'ready' ? m.fresh : id === 'stock' ? m.stock.weeks : READ[id](m, L, s)[0]);
+/** The stages where more is better, and those where less is. New work and ready plans have a range, so a change in them is neither. */
+const BETTER = { plan: 1, par: 1, out: 1, build: -1, test: -1, review: -1, rework: -1 };
+/**
+ * Which way a measure is heading: 'down' when it got worse, 'up' when it got better, or null. p: its exact figure in each period.
+ * It has to change by a quarter from the first period to the last, and a share by enough points that a few pull requests or plans can't do it.
+ */
+export function heading(id, p) {
+  const [a, c] = [p[0], p[2]], points = { plan: 20, test: 3, rework: 2 }[id] || 0;
+  if (!BETTER[id] || a == null || c == null || Math.abs(c - a) < points || Math.max(a, c) < 1.25 * Math.min(a, c) || (['build', 'review'].includes(id) && Math.max(a, c) < 1)) return null;
+  return (c - a) * BETTER[id] > 0 ? 'up' : 'down';
+}
+
 /** Is one step of review getting slower? p: what 3 in 4 took in each period. levels: that step's own. first: the wait for a first review, which is worth a look even while it is on target. n: how many pull requests each period holds. */
 export const slipped = ({ p, levels, first, n = [] }) => { const [a, , b] = p; if (a == null || b == null || n.length && Math.min(n[0], n[2]) < LEAST.reviewed) return false;
   // Printed to one place, so a card never says a step went up from a figure to the same one.

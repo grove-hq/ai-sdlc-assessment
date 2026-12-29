@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { FORGOTTEN } from './waits.mjs';
 import { evidence, ranked, subjectOf } from './causes.mjs';
 import { clearPlans, valueOf } from './value.mjs';
-import { CLEAR, PROJECT, SIZES, saysTime, saysWork, LINE, levelsOf, lineFor, plansLost, readClear, readRepairs, saysStart, slipped, stageFindings, shownStages } from './stages.mjs';
+import { heading, CLEAR, PROJECT, SIZES, saysTime, saysWork, LINE, levelsOf, lineFor, plansLost, readClear, readRepairs, saysStart, slipped, stageFindings, shownStages } from './stages.mjs';
 import { COUNTED, HOLDS, kindShares, against, judged, ideals, RESERVED, REVIEWED, STEADY, args, benchmarks, changes, diffDays, failAll, mainPage, need, nice, pct, readJson, rewrittenIs, rewrittenState, addDays, JUDGED_LINES, JUDGED_TIME, kindIs, saysHours, runDir, show, strategyCheck, teammates, said } from './lib.mjs';
 
 const o = args();
@@ -905,7 +905,7 @@ const report = {
   stages: B.stages || [], stage, healthy: { kinds: B.kinds?.healthy || {}, margin: B.kinds?.margin || 0, waits: B.waits?.limits || {}, merged: B.merged?.limits || {} },
   // Rework's second figure, and the limits its flag is drawn from: healthy up to the first, needing action past the second.
   // With it: every change to recent code, the four things that change was, and the biggest cases of one piece of work replacing another.
-  rewritten: N.rewritten && B.kinds?.rewritten?.limits ? { share: r0(N.rewritten.share), exact: [N.rewritten.share, ...N.rewritten.p].map((v) => (v == null ? null : Math.round(v * 10) / 10)), days: N.rewritten.days, limits: B.kinds.rewritten.limits, levels: B.line.plan.redone, p: N.rewritten.p.map((v) => (v == null ? null : r0(v))), card: themes.some((t) => t.id === 'rework') ? 'rework' : null,
+  rewritten: N.rewritten && B.kinds?.rewritten?.limits ? { share: r0(N.rewritten.share), exact: [N.rewritten.share, ...N.rewritten.p].map((v) => (v == null ? null : Math.round(v * 10) / 10)), days: N.rewritten.days, limits: B.kinds.rewritten.limits, levels: B.line.plan.redone, p: N.rewritten.p.map((v) => (v == null ? null : r0(v))), to: heading('rework', N.rewritten.p), card: themes.some((t) => t.id === 'rework') ? 'rework' : null,
     note: 'The levels are [LinearB\u2019s 2026 benchmarks](https://linearb.io/resources/engineering-benchmarks). LinearB also counts clean-up and some of the work that builds on recent code. This leaves both out, so its figure is lower than LinearB’s would be. Don’t compare the two directly.', all: r0(N.rewritten.all), parts: N.rewritten.parts,
     // The list leads with the biggest in each part still over the level, since that is what its flag goes by, then the biggest over the window.
     biggest: [...(reworkWhere?.hot || []).map((h) => (N.rewritten.latest || []).find((x) => x.area === h.id)).filter(Boolean), ...(N.rewritten.biggest || [])].filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i).slice(0, 5)
