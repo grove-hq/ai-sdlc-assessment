@@ -1172,7 +1172,7 @@
     "see whether those days belong to one large project."
    ]
   ],
-  "look": "Compare each builder’s days in the first and last month of the report: how many pull requests were in progress, how long each waited, and what else was planned and ready. List what only the team can tell you as questions.",
+  "look": "Compare the last four weeks with the weeks before them: how many pull requests were in progress, how long each waited, and what else was planned and ready. The report leaves out the last week or two, as work done then may not have merged. List what only the team can tell you as questions.",
   "helps": {
    "text": "If builders had nothing ready to start on, Grove plans the next project while the last one builds.",
    "page": "https://grovehq.com/solutions/product-roadmap"
@@ -3305,10 +3305,10 @@
    ]
   },
   "fewer": {
-   "when": "Output is where most of the headline’s gain is, nothing else covers it, and each builder has at least a quarter fewer things going than at the start.",
+   "when": "Output is where most of the headline’s gain is, nothing else covers it, and each builder has at least a quarter fewer things going in a typical one of the last four weeks than in the weeks before.",
    "sees": "problem",
    "title": "Builders have fewer things going than before",
-   "ask": "Each builder worked on {now} pull requests in a day in the last {span} days, down from {before}. Have your agent find out why.",
+   "ask": "In a typical recent week, each builder worked on {now} pull requests in a day, down from {before} before that. Have your agent find out why.",
    "done": "you know why it fell, and have decided whether to change anything",
    "who": "engineering",
    "read": [

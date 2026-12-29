@@ -30,7 +30,7 @@ The top of the report says how much value the same team could ship, as "up to" a
 
 Each stage is scored Poor, Fair, Room to grow or Exceptional. There is no total. "Start here" marks the action that would change the most: High impact before Medium. When two are level, the one with the lowest score comes first. Scores depend on your company's stage where the source gives a figure by company size.
 
-Three small bars on each card show the measure in each 30 days, the latest one dark. A card says "Slipping" or "Improving" when the last 30 days are at least a quarter worse or better than the first. A share also has to move by a few points: 20 for plan quality, 3 for test quality and 2 for rework. The score itself stays the one for all 90 days. New work and ready plans have a range to be in, so they show the bars and no word.
+Three small bars on each card show the measure in each 30 days, the latest one dark. A card says "Slipping" or "Improving" when the last 30 days are at least a quarter worse or better than the first. PRs worked compares weeks instead: the middle one of the last four with the middle one before them, so a busy fortnight doesn't set the bar. It leaves out the last week, or two where work takes longer to merge, because what was done then may still be open. Where too much takes over two weeks to merge, it gets no word. A share also has to move by a few points: 20 for plan quality, 3 for test quality and 2 for rework. The score itself stays the one for all 90 days. New work and ready plans have a range to be in, so they show the bars and no word.
 
 | Stage | What it reads | Exceptional | Room to grow | Fair | Where the levels come from |
 |---|---|---|---|---|---|

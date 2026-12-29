@@ -254,8 +254,11 @@ export function measure({ rows, contrib, raw, all, R, W, rework, repairs = new M
   const queue = readyPlans({ plans, begun, started, weeks, start, end, built: all_.plans });
   if (queue) for (const [m, a, b] of [[all_, start, end], ...p.map((m, i) => [m, periods[i].start, periods[i].end])]) { const l = weeks.slice(queue.from).flatMap((wk, i) => (wk >= a && addDays(wk, 4) <= b ? [queue.waiting[i]] : [])); if (l.length >= LEAST.weeks) { const plans = r1(l.reduce((n, x) => n + x, 0) / l.length); m.stock = { plans, pace: queue.pace, weeks: r1(plans / queue.pace), since: queue.since }; } }
   const ways = Object.fromEntries(Object.keys(STEPS_OF).map((how) => [how, weeks.map((wk) => wayWeeks(how, wk))]));
-  return { all: all_, p, queue, plans: started.length, lastJudged, unread: pairs.filter(([a, b]) => settled.has(a) && !repairs.has(`${a}|${b}`)),
-    weeks: { ways, par: weeks.map((wk) => { const l = worked.filter((x) => inWeek(wk)(x.day)); return l.length < 3 ? null : r1(moved(l, inWeek(wk)) / l.length); }),
+  const parWeeks = weeks.map((wk) => { const l = worked.filter((x) => inWeek(wk)(x.day)); return l.length < 3 ? null : r1(moved(l, inWeek(wk)) / l.length); });
+  // Read from work done at least four weeks before the end, so that all of it has had time to merge.
+  const lags = contrib.flatMap(([key, , day]) => (byKey.has(key) && day <= addDays(end, -28) ? [(Date.parse(byKey.get(key).merged.slice(0, 10)) - Date.parse(day)) / 864e5] : []));
+  return { all: all_, p, queue, pace: pace(parWeeks, unsettled(lags)), plans: started.length, lastJudged, unread: pairs.filter(([a, b]) => settled.has(a) && !repairs.has(`${a}|${b}`)),
+    weeks: { ways, par: parWeeks,
       fresh: weeks.map((wk) => { const l = worked.filter((x) => inWeek(wk)(x.day)), all = l.reduce((s, x) => s + x.all, 0); return l.length < 3 || !all ? null : Math.round((100 * l.reduce((s, x) => s + x.fresh, 0)) / all); }),
       back: weeks.map((wk) => { const l = judged.filter((r) => inWeek(wk)(r.merged)); return l.length < LEAST.some ? null : Math.round((100 * l.filter((r) => back.has(r.key)).length) / l.length); }),
       build: weeks.map((wk) => { const l = timed.filter((x) => inWeek(wk)(x.r.merged)); return l.length < 5 ? null : r1(at(l.map((x) => x.build), 0.75)); }) } };
@@ -520,7 +523,7 @@ export function lineFor(line, { B, stage, on: may, bets, goal, names }) {
   const way = wayOf(line.all, may), on = { ...may, way }, notes = B.line.review;
   const L = levelsOf(B, stage), r = Math.round, linked = line.all.from.plan + line.all.from.ticket >= 5;
   return [line.all, ...line.p].map((m, i) => {
-    const s = score(m, L, on), start = startWith(s), three = (id) => { if (i) return {}; const p = line.p.map((x) => { const y = score(x, L, on); if (id === 'review' && y.review.k !== 'none' && way !== 'ai') y.review.slow = s.review.slow || y.review.slow; return exact(id, x, y, L); }); return p.filter((v) => v != null).length < 2 ? {} : { p: p.map((v) => (v == null ? null : +v.toFixed(2))), to: heading(id, p) }; }, plan = r(m.from.plan), ticket = r(m.from.ticket);
+    const s = score(m, L, on), start = startWith(s), three = (id) => { if (i) return {}; const p = line.p.map((x) => { const y = score(x, L, on); if (id === 'review' && y.review.k !== 'none' && way !== 'ai') y.review.slow = s.review.slow || y.review.slow; return exact(id, x, y, L); }); return p.filter((v) => v != null).length < 2 ? {} : { p: p.map((v) => (v == null ? null : +v.toFixed(2))), to: id === 'par' ? line.pace?.to ?? null : heading(id, p) }; }, plan = r(m.from.plan), ticket = r(m.from.ticket);
     return {
       // Review shows where the time goes even when nothing scores it, since that is all a team with no review has to go by.
       stages: shownStages(line).map((x) => ({ ...tell(x.id, m, s, L), ...(s[x.id].near && { near: +s[x.id].near.toFixed(2) }), ...(s[x.id].k !== 'none' && three(x.id)), ...(s[x.id].k !== 'none' && { sum: x.id === 'stock' ? [m.stock.plans, m.stock.pace] : x.id === 'plan' ? [m.read.good, m.read.n, m.read.of, m.read.off] : m.sums?.[x.id] }), ...(x.id === 'review' ? { way, digs: reviewDigs(m, s, L, way), ...(way === 'ai' && { note: notes.aiOnly }) } : (s[x.id].k !== 'none' || (x.id === 'plan' && s.plan.why === 'unread' && m.behind?.plan)) && { digs: digs(x.id, m, tell(x.id, m, s, L), names) }), ...(s[x.id].k !== 'none' && { ...place(x.id, m, s, L), blind: blindTo(x.id, m, s, i) }) })),
@@ -547,6 +550,20 @@ export function heading(id, p) {
   const [a, c] = [p[0], p[2]], points = { plan: 20, test: 3, rework: 2 }[id] || 0;
   if (!BETTER[id] || a == null || c == null || Math.abs(c - a) < points || Math.max(a, c) < 1.25 * Math.min(a, c) || (['build', 'review'].includes(id) && Math.max(a, c) < 1)) return null;
   return (c - a) * BETTER[id] > 0 ? 'up' : 'down';
+}
+
+/** How many of the last weeks to leave out, because work done in them may not have merged yet. lags: days from each day's work on a pull request to its merging. Null when too much takes longer than two weeks. */
+export const unsettled = (lags) => { const within = (d) => lags.filter((x) => x <= d).length >= 0.9 * lags.length; return lags.length < 30 ? null : within(7) ? 1 : within(14) ? 2 : null; };
+/**
+ * How many pull requests each builder works on in a day, in a typical one of the last four weeks and a typical week before those.
+ * The middle week of each side, so a busy fortnight can't pass for the usual. weeks: the figure in each, or null. left: how many of the last to leave out.
+ */
+export function pace(weeks, left) {
+  const l = left == null ? [] : weeks.slice(0, weeks.length - left), mid = (x) => { const s = x.filter((v) => v != null).sort((a, b) => a - b), n = s.length; return Math.round(5 * (s[Math.floor((n - 1) / 2)] + s[Math.floor(n / 2)])) / 10; }, some = (x) => x.filter((v) => v != null).length;
+  const before = l.slice(0, -4), last = l.slice(-4);
+  if (some(before) < 4 || some(last) < 3) return null;
+  const a = mid(before), b = mid(last);
+  return { before: a, now: b, to: b <= 0.75 * a ? 'down' : b >= 1.25 * a ? 'up' : null, left };
 }
 
 /** Is one step of review getting slower? p: what 3 in 4 took in each period. levels: that step's own. first: the wait for a first review, which is worth a look even while it is on target. n: how many pull requests each period holds. */
