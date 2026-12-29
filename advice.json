@@ -537,7 +537,7 @@
     "see whether plans are written just before each build, with no gap between builds."
    ]
   ],
-  "look": "For the last ten builds that finished, say what each builder started next, how long after, and whether it had a plan.",
+  "look": "For the last ten builds that finished, say what each builder started next, how long after, and whether it had a plan. Then list the drafts, such as a title and a few outcomes, that could start in the next two weeks.",
   "helps": {
    "text": "Grove plans the next project while the last one builds, so builders have work ready to start.",
    "page": "https://grovehq.com/solutions/product-roadmap"
@@ -589,7 +589,7 @@
   },
   "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "show me the changes first, then make them where we keep our plans.",
+   "yes": "show me the changes first, then make them where we keep our plans. Either way, keep what’s written in any that go back to a draft.",
    "grove": "if we plan in Grove, show me the changes first, then make them in those projects and give me the links."
   }
  },
@@ -1103,7 +1103,7 @@
    ],
    [
     "Work is happening that pull requests don’t show",
-    "Design, calls or research filled those days.",
+    "Planning, design or research filled those days.",
     "outside",
     null,
     "",
@@ -1157,7 +1157,7 @@
    ],
    [
     "Work is happening that pull requests don’t show",
-    "Design, calls or research filled those days.",
+    "Planning, design or research filled those days.",
     "outside",
     null,
     "",
@@ -1211,7 +1211,7 @@
    ],
    [
     "Work is happening that pull requests don’t show",
-    "Design, calls or research filled those days.",
+    "Planning, design or research filled those days.",
     "outside",
     null,
     "",
@@ -2443,7 +2443,7 @@
   }
  },
  "next": {
-  "look": "Read what the strategy lists for this bet and what has shipped toward it. Then find what customers have asked for next.",
+  "look": "Read what the strategy lists for this bet and what has shipped toward it. Then find how it landed with customers, and what they have asked for next.",
   "helps": {
    "text": "Grove plans the next project while the last one builds, so builders have work ready to start.",
    "page": "https://grovehq.com/solutions/product-roadmap"
@@ -3009,7 +3009,7 @@
    "sees": "problem",
    "title": "More plans are ready than you can build soon",
    "ask": "About {weeks} of plans are ready and not started. Find out which ones still matter.",
-   "done": "each waiting plan is started, dropped, or has a reason to wait",
+   "done": "each waiting plan is started, dropped, a draft again, or has a reason to wait",
    "who": "product",
    "read": [
     [

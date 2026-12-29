@@ -483,7 +483,7 @@ function blindTo(id, m, s, i = 0) {
   return {
     ready: 'Why it happened. A week spent on fixes looks the same as having nothing planned to start on. An agent sorted each pull request by kind of work, so a few could belong elsewhere.',
     plan: m.read ? `Whether it was the right thing to build. ${m.read.of > m.read.n && i === 0 ? `An agent read ${m.read.n} of the ${m.read.of} projects of new work, so the true figure could be up to ${m.read.off} points higher or lower. ` : ''}Plans kept in a chat, a call or someone\u2019s head can\u2019t be seen, so they count as no plan. So does a plan written after its build began, but only where the tracker kept that day, so recent weeks can look worse than older ones.` : '',
-    stock: m.stock ? `Whether they\u2019re the right things to build. Only plans your tracker marks as ready count, so one agreed in a chat isn\u2019t here. The record starts on ${nice(m.stock.since)}.` : '',
+    stock: m.stock ? `Whether they\u2019re the right things to build. Only plans your tracker marks as ready count, so a draft, or one agreed in a chat, isn\u2019t here. The record starts on ${nice(m.stock.since)}.` : '',
     par: 'How many were being built at once. Small ones done one after another count the same.',
     build: d ? `Work before the first commit. ${d.once}% of these had one commit or none before they were ready, so little of their building shows.` : '',
     test: d ? `${d.read ? `An agent judged which fixes count. Counting every one, it would be ${Math.round((100 * d.touched) / d.n)}%.` : 'Nobody has read these fixes, so some may have repaired nothing.'} It can\u2019t say whether testing, review or the plan missed the problem.` : '',
