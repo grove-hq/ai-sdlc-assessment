@@ -5,7 +5,7 @@
 
 See the most your software factory could ship with the team you have. This free audit reads your last 90 days of merged pull requests, holds them against your strategy, and shows what to change first. Your coding agent runs it from one prompt.
 
-![The top of an audit: you could ship up to 2.7 times the value with the team you have. Strategy, planning and delivery each show the most they could add. Below is a picture of the work flowing from strategy to planning, delivery and output, each with a score and one number, and an orange line around the Team calendars bet, marked Start here](docs/report.jpg)
+![The top of an audit: you could ship up to 2.1 times the value with the team you have. Strategy shows the most it could add, and so do planning and delivery together. Below is a picture of the work flowing from strategy to planning, delivery and output, each with a score and one number. Every stage is named, and the bar for plan quality is orange, marked Start here](docs/report.jpg)
 
 *The company in this sample is made up.*
 
