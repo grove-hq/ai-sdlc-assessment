@@ -14,7 +14,7 @@ export const ENOUGH = { prs: 40, fixes: 5, shared: 8, falling: 6, open: 6, revie
 /** The share that counts as "most", and how far above the team's own usual level a part has to be to stand out. */
 const MOST = 0.6, STANDS_OUT = 1.5;
 /** Causes that are only worth showing when the data points to them: each one says there may be less to fix than it looks. */
-export const ONLY_WHEN_SEEN = new Set(['settling', 'falling', 'stopped', 'catching', 'moving', 'gate', 'routine', 'updates', 'serial', 'byhand', 'reviews', 'fresh', 'first']);
+export const ONLY_WHEN_SEEN = new Set(['settling', 'falling', 'stopped', 'catching', 'moving', 'gate', 'serial', 'byhand', 'reviews', 'fresh', 'first']);
 /** Causes that mean the problem is already going away, so the card should ask for less. */
 export const EASING = new Set(['settling', 'falling', 'stopped', 'catching', 'moving']);
 
@@ -73,7 +73,7 @@ export function evidence(N, prs, { ideal = null, waitLimits = null, against = nu
   // ---- Waiting for a first review.
   const W = N.waiting;
   if (W?.stages?.length) {
-    put('wait.review', 'unasked', W.unasked >= 50 ? { share: r0(W.unasked) } : W.unasked < 20 ? false : undefined);
+    put('wait.review', 'unasked', W.unasked >= 20 ? { share: r0(W.unasked) } : undefined);
     if (W.big && W.big.n >= ENOUGH.reviewed) put('wait.review', 'big', W.big.slow >= 2 * W.big.rest && W.big.slow >= 200 ? { slow: W.big.slow, rest: W.big.rest } : W.big.slow <= W.big.rest ? false : undefined);
   }
 
@@ -99,10 +99,8 @@ export function evidence(N, prs, { ideal = null, waitLimits = null, against = nu
     else if (rest >= 1 && over >= 2 * rest) put('stage.build', 'bigbuild', { share, over: says(over), rest: says(rest) }); }
   { const top = DAY?.ready?.kinds?.[0]; if (top && top[1] >= 40) for (const key of ['stage.ready', 'stage.stock']) put(key, 'filled', { name: N.kinds.find((k) => k.id === top[0])?.name || top[0], share: r0(top[1]) }); }
   // Whether plans were ready to start is known only where the tracker keeps the day each one was.
-  if (N.line?.all.stock) { const v = N.line.all.stock.weeks; put('stage.stock', 'ahead', v < 0.5 ? { weeks: v } : false); }
+  if (N.line?.all.stock) { const v = N.line.all.stock.weeks; for (const key of ['stage.ready', 'lights', 'invest', 'room']) put(key, 'ahead', v < 0.5 ? { weeks: v } : false); }
 
-  // The card on new work is about whatever took its time, so what points to a cause there points to one here too.
-  { const p = N.lightsParts?.find((x) => x.id === 'routine')?.p; if (p && p[2] - p[0] >= 2 && p[2] >= 10 && p[2] >= 1.5 * p[0]) put('stage.ready', 'updates', { from: r0(p[0]), to: r0(p[2]), span }); }
   if (out.lights?.fresh) put('stage.ready', 'fresh', out.lights.fresh);
 
   // ---- Platform work.
@@ -112,14 +110,16 @@ export function evidence(N, prs, { ideal = null, waitLimits = null, against = nu
     const must = gate && gate[1] * 3 >= investDays;
     if (must) for (const key of ['invest', 'stage.ready']) put(key, 'gate', { share: r0((100 * gate[1]) / investDays), name: gate[0] });
     const by = Object.values(invest.reduce((n, r) => ({ ...n, [`${r.area}.${r.piece}`]: (n[`${r.area}.${r.piece}`] || 0) + r.days }), {})).sort((a, b) => b - a);
+    if (by[0] * 3 >= investDays) for (const key of ['invest', 'stage.ready']) put(key, 'onebig', { top: r0((100 * by[0]) / investDays) });
     // Many small pieces with no big one. A must-do, or one large piece, is a decision somebody made, not drift.
-    if (!must && by.length >= ENOUGH.pieces && by[0] * 100 <= 15 * investDays) for (const key of ['invest', 'stage.ready']) put(key, 'spread', { parts: by.length, top: r0((100 * by[0]) / investDays) });
+    if (by[0] * 100 > 15 * investDays) for (const key of ['invest', 'stage.ready']) put(key, 'spread', false);
+    else if (!must && by.length >= ENOUGH.pieces) for (const key of ['invest', 'stage.ready']) put(key, 'spread', { parts: by.length, top: r0((100 * by[0]) / investDays) });
   }
 
   // ---- Work that no bet covers: has it already stopped?
   const end = Date.parse(`${M.end}T00:00:00Z`), recent = (r) => r.merged && end - Date.parse(`${r.merged}T00:00:00Z`) <= 14 * 864e5;
   const stopped = (key, mine) => { const all = sum(mine), last = sum(mine.filter((r) => r.period === 2));
-    if (mine.length >= ENOUGH.fixes && all > 0 && last <= 0.15 * all && !mine.some(recent)) put(key, 'stopped', { last: r0((100 * last) / all), span }); };
+    if (mine.length >= ENOUGH.fixes && all > 0 && last <= 0.15 * all && sum(mine.filter(recent)) <= 0.03 * all) put(key, 'stopped', { last: r0((100 * last) / all), span }); };
   for (const f of N.findings.filter((x) => x.type === 'outside' && x.on === 'area')) { const [, area, piece] = f.id.split('.'); stopped(f.id, rows.filter((r) => r.area === area && r.piece === piece && r.col === 'OUTSIDE')); }
   for (const a of N.areas) stopped(`loose.${a.id}`, rows.filter((r) => r.area === a.id && r.col === 'NONE'));
 
@@ -144,16 +144,17 @@ export const subjectOf = (f, topic, about) => (!f ? null : topic === 'short' ? `
 export const sentence = (tests, test, figures) => { const t = tests[test]?.[figures.as || 'some'] || tests[test]?.some || ''; return t.replace(/\{(\w+)\}/g, (_, k) => figures[k]); };
 
 /**
- * An action's causes in the order the page shows them: the ones the data points to first, marked, then the rest as possibilities.
+ * A card's causes in the order the page shows them, up to `most` and then any that says nothing is wrong: the ones the data points to first, marked, then the rest as possibilities.
  * A cause the data rules out is left off, and so is one that is only worth showing when the data points to it.
  * Each comes back as [name, what you would see or what the report shows, picture, mark, what to do if it is the cause, test, what to look up].
  * The mark is 3 for one that says the problem is already easing, 2 for a cause the data points to, and 0 for a possibility.
  */
-export function ranked(causes, seen, tests) {
+export function ranked(causes, seen, tests, most = 3) {
   const all = (causes || []).map(([name, sign, pic, test, then, check]) => {
     const figures = test ? seen?.[test] : undefined;
     if (figures === false || (figures === undefined && ONLY_WHEN_SEEN.has(test))) return null;
     return figures ? [name, sentence(tests, test, figures), pic, EASING.has(test) ? 3 : 2, then || '', test, check || ''] : [name, sign, pic, 0, then || '', test || '', check || ''];
   }).filter(Boolean);
-  return [3, 2, 0].flatMap((mark) => all.filter((x) => x[3] === mark)).slice(0, 3);
+  const own = all.filter((x) => x[5] === 'means'), rest = all.filter((x) => x[5] !== 'means');
+  return [...[3, 2, 0].flatMap((mark) => rest.filter((x) => x[3] === mark)).slice(0, most), ...own];
 }

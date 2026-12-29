@@ -52,7 +52,7 @@ One page. It opens with what your team could ship: how many of your pull request
 - **Planning:** how much new work started from a clear plan, and whether enough plans are ready to build.
 - **Delivery:** how fast work is built and reviewed, and how much needed a fix.
 - **Output:** what merged, and how much recent code was replaced.
-- **What to do next:** one list, in order. Each action has a prompt that finds the cause first, then proposes a change and waits for your yes.
+- **What to do next:** one list, in order. Each has a prompt that has your agent look for the cause first. It proposes a change only if it finds one, and waits for your yes.
 
 What your team could ship is an upper bound, not a forecast. It counts pull requests, not what they were worth to customers.
 

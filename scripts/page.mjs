@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { FORGOTTEN } from './waits.mjs';
 import { evidence, ranked, subjectOf } from './causes.mjs';
 import { clearPlans, valueOf } from './value.mjs';
-import { PROJECT, SIZES, saysTime, saysWork, LINE, levelsOf, lineFor, plansLost, readClear, readRepairs, reviewAction, saysStart, slipped, stageFindings, shownStages } from './stages.mjs';
+import { CLEAR, PROJECT, SIZES, saysTime, saysWork, LINE, levelsOf, lineFor, plansLost, readClear, readRepairs, saysStart, slipped, stageFindings, shownStages } from './stages.mjs';
 import { COUNTED, HOLDS, kindShares, against, judged, ideals, RESERVED, REVIEWED, STEADY, args, benchmarks, changes, diffDays, failAll, mainPage, need, nice, pct, readJson, rewrittenIs, rewrittenState, addDays, JUDGED_LINES, JUDGED_TIME, kindIs, saysHours, runDir, show, strategyCheck, teammates, said } from './lib.mjs';
 
 const o = args();
@@ -91,6 +91,8 @@ const ACTIONS = ADVICE.cards, LIMIT = ACTIONS.limits;
 const wordCount = (t) => String(t).trim().split(/\s+/).filter(Boolean).length;
 const DIG = N.line.all.behind || {}, aiReviews = DIG.review?.byAi >= 40;
 const BM = benchmarks(dir, M.repos), AT = said(dir).stage, LEVELS = BM.stages?.some((x) => x.id === AT) ? levelsOf(BM, AT) : null, REDONE = BM.kinds?.rewritten?.limits?.[AT];
+// Every level and most recommendations depend on the stage, so its absence is the one thing to report.
+{ const ids = (BM.stages || []).map((x) => x.id); if (ids.length && !ids.includes(AT)) failAll([AT ? `stage "${AT}" is not one of ${ids.join(', ')}` : `needs "stage", how far along the company is: ${ids.join(', ')}. guide/bets.md says how to settle it with the founder`], 'ideal.json'); }
 // The level a stage has to reach next: where Room to grow starts, or Exceptional for one that is there already.
 const LEVEL_OF = { ready: 'fresh', plan: 'plan', stock: 'stock', par: 'par', build: 'build', test: 'back' };
 const WEEK = (v) => (v === 0.5 ? 'half a week' : `${v} ${v === 1 ? 'week' : 'weeks'}`);
@@ -105,16 +107,14 @@ const piecesOf = (kind, whole = THIN, all = whole ? sumDays(N.rows) || 1 : count
 const OVER = (() => {
   const H = BM.kinds?.healthy?.[AT] || {}, list = ['lights', 'invest'].filter((id) => H[id]).map((id) => { const k = N.kinds.find((x) => x.id === id), all = r0(k.share), now = k.confidence === 'noise' ? all : r0(k.p[2]); return { id, all, now, was: r0(k.p[0]), min: H[id][0], max: H[id][1], by: Math.max(all, now) - H[id][1] }; });
   const w = N.kinds.find((x) => x.id === 'rework'); if (REDONE && N.rewritten?.share > REDONE[0]) list.push({ id: 'rework', all: r0(w.share), now: r0(w.p[2]), was: r0(w.p[0]), max: REDONE[0], by: (w.share * (N.rewritten.share - REDONE[0])) / N.rewritten.share });
-  const top = list.filter((x) => x.by >= 1).sort((a, b) => b.by - a.by)[0] || null, taken = new Set((S.cards || []).map((c) => String(c.finding).match(/^(?:repeat|outside|rework)\.([^.]+\.[^.]+)$/)?.[1]).filter(Boolean));
+  // The kind has to be over its own target. The card says what the time went on, part by part, and leaves which of it matters to its reader.
+  const top = list.filter((x) => x.by >= 1).sort((a, b) => b.by - a.by)[0] || null;
   if (!top) return { list };
-  // It names a piece with more than a stray pull request, that is still going, and that nobody said has to be done anyway. One that isn't slowing down comes first.
-  const whole = THIN || top.all - top.max >= 1, parts = piecesOf(top.id, whole), going = (x) => x.prs.length >= 3 && x.must * 2 < x.days && (THIN ? x.late > 0 : x.late * 5 >= x.days), rising = (x) => going(x) && (THIN || x.late > 0.35 * x.days), first = parts.find((x) => rising(x) && !taken.has(x.id)) || parts.find((x) => going(x) && !taken.has(x.id)) || parts.find((x) => x.late > 0 && !taken.has(x.id)) || parts.find((x) => !taken.has(x.id)) || parts[0];
-  // Why it doesn't start with the biggest piece. Only a piece another card is about has an action to point to.
-  const gate = N.columns.find((c) => c.gate && N.rows.some((r) => r[3] === c.id && r[4] === top.id && `${r[1]}.${r[2]}` === parts[0]?.id)), skip = !parts[0] || parts[0] === first ? null : taken.has(parts[0].id) ? ' and has an action of its own' : parts[0].must * 2 >= parts[0].days && gate ? `, but most of it was for ${gate.name}, which has to be done` : parts[0].prs.length < 3 ? `, but in only ${parts[0].prs.length === 1 ? 'one pull request' : 'two pull requests'}` : parts[0].late > 0 ? ', but it is slowing down' : `, but nothing merged there in the last ${M.span} days`;
-  return { ...top, list, parts, whole, first, other: skip && { id: parts[0].id, skip } };
+  const whole = THIN || top.all > top.max;
+  return { ...top, list, whole, parts: piecesOf(top.id, whole) };
 })();
-const FILLS = { lights: 'lightsover', invest: 'investover', rework: 'reworkover' };
-const readyKey = () => (scored.ready.over ? 'toonew' : OVER.first ? FILLS[OVER.id] : 'mixcheck');
+const FILLS = { lights: 'upkeep', invest: 'invest', rework: 'rework' };
+const readyKey = () => (scored.ready.over ? 'toonew' : OVER.id ? FILLS[OVER.id] : 'mixcheck');
 // The part with the most new work over 1,000 lines of late. It is named only where it clearly stands out: well ahead of the next part of late, first over the whole window too, and with far more of its own work that big than the team has. Otherwise the advice is for every big build.
 const bigNew = (id) => N.rows.filter((r) => r[4] === 'new' && (!id || `${r[1]}.${r[2]}` === id) && P.prs[r[0]].lines > 1000).sort((a, b) => P.prs[b[0]].lines - P.prs[a[0]].lines);
 const BIG = (() => { const fresh = N.rows.filter((r) => r[4] === 'new' && inLast(r)), big = bigNew().filter(inLast), of = (l, id) => l.filter((r) => `${r[1]}.${r[2]}` === id).length;
@@ -123,44 +123,72 @@ const BIG = (() => { const fresh = N.rows.filter((r) => r[4] === 'new' && inLast
 // What "Done when" asks for on a card about time: where Room to grow starts, the same level its row and its drawing show.
 const goalOf = (f, key) => { if (key === 'reapprove') return `${GOALS.reapprove.goal} working hours`;
   const h = f?.id === 'stage.build' ? BM.line.build.limits[AT]?.[1] : f?.id === 'stage.review' ? BM.line.review.limits[AT]?.review[1] : f?.on === 'wait' ? BM.line.review.people[f.subject]?.[1] : null;
-  if (Object.values(FILLS).includes(key)) return String(OVER.max);
   if (f?.id === 'stage.plan' || f?.id === 'stage.test') return String(nextLevel(f.subject));
   if (f?.type === 'rework') return String(REDONE?.[0] ?? 5);
   return h == null ? 'a few hours' : `${h} ${f?.on === 'wait' ? 'working ' : ''}hours`; };
-const planGap = ((R) => { if (!R) return ''; const none = R.from[2] + R.from[3], unclear = R.n - Math.round((R.share * R.n) / 100), most = R.missing.indexOf(Math.max(...R.missing)); return none * 2 >= unclear || !R.missing[most] ? '' : ['who it\u2019s for and why', 'one result you can check', 'what\u2019s out of scope', 'what happens in the edge cases', 'what was decided'][most]; })(N.line.all.read);
+// The answer whose absence alone keeps the most plans from being clear, where adding it would turn at least a quarter of the unclear ones and it stands well ahead of the next. Only plans that could be opened count.
+const GAPS = ['who it\u2019s for and why', 'one result you can check', 'what\u2019s out of scope', 'what happens in the edge cases', 'what was decided'];
+const gapOf = (() => { const l = (readClear(dir, M.end).items || []).filter((x) => x.yes && !x.clear && x.from !== 'named'), n = GAPS.map((_, i) => l.filter((x) => !x.yes[i] && x.yes.filter(Boolean).length === CLEAR - 1).length), i = n.indexOf(Math.max(...n)), next = Math.max(...n.filter((_, j) => j !== i));
+  return l.length && n[i] * 4 >= l.length && n[i] - next >= 3 ? { i, n: n[i], of: l.length } : null; })();
+// With nothing written for most of the work that lacked a clear plan, the question is where the plans are, and not what they leave out.
+const noneWritten = ((R) => !!R && (R.from[2] + R.from[3]) * 2 >= R.n - Math.round((R.share * R.n) / 100))(N.line.all.read), planGap = !noneWritten && gapOf ? GAPS[gapOf.i] : '';
+const steps = Object.fromEntries((S.fit || []).map((x) => [x.bet, (x.steps || []).map((y) => y.state)]));
+const shortOf = (id) => { const want = wanted(id); return want === null ? 'thin' : steps[id]?.length && steps[id].every((x) => x === 'done') ? 'next' : column[id].gate ? 'mustdo' : 'less'; };
+// Which card a finding gets. Most name a problem and leave its cause to be found, because the numbers show what happened and seldom why.
 const actionFor = (f, c) => {
   if (c.auto) return c.auto;
-  if (!f) return c.use || (c.started ? 'finish' : 'plan');
-  if (c.paused) return 'paused';
-  const t = topic(f);
-  // More agents only help once reviews can take what they build.
-  const par = scored.review.k === 'bad' ? 'parallellater' : 'parallel';
-  if (f.id === 'stage.par') return par;
-  // The card on new work is about what took the time from it. Whether plans were ready to start has a measure and a card of its own.
+  if (!f) return 'claim';
+  if (f.id === 'stage.par') return scored.review.k === 'bad' ? 'parallellater' : 'parallel';
   if (f.id === 'stage.ready') return readyKey();
   if (f.id === 'stage.stock') return scored.stock.over ? 'waiting' : 'runout';
-  // A team with an AI reviewer already is not told to get one.
-  if (t === 'review' && reviewAction({ byAi: DIG.review?.byAi })) return reviewAction({ byAi: DIG.review.byAi });
-  // Smaller builds only where size is what makes them slow, and testing sooner only where trying the change would have caught enough of the fixes.
-  if (t === 'slow' && EV['stage.build']?.bigbuild) return 'slowbig';
-  if (t === 'untested' && DIG.test?.soon && DIG.test.soon[0] < 33) return 'late';
-  // With nothing written for most of the work that lacked a clear plan, the first step is to write one. Otherwise it is what the plans leave out.
-  if (t === 'planless' && plansLost(N.line.all.read)) return 'findplans';
-  if (t === 'planless') return planGap ? 'plangap' : 'planless';
-  // Work somebody has already planned or begun is finished, not planned again.
-  // Work that has to be done anyway, such as security, needs its list checked and not a new feature.
-  if (t === 'short') return c.fill?.work ? (c.started ? 'finish' : 'plan') : column[c.finding?.split('.')[1]]?.gate ? 'mustdo' : 'next';
-  if (t === 'room') return c.about || c.fill?.work ? (c.started ? 'finish' : 'plan') : par;
-  if (t === 'rework') return f.on === 'area' ? 'rework' : 'reworkall';
-  // Already easing by itself: the card asks for a check next month, not a plan.
-  if (t === 'repeat' && EV[f.id]?.settling) return 'settled';
-  if (t === 'unplaced' && EV[subjectOf(f, t, c.about)]?.stopped) return 'stopped';
+  const t = topic(f);
+  if (t === 'review') return c.recent ? 'slower' : 'slowfirst';
+  if (t === 'slow') return EV['stage.build']?.bigbuild ? 'slowbig' : 'slow';
+  if (t === 'untested') return 'late';
+  if (t === 'planless') return N.line.all.read.from[0] * 2 < N.line.all.read.n ? 'findplans' : noneWritten ? 'planless' : planGap ? 'plangap' : 'gaps';
+  if (t === 'short') return f.type === 'shrank' && !(f.on === 'col' && wanted(f.subject) !== null && judgeIt(column[f.subject], wanted(f.subject)) === 'low') ? 'fell' : shortOf(f.subject);
+  if (t === 'room') return c.about ? shortOf(c.about) : scored.review.k === 'bad' ? 'parallellater' : 'parallel';
+  // Already easing by itself: the card asks for a check next month, and no more.
+  if (t === 'repeat') return EV[f.id]?.settling ? 'settled' : 'repeat';
+  if (t === 'unplaced') return EV[subjectOf(f, t, c.about)]?.stopped ? 'stopped' : c.paused ? 'paused' : 'unplaced';
   if (t === 'order') return f.type === 'order' ? 'order' : 'grewbet';
   if (t === 'split') return f.type === 'ideal' ? 'over' : hasBets ? 'split' : 'nobets';
   return t;
 };
-// Which topic's causes and ways go with an action the card chose for itself.
-const TOPIC_OF = { smaller: 'size', firstai: 'review', slowbig: 'slow', late: 'untested', reworkover: 'rework', plan: 'short', next: 'short', mustdo: 'short', findplans: 'planless', parallel: 'agents', parallellater: 'agents', reworkall: 'rework', agents: 'room', grewbet: 'order', over: 'split' };
+// The team's own data on a cause is filed by what the card is about, not by which card it got.
+const EVIDENCE = { less: 'short', mustdo: 'short', thin: 'short', fell: 'short', next: 'short', parallel: 'agents', parallellater: 'agents', upkeep: 'upkeep', invest: 'invest', rework: 'rework', pile: 'pile' };
+const seenFor = (key, f, about) => EV[f && f.on === 'line' && key === 'rework' ? 'rework' : subjectOf(f, EVIDENCE[key] || key, about)];
+// The figures a card's own words use, each from numbers.json. A blank with no figure stops the build, so no card goes out with a gap in it.
+const one = (v) => String(Math.round(v * 10) / 10);
+const recentIf = (all, now, max) => (max != null && all <= max && now > max ? { share: now, when: ` in the last ${M.span} days` } : { share: all, when: '' });
+const figures = (key, f, c) => {
+  const T = N.line.all, R = T.read, H = BM.kinds?.healthy?.[AT] || {}, col = f?.on === 'col' ? column[f.subject] : c.about ? column[c.about] : null, it = col || (f?.on === 'area' ? N.areas.find((x) => x.id === f.subject) : null), h = c.habit;
+  const range = (id) => ({ low: H[id]?.[0], high: H[id]?.[1] }), kindOf = (id) => N.kinds.find((x) => x.id === id), was = it && { from: r0(it.p[0]), to: r0(it.p[2]) };
+  if (h) return { share: h.v, rest: ['owned', 'risky'].includes(key) ? h.of - h.n : 100 - h.v, n: key === 'risky' ? h.of - h.n : h.n, of: h.of, hours: h.v, target: `${h.goal} working hours`, missing: h.words };
+  if (['upkeep', 'invest'].includes(key)) { const k = kindOf(key === 'upkeep' ? 'lights' : 'invest'), max = H[k.id]?.[1]; return { ...recentIf(r0(k.share), k.confidence === 'noise' ? 0 : r0(k.p[2]), max), target: max }; }
+  if (key === 'rework') return { ...recentIf(r0(N.rewritten.share), r0(N.rewritten.p[2] ?? 0), REDONE?.[0]), target: REDONE?.[0], part: f.on === 'area' ? subjectName(f, c) : hotArea() };
+  if (key === 'repeat') { const id = f.id.split('.').slice(1).join('.'), l = N.rows.filter((r) => `${r[1]}.${r[2]}` === id), rate = (x) => r0((100 * x.filter((r) => r[6]).length) / x.length); return { share: rate(l), prs: l.length, rate: rate(N.rows) }; }
+  if (['unplaced', 'stopped'].includes(key)) return { share: r0(c.about ? N.values[`cell.${c.about}.NONE.share`] : f.on === 'area' ? f.time : col.share), ...(!c.about && f.on === 'col' && { part: f.subject === 'NONE' ? 'New work on no bet' : 'Work outside the strategy' }) };
+  if (key === 'paused') { const since = N.rows.filter((r) => P.prs[r[0]].merged > c.paused), mine = since.filter((r) => (c.about ? r[1] === c.about && r[3] === 'NONE' : `${r[1]}.${r[2]}` === f.id.split('.').slice(1).join('.'))); return { date: nice(c.paused), share: r0((100 * sumDays(mine)) / (sumDays(since) || 1)) }; }
+  if (key === 'order') { const lo = column[f.id.split('.')[2]]; return { share: r0(col.share), other: lo.name, share2: r0(lo.share) }; }
+  if (['less', 'mustdo', 'thin', 'next', 'over'].includes(key)) return { share: r0(col.share), ideal: wanted(col.id) };
+  if (['fell', 'grew', 'grewbet'].includes(key)) return was;
+  if (['runout', 'waiting'].includes(key)) return { weeks: f.stage.big };
+  if (key === 'little') return { share: r0(kindOf('invest').share), ...range('invest') };
+  if (key === 'toonew') return { share: r0(T.fresh), ...range('new') };
+  if (key === 'mixcheck') { const k = N.kinds.filter((x) => x.id !== 'new').sort((a, b) => b.share - a.share)[0]; return { share: r0(T.fresh), kind: k.name[0].toLowerCase() + k.name.slice(1), share2: r0(k.share) }; }
+  if (key === 'planless') return { n: R.from[2] + R.from[3], of: R.n };
+  if (key === 'findplans') return { n: R.from[0], of: R.n };
+  if (key === 'plangap') return { gap: planGap, n: gapOf.n, of: gapOf.of, target: nextLevel('plan') };
+  if (key === 'gaps') return { n: (readClear(dir, M.end).items || []).filter((x) => x.yes && !x.clear).length, target: nextLevel('plan') };
+  if (key === 'late') return { share: r0(T.back), target: nextLevel('test') };
+  if (key.startsWith('parallel')) return { n: T.perDay, target: nextLevel('par') };
+  if (['slow', 'slowbig'].includes(key)) return { hours: r0(T.build), target: `${nextLevel('build')} hours` };
+  if (key === 'size') return { median: N.shipped.overall.medianLines };
+  if (key === 'aiwait') return { hours: r0(c.recent ? N.line.p[2].whole : T.whole), when: c.recent ? ` in the last ${M.span} days` : '', target: `${BM.line.review.limits[AT]?.review[1]} hours` };
+  if (f?.on === 'wait') { const s = N.waiting.stages.find((x) => x.id === f.subject), n = BM.line.review.people[f.subject][1]; return { hours: one(c.recent ? s.p[2] : s.slow), now: one(s.p[2] ?? s.slow), before: one(s.p[0] ?? s.slow), when: c.recent ? ` in the last ${M.span} days` : '', target: `${n} working hours` }; }
+  return {};
+};
 // The names a bet, a part of the product or a piece of it goes by in a sentence.
 const bare = (n) => n.toLowerCase().replace(/^the /, '');
 const NAMED = [...A.bets, ...A.areas, ...A.areas.flatMap((a) => a.pieces || [])].flatMap((x) => [x.name, ...(x.also || [])]);
@@ -172,9 +200,7 @@ const subjectName = (f, c) => {
   if (RESERVED[f.subject]) return '';
   return (f.on === 'area' ? A.areas.find((a) => a.id === f.subject) : column[f.subject])?.name || '';
 };
-// When one person already makes most of the fixes, somebody leads it, so its first step does not ask for a lead.
-const led = (f) => { const [, area, id] = f?.id?.match(/^repeat\.([^.]+)\.([^.]+)$/) || [], p = N.pieces.find((x) => x.area === area && x.id === id); return !!p?.fixers && p.fixers[1] * 2 > p.fixes; };
-const how = (f, t = topic(f)) => { const a = ADVICE[t]; return a?.diy ? { causes: a.causes || ADVICE[TOPIC_OF[t]]?.causes || null, with: a.with?.text || null, diy: a.diy.text } : null; };
+const how = (f, t = topic(f)) => { const a = ADVICE[t]; return a?.diy ? { causes: a.causes || null, with: a.with?.text || null, diy: a.diy.text } : null; };
 // The pull requests a prompt sends the agent to first, by what the card is about. A number on the page the agent can open says more than a description of it.
 const ref = (key) => { const m = String(key).match(/^(\d+)-(\d+)$/); return M.repos.length > 1 && m ? `${M.repos[m[1] - 1].split('/')[1]}#${m[2]}` : `#${num(String(key))}`; };
 const refs = (keys, n = 8) => [...new Set(keys)].filter((k) => P.prs[k]).slice(0, n).map(ref).join(', ');
@@ -190,14 +216,13 @@ const slowBuilds = () => buildTimes().map(([k]) => k);
 const mergeTimes = () => { const at = join(dir, 'reviews.json'), R = existsSync(at) ? readJson(at).prs || {} : {}; return N.rows.map((r) => { const x = R[r[0]]; return x && [r[0], Date.parse(P.prs[r[0]].mergedAt || P.prs[r[0]].merged) - Math.max(Date.parse(x.opened), ...(x.events || []).filter(([k]) => k === 'ready').map(([, t]) => Date.parse(t)))]; }).filter((x) => x && x[1] > 0).sort((a, b) => b[1] - a[1]); };
 const slowMerges = () => mergeTimes().map(([k]) => k);
 const readFirst = (c) => { const f = c.f; if (c.habit) return c.habit.hit.length ? `${c.habit.says.list}: ${refs(c.habit.hit, 10)}.` : ''; if (!f) return c.keys.length ? `Start with ${refs(c.keys)}.` : '';
-  if (c.key === 'finish') return c.keys.length ? `The biggest pull requests toward this bet so far, which may not all be part of it: ${refs(c.keys)}.` : '';
-  if (c.key === 'smaller' || c.key === 'size') { const l = bigNew(BIG?.id), late = l.filter(inLast); return l.length ? `Start with the biggest${BIG ? ` in ${BIG.name}` : ''}: ${refs((late.length >= 3 ? late : l).map((r) => r[0]))}.` : ''; }
+  if (['smaller', 'smallwait', 'size'].includes(c.key)) { const l = bigNew(BIG?.id), late = l.filter(inLast); return l.length ? `Start with the biggest${BIG ? ` in ${BIG.name}` : ''}: ${refs((late.length >= 3 ? late : l).map((r) => r[0]))}.` : ''; }
   if (f.type === 'repeat') { const id = f.big.split('.').slice(1, 3).join('.'), l = N.rows.filter((r) => `${r[1]}.${r[2]}` === id && r[6]).sort((a, b) => P.prs[b[0]].merged.localeCompare(P.prs[a[0]].merged)); return l.length ? `The latest ${l.length > 12 ? `12 of the ${l.length} ` : ''}fixes: ${refs(l.map((r) => r[0]), 12)}. The report sorted work into parts by title and files, so your own count may differ.` : `Start with ${refs(c.keys)}.`; }
-  if (f.id === 'stage.ready' && c.key !== 'reworkover') return OVER.parts && Object.values(FILLS).includes(c.key) ? `The ones that took the most time there: ${refs((OVER.first || OVER.parts[0]).prs)}. Next, ${OVER.parts.filter((x) => x !== OVER.first).slice(0, 2).map((x) => `${pieceName(x.id)}: ${refs(x.prs, 4)}`).join('; ')}.` : `Start with ${refs(N.rows.filter((r) => inLast(r) && r[4] !== 'new').sort((a, b) => b[5] - a[5]).map((r) => r[0]))}.`;
-  if (f.id === 'stage.plan') { const l = unclear(), none = l.filter((x) => !x.yes), some = l.filter((x) => x.yes), use = ['planless', 'findplans'].includes(c.key) ? none : some; return use.length ? `${use.length > 8 ? `8 of the ${use.length}, latest first. ` : ''}${use === none ? 'No plan from before the build was found for these' : 'These started from a plan that fell short'}: ${use.slice(0, 8).map((x) => `${refs(x.prs, 1)}${x.plan ? ` (${x.plan})` : ''}`).join(', ')}.` : ''; }
+  if (f.id === 'stage.ready' && c.key !== 'rework') return OVER.parts && Object.values(FILLS).includes(c.key) ? `The ones that took the most time. ${OVER.parts.slice(0, 3).map((x) => `${pieceName(x.id)}: ${refs(x.prs, 4)}`).join('; ')}.` : `Start with ${refs(N.rows.filter((r) => inLast(r) && r[4] !== 'new').sort((a, b) => b[5] - a[5]).map((r) => r[0]))}.`;
+  if (f.id === 'stage.plan') { const l = unclear(), none = l.filter((x) => !x.yes), some = l.filter((x) => x.yes), use = ['planless', 'findplans'].includes(c.key) ? none : c.key === 'plangap' ? fellShort() : some; return use.length ? `${use.length > 8 ? `8 of the ${use.length}, latest first. ` : ''}${use === none ? 'No plan from before the build was found for these' : 'These started from a plan that fell short'}: ${use.slice(0, 8).map((x) => `${refs(x.prs, 1)}${x.plan ? ` (${x.plan})` : ''}`).join(', ')}.` : ''; }
   if (f.id === 'stage.test') { const l = fixPairs().slice(0, 8); return l.length ? `The latest: ${l.map(([a, b]) => `${ref(a)} fixed ${ref(b)}`).join(', ')}.` : ''; }
   if (f.id === 'stage.build') { const l = slowBuilds(); return l.length ? `The slowest: ${refs(l, 10)}.` : ''; }
-  if (f.type === 'rework' || c.key === 'reworkover') { const hot = new Set((reworkWhere?.hot || []).map((x) => x.id)), all = [...(N.rewritten?.latest || []).filter((x) => !hot.size || hot.has(x.area)), ...(N.rewritten?.biggest || [])].filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i).slice(0, 5); return all.length ? `The biggest${hot.size ? ', the parts over the target first' : ''}:\n${all.map((x) => `- ${ref(x.pr)} in ${A.areas.find((y) => y.id === x.area)?.name || 'the product'}, ${x.by}: replaced ${x.lines.toLocaleString('en-US')} lines ${x.own ? 'of its own earlier work' : `of ${x.of}`}, ${x.days} day${x.days === 1 ? '' : 's'} old`).join('\n')}` : ''; }
+  if (c.key === 'rework') { const hot = new Set((reworkWhere?.hot || []).map((x) => x.id)), all = [...(N.rewritten?.latest || []).filter((x) => !hot.size || hot.has(x.area)), ...(N.rewritten?.biggest || [])].filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i).slice(0, 5); return all.length ? `The biggest${hot.size ? ', the parts over the target first' : ''}:\n${all.map((x) => `- ${ref(x.pr)} in ${A.areas.find((y) => y.id === x.area)?.name || 'the product'}, ${x.by}: replaced ${x.lines.toLocaleString('en-US')} lines ${x.own ? 'of its own earlier work' : `of ${x.of}`}, ${x.days} day${x.days === 1 ? '' : 's'} old`).join('\n')}` : ''; }
   if (c.key === 'toonew') return '';
   if (c.key === 'aiwait') { const l = slowMerges(); return l.length ? `The slowest: ${refs(l, 10)}.` : ''; }
   const slow = f.on === 'wait' && ((s) => (c.recent && s?.late?.length ? s.late : s?.prs))(N.waiting.stages.find((x) => x.id === f.subject)), keys = (slow?.length ? slow : c.keys).map((x) => (Array.isArray(x) ? x[0] : x));
@@ -206,8 +231,7 @@ const readFirst = (c) => { const f = c.f; if (c.habit) return c.habit.hit.length
 const areaName = (id) => A.areas.find((x) => x.id === id)?.name || '', rowOf = Object.fromEntries(N.rows.map((r) => [r[0], r])), PARTS = 8;
 // A piece of work can be several pull requests. It belongs to the part of the product most of its builder time went on.
 const areaOf = (keys) => { const t = {}; for (const k of keys) if (rowOf[k]) t[rowOf[k][1]] = (t[rowOf[k][1]] || 0) + rowOf[k][5] + 1e-6; return Object.entries(t).sort((a, b) => b[1] - a[1])[0]?.[0] || ''; };
-const missedBy = () => { const R = N.line.all.read; return R ? R.missing.indexOf(Math.max(...R.missing)) : -1; };
-const fellShort = () => { const i = missedBy(); return (readClear(dir, M.end).items || []).filter((x) => x.yes && !x.yes[i]).sort((a, b) => b.day.localeCompare(a.day)); };
+const fellShort = () => { const i = gapOf?.i; return (readClear(dir, M.end).items || []).filter((x) => x.yes && !x.yes[i]).sort((a, b) => b.day.localeCompare(a.day)); };
 const noPlan = () => unclear().filter((x) => !x.yes);
 const slowest = (l) => { const s = [...l].sort((a, b) => a - b); return s[Math.round(0.75 * (s.length - 1))]; };
 const partsOf = (c) => { const f = c.f, H = c.habit, made = (title, l, key, tip) => { const bars = l.filter(([n, v]) => n && v > 0).slice(0, PARTS); return bars.length > 1 ? { title, bars, ...(key && { key }), ...(tip && { tip }) } : null; };
@@ -230,7 +254,7 @@ const partsOf = (c) => { const f = c.f, H = c.habit, made = (title, l, key, tip)
   if (f?.id === 'stage.review') { const l = mergeTimes(), parts = timed(l, saysTime), h = l.map(([, ms]) => ms / 36e5), n = (a, b) => h.filter((x) => x > a && x <= b).length;
     return parts.length && parts[0][1] >= 0.8 * slowest(h) ? even(made('How long until 3 in 4 merge once ready', parts)) : made('How long pull requests took to merge once ready', [['Within an hour', 0, 1], ['1 to 8 hours', 1, 8], ['8 to 24 hours', 8, 24], ['Over a day', 24, Infinity]].map(([t, a, b]) => [t, n(a, b), 0, `${n(a, b)} of ${h.length}`])); }
   if (f?.on === 'wait') { const s = N.waiting.stages.find((x) => x.id === f.subject), l = s?.areas?.[c.recent ? 1 : 0]; return l ? even(made(`${{ review: 'How long until 3 in 4 get a person\u2019s review', approve: 'How long 3 in 4 are in review before they are approved', merge: 'How long until 3 in 4 merge once approved' }[f.subject]}${c.recent ? `, in the last ${M.span} days` : ''}`, l.map(([a, , h]) => [areaName(a), h, 0, saysWork(h)]))) : null; }
-  if ((f?.type === 'rework' || c.key === 'reworkover') && reworkWhere) return made(`Share of code written that replaced recent code, in the last ${M.span} days`, reworkWhere.areas.filter((x) => x.p[2] != null && x.last >= JUDGED_LINES.window && x.time >= JUDGED_TIME).map((x) => [x.name, r0(x.p[2]), x.id === (f?.on === 'area' ? f.subject : reworkWhere.hot[0]?.id) ? 1 : 0, `${r0(x.p[2])}%`]).sort((a, b) => b[1] - a[1] || b[2] - a[2]));
+  if (c.key === 'rework' && reworkWhere) return made(`Share of code written that replaced recent code, in the last ${M.span} days`, reworkWhere.areas.filter((x) => x.p[2] != null && x.last >= JUDGED_LINES.window && x.time >= JUDGED_TIME).map((x) => [x.name, r0(x.p[2]), x.id === (f?.on === 'area' ? f.subject : reworkWhere.hot[0]?.id) ? 1 : 0, `${r0(x.p[2])}%`]).sort((a, b) => b[1] - a[1] || b[2] - a[2]));
   if (['lights', 'invest'].includes(f?.id)) return made(`Where ${KIND_WORDS[f.id].toLowerCase()} went, as a share of builder time`, time((r) => r[4] === f.id));
   if (f?.type === 'outside') { const id = f.id.split('.').slice(1).join('.'); return made('New work on no bet, as a share of builder time', time((r) => r[4] === 'new' && RESERVED[r[3]] && !(N.columns.find((x) => x.id === r[3]) || {}).gate, id)); }
   if (f?.on === 'col' && column[f.subject]) { const l = time((r) => r[3] === f.subject, null, sumDays(N.rows.filter((r) => r[3] === f.subject)) || 1); return made(`What the time on ${column[f.subject].name} went on`, l); }
@@ -243,14 +267,14 @@ const behindOf = (c) => { const f = c.f, keys = (l) => [...new Set(l.map((x) => 
     if (!by) return { title, rows: all.slice(0, BEHIND).map(row) };
     const names = [...new Set([...(c.spots?.bars || []).map(([n]) => n), ...all.map(part)])].filter((n) => all.some((k) => part(k) === n)).slice(0, 4); return { title, rows: names.flatMap((n) => all.filter((k) => part(k) === n).slice(0, EACH).map(row)) }; };
   if (c.habit) return list(c.habit.says.list, c.habit.hit, c.habit.marks ? (k) => `Added ${[...new Set(c.habit.marks[k])].slice(0, 2).join(', ')}` : c.habit.hours ? (k) => `Waited ${saysWork(c.habit.hours[k])}` : when);
-  if (c.key === 'smaller' || c.key === 'size') { const l = bigNew(BIG?.id), late = l.filter(inLast); return list('The biggest new pull requests', late.length >= 3 ? late : l, lines, 'piece'); }
+  if (['smaller', 'smallwait', 'size'].includes(c.key)) { const l = bigNew(BIG?.id), late = l.filter(inLast); return list('The biggest new pull requests', late.length >= 3 ? late : l, lines, 'piece'); }
   if (f?.type === 'repeat') { const id = f.id.split('.').slice(1).join('.'); return list(`The latest fixes in ${pieceName(id)}`, N.rows.filter((r) => `${r[1]}.${r[2]}` === id && r[6]).sort((a, b) => P.prs[b[0]].merged.localeCompare(P.prs[a[0]].merged)), when, ''); }
   if (f?.id === 'stage.plan') { const l = c.key === 'plangap' ? fellShort() : noPlan(); return list(c.key === 'plangap' ? 'What was built from them' : 'What was built with no plan found', l.map((x) => x.prs[0]), when); }
   if (f?.id === 'stage.test') { const l = fixPairs(), of = Object.fromEntries(l.map(([a, b]) => [a, b])); return list('The latest fixes to new work', l, (k) => `Fixed ${ref(of[k])}`); }
   if (f?.id === 'stage.build') return list('The slowest builds', slowBuilds(), lines);
-  if (f?.type === 'rework' || c.key === 'reworkover') { const hot = new Set((reworkWhere?.hot || []).map((x) => x.id)), l = [...(N.rewritten?.latest || []).filter((x) => !hot.size || hot.has(x.area)), ...(N.rewritten?.biggest || [])], of = Object.fromEntries(l.map((x) => [x.pr, x.lines])); return list('The biggest replacements', [...l].sort((a, b) => b.lines - a.lines).map((x) => x.pr), (k) => `Replaced ${of[k].toLocaleString('en-US')} lines`); }
+  if (c.key === 'rework') { const hot = new Set((reworkWhere?.hot || []).map((x) => x.id)), l = [...(N.rewritten?.latest || []).filter((x) => !hot.size || hot.has(x.area)), ...(N.rewritten?.biggest || [])], of = Object.fromEntries(l.map((x) => [x.pr, x.lines])); return list('The biggest replacements', [...l].sort((a, b) => b.lines - a.lines).map((x) => x.pr), (k) => `Replaced ${of[k].toLocaleString('en-US')} lines`); }
   if (f?.on === 'wait') { const s = N.waiting.stages.find((x) => x.id === f.subject), now = c.recent && s?.late?.length; return list('The longest waits', now ? s.late : s?.prs || c.keys, when); }
-  if (f?.id === 'stage.ready' && c.fills && c.fills !== 'rework') return list(`What took the most time in ${pieceName(OVER.first.id)}`, OVER.first.prs, null, '');
+  if (f?.id === 'stage.ready' && c.fills && c.fills !== 'rework') return list('What took the most of it', N.rows.filter((r) => r[4] === OVER.id).sort((x, y) => y[5] - x[5]), null, 'piece');
   if (f?.id === 'stage.review') return list('The slowest to merge once ready', slowMerges(), when);
   if (f?.on === 'col' && column[f.subject]) return list('What took the most builder time', N.rows.filter((r) => r[3] === f.subject).sort((a, b) => b[5] - a[5]), null, 'piece');
   return list('What took the most builder time', c.keys, null, ''); };
@@ -258,12 +282,14 @@ const behindOf = (c) => { const f = c.f, keys = (l) => [...new Set(l.map((x) => 
 const PIC_SAYS = { review: 'By when it was ready: ', build: 'Builds, by how long they took: ', test: 'When the fixes came: ', par: 'Building days, by pull requests in progress for each builder: ' };
 // What the reader's agent gets when they press a button: what the report found, then four steps in the same order on every card. It diagnoses, reports, proposes one change, and does nothing before a yes.
 const prompts = (c) => { let cut = 0; const fits = (make) => { let t; for (cut = 0; cut < 4; cut++) { t = make(); if (Buffer.byteLength(t) <= 4000) return t; } return t; };
-  const a = ADVICE[c.topic], P0 = ADVICE.prompt, blanks = (t) => t.replace(/\{(\w+)\}/g, (_, k) => ({ span: M.span, part: c.part || 'the biggest', inpart: BIG ? ` in ${BIG.name}` : '', gap: planGap, missing: c.habit?.words })[k] ?? '');
-  const found = () => [`I picked this from my software factory audit: ${c.title}`, P0.start,
+  const a = ADVICE[c.topic], P0 = ADVICE.prompt, blanks = (t) => t.replace(/\{(\w+)\}/g, (_, k) => ({ span: M.span, part: c.part || 'the biggest', date: c.date, missing: c.habit?.words })[k] ?? '');
+  // Three kinds of prompt: a problem to look into, a finding whose cause the numbers show, and an action from a report made before the kit told them apart.
+  const Q = P0[c.sees] || {}, prob = c.sees === 'problem';
+  const found = () => [Q.open ? Q.open.replace('{title}', c.title) : `I picked this from my software factory audit: ${c.title}`, Q.start || P0.start,
     [`What the report found, in pull requests merged from ${nice(M.start)} to ${nice(M.end)} in ${M.repos.join(', ')}:`, `- ${[c.bold && c.under ? `${c.bold} ${c.under}.` : '', c.say, c.why, c.start].filter(Boolean).join(' ')}`, ...(c.where && cut < 2 ? [`- ${c.where}`] : []), ...(c.proof && cut < 1 ? c.proof.rows.map(([n, x, y]) => `- ${n}: ${x} for ${c.proof.head[0].toLowerCase()}, ${y} for ${c.proof.head[1].toLowerCase()}`) : []), ...(c.pic?.[0] === 'pair' && !c.proof && c.f?.id !== 'stage.ready' && c.key !== 'planless' ? [`- ${!c.pic[2] && PIC_SAYS[c.f?.subject] ? PIC_SAYS[c.f.subject] : c.pic[2] ? `${c.pic[2]}: ` : ''}${c.pic[1].map((x) => `${x[0]} ${x[3] ?? x[1]}`).join(', ')}`] : []), ...(c.spots && cut < 1 ? [`- ${c.spots.title}: ${c.spots.bars.map(([n, , , v]) => `${n} ${v}`).join(', ')}`] : [])].join('\n')];
-  const causes = c.how?.causes, diagnose = (grove) => ['1. Diagnose', blanks(a?.look || 'Read the pull requests behind this and say what each was for.'), readFirst(c), ...(causes ? [`${P0.causes}${causes.some((x) => x[3]) ? ` ${P0.lead}` : ''}`, ...causes.map(([x, sign, , seen, then, , check]) => `- ${x}. ${seen ? `From the report: ${sign} ` : ''}To check, ${check || 'look for it in the pull requests above.'}${then ? ` If it holds: ${then}` : ''}`)] : []), P0.sources, grove].filter(Boolean).join('\n');
+  const causes = c.how?.causes, diagnose = (grove) => [prob ? '1. Investigate' : c.sees === 'cause' ? '1. Check the cause' : '1. Diagnose', blanks(a?.look || 'Read the pull requests behind this and say what each was for.'), readFirst(c), ...(causes ? [`${Q.causes || P0.causes}${causes.some((x) => x[3]) ? ` ${P0.lead}` : ''}`, ...causes.map(([x, sign, , seen, then, , check]) => `- ${x}. ${seen ? `From the report: ${sign} ` : ''}To check, ${check || 'look for it in the pull requests above.'}${then && !prob ? ` If it holds: ${then}` : ''}`)] : []), Q.sources || P0.sources, grove].filter(Boolean).join('\n');
   const steps = () => c.act.length && cut < 3 ? `What the report would suggest, for you to confirm or replace. Don’t do any of it yet: ${c.act.map(([, x]) => x).join(' ')}` : '';
-  const whole = (way, grove) => fits(() => [...found(), diagnose(grove), `2. Report\n${P0.report}`, ['3. Propose', P0.shape, way?.ask, steps(), `It’s done when ${c.done}.`, P0.propose].filter(Boolean).join('\n'), `4. Once I say yes\n${way?.yes ? `${way.yes[0].toUpperCase()}${way.yes.slice(1)} ` : ''}${P0.end}`].join('\n\n'));
+  const whole = (way, grove) => fits(() => [...found(), diagnose(grove), `2. Report\n${Q.report || P0.report}`, [prob ? '3. Propose, only if you confirmed a cause' : '3. Propose', prob ? Q.gate : P0.shape, way?.ask, steps(), `It’s done when ${c.done}.`, P0.propose].filter(Boolean).join('\n'), `4. Once I say yes\n${way?.yes ? `${way.yes[0].toUpperCase()}${way.yes.slice(1)} ` : ''}${P0.end}`].join('\n\n'));
   return a?.diy ? [...(a.with ? [['With Grove', whole(a.with, a.with.product ? '' : P0.grove)]] : []), ['Without Grove', whole(a.diy)]] : [['Do this', whole(null)]]; };
 // The page groups the cards under the parts of its picture, in the same order: the strategy, then each stage.
 // The stage to look at first leads, as it does in the picture. The strategy is next, and the rest are put in order of their scores further down.
@@ -311,47 +337,41 @@ const KIND_WORDS = { lights: 'Fixes and upkeep', invest: 'Platform work', rework
 const readySays = () => { const key = readyKey(), o = OVER, w = KIND_WORDS[o.id], fine = o.list.filter((x) => x.id === 'invest' && x.id !== o.id && x.by < 1 && x.all >= x.min).map(() => 'Platform work is on target');
   if (key === 'toonew') return { why: 'So little time went on anything else that fixes, updates and platform work may be waiting.' };
   if (key === 'mixcheck') return { why: 'No other kind of work is over its own target, so nothing stands out as the cause.' };
-  const why = o.id === 'rework' ? `Rework took ${o.all}% of builder time. ${r0(N.rewritten.share)}% of the code written replaced recent code, and the target is ${o.max}% or less.` : o.now - o.was >= 3 && o.now >= o.all ? `${w} rose from ${o.was}% to ${o.now}% of builder time. The target is ${o.max}% or less.` : `${w} took ${o.all}% of builder time. The target is ${o.max}% or less.`;
-  return { why, start: [fine.length && `${fine[0]}.`, o.other && `${pieceName(o.other.id)} took the most${o.other.skip}.`].filter(Boolean).map((t) => t[0].toUpperCase() + t.slice(1)).join(' '),
-    spots: { title: `Where ${w.toLowerCase()} went ${o.whole ? `over all ${M.days} days` : `in the last ${M.span} days`}, as a share of builder time`, bars: o.parts.slice(0, 5).map((x) => [pieceName(x.id), Math.round(x.share * 10) / 10, x === o.first ? 1 : 0, `${Math.round(x.share * 10) / 10}%`]) } }; };
-const planSays = () => { const R = N.line.all.read; if (!R) return ''; const none = R.from[2] + R.from[3], most = Math.max(...R.missing); return planGap ? `${most} of the ${R.plans} plans that were read don’t say ${planGap}. Whatever is left out gets decided during the build.${R.from[1] ? ` ${R.from[1]} of the ${R.plans} ${R.from[1] === 1 ? 'was' : 'were'} judged on the pull request’s description, because the plan couldn’t be opened.` : ''}` : `Of the ${R.n} projects of new work that were read, ${none} had no plan written before the build that could be found, in the repository or behind a link.${R.from[1] ? ` ${R.from[1]} more ${R.from[1] === 1 ? 'names' : 'name'} a plan that couldn’t be opened.` : ''}${plansLost(R) ? ' If you keep them somewhere else, this score is too low.' : ''}`; };
+  return { why: `New work got ${r0(N.line.all.fresh)}% of builder time, and the target starts at ${nextLevel('ready')}%.`, start: fine.length ? `${fine[0]}.` : '',
+    spots: { title: `Where ${w.toLowerCase()} went ${o.whole ? `over all ${M.days} days` : `in the last ${M.span} days`}, as a share of builder time`, bars: o.parts.slice(0, 5).map((x) => [pieceName(x.id), Math.round(x.share * 10) / 10, 0, `${Math.round(x.share * 10) / 10}%`]) } }; };
+const planSays = () => { const R = N.line.all.read; if (!R) return ''; const shut = R.from[1] ? ` ${R.from[1]} more ${R.from[1] === 1 ? 'names' : 'name'} a plan that couldn’t be opened.` : '';
+  return planGap ? `${R.missing[gapOf.i]} of the ${R.plans} plans that were read don’t say ${planGap}. Whatever is left out gets decided during the build.` : noneWritten ? `We looked in the repository and behind every link.${shut} If you keep plans somewhere else, this score is too low.` : 'Whatever a plan leaves out gets decided during the build, by the builder or the agent.'; };
 const written = new Set((S.cards || []).map((c) => c.finding)), extra = [];
-for (const x of line[0].stages) { if (x.id === 'out' || !(x.k === 'bad' || x.k === 'near' || x.id === start?.id) || cardOf[x.id].some((id) => written.has(id))) continue;
+// Plans go over the line in an ordinary week, so it takes two of the last three weeks. And a team with two or more going on most days isn't short of work in progress.
+const quiet = (x) => (x.id === 'stock' && scored.stock.over && (N.line.queue?.v || []).slice(-3).filter((v) => v > BM.line.stock.limits[AT][0]).length < 2) || (x.id === 'par' && start?.id !== 'par' && (written.has('pile') || (DIG.par?.once ? 100 - DIG.par.once[0] >= 50 : false)));
+for (const x of line[0].stages) { if (x.id === 'out' || !(x.k === 'bad' || x.k === 'near' || x.id === start?.id) || quiet(x) || cardOf[x.id].some((id) => written.has(id))) continue;
   const f = finding[cardOf[x.id][0]]; if (f) extra.push({ finding: f.id, kit: 1, ...(x.id === 'ready' && readySays()), why: (x.id === 'ready' ? readySays().why : x.id === 'plan' ? planSays() : '') || f.why || { review: 'Finished work helps nobody until it merges.', approve: 'Each round of review holds up work that is already built.', merge: 'This work is already approved, so the wait buys nothing.' }[f.subject] }); }
-// Review can score well over the whole window and have slipped in the last period. Then it gets one action, which says so.
-{ const now = line.at(-1).stages.find((x) => x.id === 'review'), id = now.way === 'ai' ? 'stage.review' : `wait.${now.slow}`, F = finding[id], d = N.line.p?.[2]?.behind?.review;
-  if (F && slipped(scored.review, now) && start?.id !== 'review' && !written.has(id) && !extra.some((c) => c.finding === id)) extra.push({ finding: id, kit: 1, recent: 1, last: [now.big, `${now.unit}, in the last ${M.span} days`, now.k, now.label], why: `Reviews are slowing down. Over all ${M.days} days it was ${scored.review.big.replace(' ', '\u00a0')}.`,
-    ...(id === 'wait.review' && reviewAction({ slip: 1, unasked: d?.unasked }) === 'ask' ? { auto: 'ask', why: `Reviews are slowing down. Over all ${M.days} days it was ${scored.review.big.replace(' ', '\u00a0')}. Now ${d.unasked}% of the wait comes before anyone is asked.`, fact: { bold: `${d.unasked}%`, under: `of the wait is before anyone is asked, in the last ${M.span} days`, pic: ['part100', d.unasked] } } : id === 'wait.review' && aiReviews && d?.ai && { fact: { pic: ['pair', [['AI', d.ai.slow, 0, saysTime(d.ai.slow)], ['A person', d.slow, 1, saysWork(d.slow)]], `Until 3 in 4 get a first review, in the last ${M.span} days`] } }) }); }
-// More than one thing can hold up a first review. Each that shows in the team's own figures gets an action of its own, with the figure that points to it.
+// Review can be fine over the whole window and be getting slower. Each step is held to its own first period, and the one that slowed the most gets the card.
+{ const L = BM.line.review.people, W0 = N.waiting, ai = scored.review.way === 'ai', steps = ai ? [['stage.review', [0, 1, 2].map((i) => N.line.p[i]?.whole ?? null), LEVELS?.whole, 0, N.line.p.map((x) => x?.built || 0)]] : MAIN.waits ? (W0?.stages || []).map((s) => [`wait.${s.id}`, s.p, L[s.id], s.id === 'review', s.n || []]) : [];
+  const [id, p] = steps.filter(([id, p, levels, first, n]) => levels && finding[id] && slipped({ p, levels, first, n })).sort((a, b) => b[3] - a[3] || b[1][2] / b[1][0] - a[1][2] / a[1][0])[0] || [];
+  if (id && start?.id !== 'review' && !written.has(id) && !extra.some((c) => c.finding === id)) { const now = line.at(-1).stages.find((x) => x.id === 'review'), says = ai ? saysTime : saysWork;
+    extra.push({ finding: id, kit: 1, recent: 1, last: [now.big, `${now.unit}, in the last ${M.span} days`, now.k, now.label], why: 'Finished work helps nobody until it merges.', fact: { pic: ['pair', [[`First ${M.span} days`, p[0], 0, says(p[0])], [`Last ${M.span} days`, p[2], 1, says(p[2])]], { 'wait.review': 'Until 3 in 4 get a person\u2019s review', 'wait.approve': 'Until 3 in 4 are approved', 'wait.merge': 'Until 3 in 4 merge once approved' }[id] || 'Until 3 in 4 merge once ready'] } }); } }
+// Big changes that wait far longer than small ones for a person are a problem of their own.
 { const R = DIG.review, F = finding['wait.review'], size = (R?.size || []).map((v, i) => [SIZES[i][0], v]).filter(([, v]) => v != null), [small, large] = [size[0], size.at(-1)];
-  if (F && R && scored.review.slow === 'review' && (scored.review.k === 'bad' || scored.review.k === 'near' || start?.id === 'review')) {
-    if (aiReviews) extra.filter((c) => c.finding === F.id).forEach((c) => { c.why = `AI reviews ${R.byAi > 50 ? 'most' : 'many'} pull requests within minutes. The wait is for a person.`; c.fact = { pic: ['pair', [['AI', R.ai.slow, 0, saysTime(R.ai.slow)], ['A person', R.slow, 1, saysWork(R.slow)]], 'Until 3 in 4 get a first review'] }; });
-    if (R.unasked >= 20) extra.push({ finding: F.id, kit: 1, auto: 'ask', why: 'Nobody can start a review they haven\u2019t been asked for.', fact: { bold: `${R.unasked}%`, under: 'of the wait is before anyone is asked', pic: ['part100', R.unasked] } });
-    if (!EV['stage.build']?.bigbuild && size.length > 1 && large[0] !== SIZES[1][0] && large[1] >= 2 * small[1] && large[1] >= 1) extra.push({ finding: F.id, kit: 1, auto: 'smaller', why: 'The bigger a pull request, the longer it waits for someone to start.', fact: { pic: ['pair', [[small[0].replace(/ lines$/, ''), small[1], 0, saysTime(small[1])], [large[0], large[1], 1, saysTime(large[1])]], 'Working hours until a person\u2019s review, by lines changed'] } });
-    // Where the figures name what holds it up, the action that only goes looking for it is left out.
-    if (aiReviews && extra.some((c) => c.finding === F.id && c.auto)) extra.splice(extra.findIndex((c) => c.finding === F.id && !c.auto), extra.some((c) => c.finding === F.id && !c.auto) ? 1 : 0);
-  } }
+  if (F && R && scored.review.slow === 'review' && ['bad', 'near'].includes(scored.review.k) && !finding.size && !EV['stage.build']?.bigbuild && size.length > 1 && large[0] !== SIZES[1][0] && large[1] >= 2 * small[1] && large[1] >= 1) extra.push({ finding: F.id, kit: 1, auto: 'smallwait', why: 'The bigger a pull request, the longer it waits for someone to start.', fact: { pic: ['pair', [[small[0].replace(/ lines$/, ''), small[1], 0, saysWork(small[1])], [large[0], large[1], 1, saysWork(large[1])]], 'Working hours until a person\u2019s review, by lines changed'] } }); }
 // Work that comes back far more often when it is big, and a part of the product over the rework target both get an action too, from the figure that shows it.
-{ const T = DIG.test?.half, B0 = benchmarks(dir, M.repos), lim = B0.kinds?.rewritten?.limits?.[said(dir).stage], has = (id) => written.has(id) || extra.some((c) => c.finding === id);
-  if (T && T[0] != null && T[1] != null && T[1] >= 2 * T[0] && T[1] - T[0] >= 5 && finding['stage.test'] && !has('stage.test') && !extra.some((c) => c.auto === 'smaller')) extra.push({ finding: 'stage.test', kit: 1, auto: 'smaller', why: 'Bigger pull requests came back for a fix more often, even line for line.', fact: { pic: ['pair', [['Up to 400', T[0], 0, `${T[0]}%`], ['Over 400', T[1], 1, `${T[1]}%`]], 'New work that needed a fix, by lines changed'] } });
+{ const T = DIG.test?.half, X = DIG.test?.split, B0 = benchmarks(dir, M.repos), lim = B0.kinds?.rewritten?.limits?.[said(dir).stage], has = (id) => written.has(id) || extra.some((c) => c.finding === id);
+  if (T && T[0] != null && T[1] != null && X && Math.min(X[0].fixed, X[1].fixed) >= 10 && X[1].per >= 1.5 * X[0].per && finding['stage.test'] && !finding.size && !has('stage.test') && !extra.some((c) => c.auto === 'smallwait')) extra.push({ finding: 'stage.test', kit: 1, auto: 'smaller', why: 'Every fix takes time from new work.', fact: { pic: ['pair', [['Up to 400', T[0], 0, `${T[0]}%`], ['Over 400', T[1], 1, `${T[1]}%`]], 'New work that needed a fix, by lines changed'] } });
   // Nothing to do where the team as a whole is on target in the last period: what “Done when” asks for is already true.
-  if (lim && r0(N.rewritten?.p?.[2] ?? 0) > lim[0] && N.rewritten?.areas?.some(stillOver) && finding.rework && ![...written].some((id) => /^rework/.test(id))) extra.push({ finding: 'rework', kit: 1, why: (() => { const hot = N.rewritten.areas.filter(stillOver).sort((a, b) => b.time - a.time); return hot.length > 1 ? `${hot.length} parts of the product are over the target in the last ${M.span} days, and ${hot[0].name} takes the most builder time of them. Some of that can be planned, so read the biggest replacements before you change anything.` : 'This code was replaced within three weeks of merging. Some of that can be planned, so read the biggest replacements before you change anything.'; })() }); }
+  if (lim && r0(N.rewritten?.p?.[2] ?? 0) > lim[0] && N.rewritten?.areas?.some(stillOver) && finding.rework && ![...written].some((id) => /^rework/.test(id))) extra.push({ finding: 'rework', kit: 1, why: 'This code was replaced within three weeks of merging. Some of that can be planned.' }); }
 // The practices around coding agents that this team doesn't have yet. Each is one action, with its own figure and the level to reach.
 { const file = (n) => { const p = join(dir, n); return existsSync(p) ? readJson(p) : null; }, at = join(dir, 'prs.jsonl'), byNum = new Map((existsSync(at) ? readFileSync(at, 'utf8').split('\n').filter(Boolean) : []).map((l) => { const p = JSON.parse(l); return [`${p.repo}#${p.number}`, p]; }));
   const raw = new Map(N.rows.map(([k]) => [k, byNum.get(`${M.repos[P.prs[k].repo]}#${P.prs[k].number}`)]).filter((x) => x[1]));
   for (const h of habits({ rows: N.rows, prs: P.prs, raw, R: N.waiting || DIG.review ? file('reviews.json')?.prs : null, X: file('practices.json'), people: M.people })) {
-    // The action on a slow first review already says to have AI go first.
-    if (h.id === 'aireview' && !aiReviews && (written.has('wait.review') || extra.some((c) => c.finding === 'wait.review'))) continue;
     h.says = saysHabit(h, M); h.words = h.missing && h.missing.map((x, i, l) => (i && i === l.length - 1 ? ` and ${x}` : i ? `, ${x}` : x)).join('');
     finding[`habit.${h.id}`] = { id: `habit.${h.id}`, type: 'habit', on: 'habit', subject: h.stage, text: `${h.says.bold} ${h.says.under}.`, prs: h.hit.slice(0, BEHIND) };
     extra.push({ finding: `habit.${h.id}`, kit: 1, auto: h.id, habit: h, why: h.says.why, fact: { bold: h.says.bold, under: h.says.under, pic: h.says.pic } }); } }
 // What shows an action would help: the two sides next to each other, and where the work it is about sits.
 { const X = DIG.test?.split, at = DIG.test?.bigAt || [], name = (id) => { const [a, p] = id.split('.'); return A.areas.find((x) => x.id === a)?.pieces?.find((x) => x.id === p)?.name; }, both = (label, f, say) => (X.every((x) => f(x) != null) ? [[label, say(f(X[0])), say(f(X[1]))]] : []);
   for (const c of extra) {
-    if (c.auto === 'smaller' && X) { c.proof = { head: ['Up to 400 lines', 'Over 400'], rows: [['Needed a fix within 3 weeks', `${X[0].fixed} of ${X[0].n}`, `${X[1].fixed} of ${X[1].n}`], ...both('Fixes for every 10,000 lines', (x) => x.per, String), ...both('Sent back in review', (x) => x.sent, (v) => `${v}%`), ...both('Until 3 in 4 are ready for review', (x) => x.build, saysTime), ...both('Until 3 in 4 get a person\u2019s review', (x) => x.wait, saysWork)],
-        note: Math.min(X[0].fixed, X[1].fixed) < 10 ? `New work over 3 weeks old. Only ${Math.min(X[0].fixed, X[1].fixed)} of the smaller ones needed a fix, so read the first two rows as rough.` : 'New work over 3 weeks old.' };
-      if (X[1].per <= X[0].per) c.why = 'Bigger pull requests came back more often, mostly because there is more in them.'; }
-    if (c.auto === 'smaller' && at.length > 1) c.spots = { title: 'New pull requests over 1,000 lines, out of all the new ones there', key: ['Over 1,000 lines', 'Smaller'], bars: at.map(([id, k, n]) => [name(id), k, id === BIG?.id ? 1 : 0, `${k} of ${n}`]).filter(([n]) => n) }; } }
+    if (['smaller', 'smallwait'].includes(c.auto) && X) { c.proof = { head: ['Up to 400 lines', 'Over 400'], rows: [['Needed a fix within 3 weeks', `${X[0].fixed} of ${X[0].n}`, `${X[1].fixed} of ${X[1].n}`], ...both('Fixes for every 10,000 lines', (x) => x.per, String), ...both('Sent back in review', (x) => x.sent, (v) => `${v}%`), ...both('Until 3 in 4 are ready for review', (x) => x.build, saysTime), ...both('Until 3 in 4 get a person\u2019s review', (x) => x.wait, saysWork)],
+        note: Math.min(X[0].fixed, X[1].fixed) < 10 ? `New work over 3 weeks old. Only ${Math.min(X[0].fixed, X[1].fixed)} of the smaller ones needed a fix, so read the first two rows as rough.` : 'New work over 3 weeks old.' }; }
+    if (['smaller', 'smallwait'].includes(c.auto) && at.length > 1) c.spots = { title: 'New pull requests over 1,000 lines, out of all the new ones there', key: ['Over 1,000 lines', 'Smaller'], bars: at.map(([id, k, n]) => [name(id), k, id === BIG?.id ? 1 : 0, `${k} of ${n}`]).filter(([n]) => n) }; } }
 // The card on new work already says what to do about the kind of work that is most over, so a card on that same kind would say it twice.
 if (extra.some((c) => c.finding === 'stage.ready') && Object.values(FILLS).includes(readyKey()) && written.has(OVER.id) && OVER.id !== 'rework') errors.push(`story.json cards: the page writes a card on ${KIND_WORDS[OVER.id].toLowerCase()} itself, as what keeps new work under its target. Leave out your "${OVER.id}" card`);
 const hotArea = () => { const l = REDONE ? (N.rewritten?.areas || []) : [], bad = l.filter(stillOver).sort((a, b) => b.time - a.time)[0], near = l.filter((x) => x.time >= JUDGED_TIME).sort((a, b) => b.share - a.share)[0]; return (bad || near)?.name || 'the product'; };
@@ -368,23 +388,25 @@ const cards = [...(S.cards || []), ...extra].map((c, i) => {
   else if (about && f?.type === 'loose' && !(N.values[`cell.${about}.NONE.share`] > 0)) errors.push(`${at}: "about" is "${about}", which is not a part of the product with new work on no bet. digest.md lists the ones that are`);
   else if (about && !['room', 'loose'].includes(f?.type)) errors.push(`${at}: "about" goes only on a card for "room", with a bet, or "loose", with a part of the product. Other findings are already about one thing`);
   for (const k of ['title', 'ask', 'decide', 'plan', 'build', 'done', 'causes', 'kit', 'spots', 'proof', 'start'].filter((k) => !c.kit)) if (c[k] != null) errors.push(`${at}: leave out "${k}". The kit writes it, so every report gives the same advice for the same finding. Put what is particular to this team in "fill", "notes" or "cause"`);
-  if (c.use && f) errors.push(`${at}: "use" goes only on a card with a "claim". A finding already decides which action it gets`);
-  if (c.use && !['plan', 'next', 'unplaced', 'paused', 'order', 'grew'].includes(c.use)) errors.push(`${at}: "use" is one of plan, next, unplaced, paused, order, grew`);
-  if (c.started && !c.fill?.work) errors.push(`${at}: "started" says the work in "fill" is already planned or being built, so it needs "work"`);
   if (c.paused && !['loose', 'outside'].includes(f?.type)) errors.push(`${at}: "paused" goes only on a card for "loose" or "outside"`);
-  const key = actionFor(f, c), { decideLed, ...own } = ACTIONS[key] || {}, kit = own.title ? { ...own, ...(decideLed && led(f) && { decide: decideLed }) } : null;
+  else if (c.paused && !/^\d{4}-\d\d-\d\d$/.test(c.paused)) errors.push(`${at}: "paused" is the day the founder paused it, such as "2026-05-04". Without a day, leave it out`);
+  else if (c.paused && figures('paused', f, c).share === 0) errors.push(`${at}: no work on it has merged since ${c.paused}, so the pause held and there is nothing to act on. Put it in "look"`);
+  const key = actionFor(f, c), kit = ACTIONS[key]?.title ? ACTIONS[key] : null;
   if (!kit && !errors.some((e) => e.startsWith(at))) errors.push(`${at}: the kit has no action for "${c.finding}", because there is nothing to fix. Put it in "look"`);
   // Blanks: only the ones this action has, each short, and a name the report knows so it gets its tooltip.
   const blanks = [...new Set(kit ? [...JSON.stringify(kit).matchAll(/\{(\w+)\}/g)].map((m) => m[1]) : [])];
-  const partFor = Object.values(FILLS).includes(key) ? pieceName(OVER.first.id) : f?.type === 'rework' && f.on === 'kind' ? hotArea() : subjectName(f, c);
-  const given = { ...(blanks.includes('part') && { part: partFor }), ...(blanks.includes('inpart') && { inpart: BIG ? ` in ${BIG.name}` : '' }), ...(blanks.includes('gap') && { gap: planGap }), ...(blanks.includes('missing') && { missing: c.habit?.words }), ...(blanks.includes('target') && { target: goalOf(f, key) }), ...c.fill };
+  // Stories written for an older kit name work to plan and add notes to steps. A card that names a problem has neither, so they are left out.
+  if (kit) for (const k of Object.keys(c.fill || {})) if (!blanks.includes(k)) delete c.fill[k];
+  delete c.started;
+  if (kit?.sees === 'problem') delete c.notes;
+  const drawn = kit ? { span: String(M.span), ...figures(key, f, c) } : {}, given = { ...(blanks.includes('part') && { part: subjectName(f, c) }), ...drawn, ...c.fill };
   for (const k of Object.keys(c.fill || {})) if (kit && !blanks.includes(k)) errors.push(`${at}: "fill" has "${k}", which this action has no blank for. It has ${blanks.join(' and ') || 'none'}`);
   for (const k of blanks) {
-    if (!given[k] && k !== 'inpart') errors.push(`${at}: "fill" needs "${k}". ${ACTIONS.blanks[k]}`);
+    if (given[k] == null || (given[k] === '' && k !== 'when')) errors.push(ACTIONS.blanks[k] ? `${at}: "fill" needs "${k}". ${ACTIONS.blanks[k]}` : `${at}: the numbers have nothing for "${k}", which its words need. Put this finding in "look"`);
     else if (LIMIT[k] && wordCount(given[k]) > LIMIT[k]) errors.push(`${at}: "fill" ${k} is ${wordCount(given[k])} words; the most is ${LIMIT[k]}`);
   }
   if (c.fill?.part && !NAMED.some((n) => bare(n) === bare(c.fill.part))) errors.push(`${at}: "${c.fill.part}" is not a name in areas.json. Use the bet's or the part's own name, or add these words to its "also" list`);
-  const put = (t) => t.replace(/\{(\w+)\}/g, (_, k) => (c.kit || k === 'target' ? String(given[k] || '') : claim(given[k] || '', `${at} fill ${k}`)).replace(/[.\s]+$/, ''));
+  const put = (t) => t.replace(/\{(\w+)\}/g, (_, k) => (c.kit || !(k in (c.fill || {})) ? String(given[k] ?? '') : claim(given[k], `${at} fill ${k}`)).replace(/[.\s]+$/, ''));
   // One sentence of the team's own may follow one of the steps.
   if (Object.keys(c.notes || {}).length > 1) errors.push(`${at}: write one note at most, on the step it helps most`);
   const notes = c.notes || {};
@@ -396,19 +418,19 @@ const cards = [...(S.cards || []), ...extra].map((c, i) => {
   if (c.cause && !(Array.isArray(c.cause) && c.cause.length === 3 && c.cause.every((y) => y && typeof y === 'string') && PICTURES.includes(c.cause[2]))) errors.push(`${at}: "cause" is [a likely cause, what you would see if it were true, a picture], and the picture is one of ${PICTURES.join(', ')}`);
   if (!c.why) errors.push(`${at}: needs "why": what the work was, and why it matters`);
   else if (!c.kit && wordCount(c.why) > LIMIT.why) errors.push(`${at}: "why" is ${wordCount(c.why)} words; the most is ${LIMIT.why}`);
-  const title = kit ? put(kit.title) : '', ask = kit ? put(kit.ask) : '', done = kit ? put(kit.done) : '';
+  const title = kit ? put(kit.title).replace(/^./, (x) => x.toUpperCase()) : '', ask = kit ? put(kit.ask) : '', done = kit ? put(kit.done) : '';
+  if (kit?.sees === 'problem' && c.terms) c.terms = Object.fromEntries(Object.entries(c.terms).filter(([n]) => inText([title, ask, c.why || ''], n)));
   explain(c, [title, ask, c.kit ? c.why : claim(c.why, at), ...act.map((x) => x[1]), done], at);
   // The kit's causes for this action. One of the team's own can take the place of the last.
-  const t = kit ? (ADVICE[key]?.diy ? key : TOPIC_OF[key]) : '', ways = how(null, t);
+  const t = kit ? key : '', ways = how(null, t);
   // The causes the data points to come first, marked. One it rules out is left off.
-  const spec = f?.type === 'room' && !/^parallel/.test(key); // planning new work, not setting up more agents
-  const usual = ranked(kit?.causes || ways?.causes, EV[subjectOf(f, t === 'finish' ? 'short' : t, about)], ADVICE.tests);
-  const mine = Array.isArray(c.cause) ? [...usual.filter((x) => x[2] !== c.cause[2]).slice(0, 2), c.cause] : usual;
+  const usual = ranked(ways?.causes, seenFor(key, f, about), ADVICE.tests, ADVICE[t]?.most);
+  const last = usual.findLastIndex((x) => x[5] !== 'means'), mine = Array.isArray(c.cause) ? [...usual.filter((x, i) => i !== last || last < 2), c.cause].sort((x, y) => (x[5] === 'means') - (y[5] === 'means')) : usual;
   const keys = (c.prs || (about && f?.type === 'loose' ? N.rows.filter((x) => x[1] === about && x[3] === 'NONE').sort((x, y) => y[5] - x[5]).slice(0, 5).map((x) => x[0]) : f?.prs) || []).map(String);
   for (const k of keys) if (!P.prs[k]) errors.push(`${at}: ${k} is not a pull request in this run`);
   const q = c.quote ? quote(c.quote, at) : '';
-  return { kind: themeOf(f, c), habit: c.habit || null, aim: c.habit?.says.aim || null, auto: c.auto || null, fact: c.fact || null, recent: c.recent || 0, post: kit?.post || null, read: kit?.read || null, last: c.last || null, ask, proof: c.proof || null, spots: c.spots || (f?.id === 'stage.ready' ? readySays().spots : null) || null, key, title, topic: spec ? 'room' : t, big: f?.big ? show(f.big, N.values[f.big]) : f?.stage ? f.stage.big : '', on: f?.type === 'room' ? about : f && f.on === (hasBets ? 'col' : 'area') ? f.subject : null, about, id: f?.id || null, f,
-    how: ways && { ...(spec ? how(f) : ways), causes: mine.length ? mine : null }, finding: f ? f.text : claim(c.claim, at), part: given.part || '', start: c.start || (f?.id === 'stage.ready' && readySays().start) || '', fills: f?.id === 'stage.ready' && Object.values(FILLS).includes(key) ? OVER.id : null, why: `${c.kit ? c.why : claim(c.why, at)}${q ? ` Your strategy says ${q}${/[.!?]”$/.test(q) ? '' : '.'}` : ''}`, act, done, keys };
+  return { kind: themeOf(f, c), habit: c.habit || null, aim: c.habit?.says.aim || null, auto: c.auto || null, fact: c.fact || null, recent: c.recent || 0, post: kit?.post || null, read: kit?.read || null, last: c.last || null, ask, proof: c.proof || null, spots: c.spots || (f?.id === 'stage.ready' ? readySays().spots : null) || null, key, title, sees: kit?.sees || '', who: kit?.who || 'engineering', date: drawn.date, topic: t, big: f?.big ? show(f.big, N.values[f.big]) : f?.stage ? f.stage.big : '', on: f?.type === 'room' ? about : f && f.on === (hasBets ? 'col' : 'area') ? f.subject : null, about, id: f?.id || null, f,
+    how: ways && { ...ways, causes: mine.length ? mine : null }, finding: f ? f.text : claim(c.claim, at), part: given.part || '', start: c.start || (f?.id === 'stage.ready' && readySays().start) || '', fills: f?.id === 'stage.ready' && Object.values(FILLS).includes(key) ? OVER.id : null, why: `${c.kit ? c.why : claim(c.why, at)}${q ? ` Your strategy says ${q}${/[.!?]”$/.test(q) ? '' : '.'}` : ''}`, act, done, keys };
 });
 for (const [i, c] of cards.entries()) if (c.title && cards.findIndex((x) => x.title === c.title) < i) errors.push(`story.json cards[${i}]: another card already says "${c.title}". Merge them, or say what each one is about`);
 // One recommendation, one card. The same action for a second part of the product says nothing new, so the biggest gets the card and its "why" names the next.
@@ -491,9 +513,8 @@ const measure = (id, key, value, say, weeks, note = '') => {
 };
 // How each figure was made, a name and a few sentences for each.
 // The healthy levels depend on how far along the company is, which the founder settled with the agent before the numbers.
-const stage = said(dir).stage || '', STAGE_IDS = (B.stages || []).map((s) => s.id);
+const stage = said(dir).stage || '';
 if (S.stage) failAll(['leave out "stage". It goes in ideal.json, with the rest of what the founder told you'], 'story.json');
-if (STAGE_IDS.length && !STAGE_IDS.includes(stage)) failAll([stage ? `stage "${stage}" is not one of ${STAGE_IDS.join(', ')}` : `needs "stage", how far along the company is: ${STAGE_IDS.join(', ')}. guide/bets.md says how to settle it with the founder`], 'ideal.json');
 // The founder's own levels are said to be theirs.
 const ownLevels = (B.kinds?.own || []).map((id) => N.kinds.find((k) => k.id === id).name.toLowerCase());
 
@@ -545,13 +566,14 @@ const theBets = N.columns.filter((c) => !RESERVED[c.id] && !c.gate);
 const evenBet = theBets.reduce((s, c) => s + c.share, 0) / (theBets.length || 1); // what each bet would get if they shared their time evenly
 // What reaching the next level would change, for a card on a stage. A small gap is a small gain, whichever stage it is on.
 function lineImpact(c) {
-  const f = c.f, T = N.line.all, id = f.subject, steps = { bad: 15, near: 10 };
-  if (c.auto === 'smaller' && DIG.test?.split) { const [a, b] = DIG.test.split; return [5, 'line', `${b.fixed} of the ${a.fixed + b.fixed} changes that needed a fix were over 400 lines.`]; }
-  if (f.on === 'wait') { const s = N.waiting.stages.find((x) => x.id === id); return [[0, 5, 15][waitOff(s)], 'line', waitOff(s) ? `Every pull request a person reviews goes through this. At the target, 3 in 4 take ${goalOf(f)} or less, not ${saysHours(s.slow)}.` : 'This step has no score under Room to grow.']; }
+  const f = c.f, T = N.line.all, id = f.subject, steps = { bad: 14, near: 10 }; // A step's gain has no size of its own, so it is never called High.
+  if (['smaller', 'smallwait'].includes(c.auto) && DIG.test?.split) { const [a, b] = DIG.test.split; return [5, 'line', `${b.fixed} of the ${a.fixed + b.fixed} changes that needed a fix were over 400 lines.`]; }
+  if (f.on === 'wait') { const s = N.waiting.stages.find((x) => x.id === id); return [[0, 5, 14][waitOff(s)], 'line', waitOff(s) ? `Every pull request a person reviews goes through this. At the target, 3 in 4 take ${goalOf(f)} or less, not ${saysHours(s.slow)}.` : 'This step has no score under Room to grow.']; }
   const to = nextLevel(id), k = f.stage.k, off = k === 'bad' || k === 'near';
-  if (id === 'ready' && c.fills) { const can = Math.min(Math.max(0, to - r0(T.fresh)), Math.max(1, r0(OVER.by))); return [can, 'line', `Getting ${KIND_WORDS[OVER.id].toLowerCase()} to target would free about ${can}% of builder time. New work is ${to - r0(T.fresh)}% short of its range.`]; }
-  if (id === 'ready' && c.key === 'toonew') return [r0(T.fresh) - to, 'line', `New work is ${r0(T.fresh) - to}% over the top of its range.`];
+  if (id === 'ready' && c.fills) { const can = Math.min(Math.max(0, to - r0(T.fresh)), Math.max(1, r0(OVER.by))); return [can, 'line', `Getting ${KIND_WORDS[OVER.id].toLowerCase()} to target would free about ${can}% of builder time. New work is ${to - r0(T.fresh)} points short of its range.`]; }
+  if (id === 'ready' && c.key === 'toonew') return [r0(T.fresh) - to, 'line', `New work is ${r0(T.fresh) - to} points over the top of its range.`];
   if (id === 'ready') return [Math.max(0, to - r0(T.fresh)), 'line', off ? `Reaching the target would move ${to - r0(T.fresh)}% of builder time to new work.` : ''];
+  if (id === 'plan' && c.key === 'findplans') return [0, '', ''];
   if (id === 'plan' && T.read) { const gap = Math.max(0, to - T.read.share), n = Math.round((gap * T.read.of) / 100); return [(gap * T.fresh) / 100, 'line', `At ${to}%, about ${n} more of the ${T.read.of} projects of new work would start from a clear plan.`]; }
   if (id === 'stock' && off) return [steps[k], 'line', f.stage.over ? `${f.stage.big} of plans are waiting, and past ${to} they start going stale.` : `At the target, builders have at least ${WEEK(to)} of plans to pick from, not ${f.stage.big}.`];
   if (id === 'test' && off) { const gap = T.back - to; return [gap, 'line', `At ${to}%, about ${Math.max(1, Math.round((gap * T.judged) / 100))} fewer of the ${T.judged} pull requests of new work would need a fix.`]; }
@@ -568,11 +590,11 @@ function impact(c) {
   if (c.habit) return [0, 'habit', c.habit.says.gain];
   if (f.on === 'line' || f.on === 'wait') return lineImpact(c);
   if (f.type === 'pile' || f.type === 'size') return [5, 'every'];
-  if (f.type === 'room') return mergesOff ? [5 * mergesOff, 'every'] : [farOff ? 15 : -1, 'room'];
+  if (f.type === 'room') return mergesOff ? [5 * mergesOff, 'every'] : [farOff ? 14 : -1, 'room'];
   const x = (f.on === 'kind' ? N.kinds : f.on === 'area' ? N.areas : N.columns).find((y) => y.id === f.subject);
   const moved = x ? Math.abs(x.p[2] - x.p[0]) : 0;
-  if (f.on === 'kind') return [Math.max(kindOff(x), ['grew', 'shrank'].includes(f.type) ? moved : 0), 'time'];
   if (f.type === 'rework' && f.on === 'kind' && !kindOff(x) && reworkWhere?.hot.length) { const hot = new Set(reworkWhere.hot.map((y) => y.id)); return [(100 * sumDays(N.rows.filter((r) => hot.has(r[1]) && r[4] === 'rework'))) / M.builderDays, 'time']; }
+  if (f.on === 'kind') return [Math.max(kindOff(x), ['grew', 'shrank'].includes(f.type) ? moved : 0), 'time'];
   if (f.type === 'repeat') return [f.time, 'time'];
   if (['rework', 'outside'].includes(f.type) && f.on === 'area') return [f.time, 'time'];
   if (f.type === 'loose' && c.about) return [N.values[`cell.${c.about}.NONE.share`], 'time'];
@@ -587,15 +609,15 @@ function impact(c) {
 { const now = line.at(-1).stages.find((x) => x.id === 'review'); if (['bad', 'near'].includes(scored.review.k) && now && now.k && !['bad', 'near'].includes(now.k) && now.big && N.line.p?.[2]?.behind?.review?.slow * 2 <= DIG.review?.slow) for (const c of cards) if (c.kind === 'review') { c.eased = 1; c.why = `In the last ${M.span} days this was already ${now.label}: ${now.big.replace(' ', '\u00a0')} ${now.unit}. Check that it has held before you change anything.`; } }
 cards.forEach((c, i) => { [c.size, c.unit, c.gain] = impact(c); c.was = i;
   // What is already easing has little left to gain, however much time it took.
-  if (['settled', 'stopped'].includes(c.key) || c.eased) c.size = Math.min(c.size, 4); });
+  if (['settled', 'stopped'].includes(c.key) || c.eased || (['less', 'thin', 'next'].includes(c.key) && seenFor(c.key, c.f, c.about)?.catching)) { c.full = c.size; c.size = Math.min(c.size, 4); } });
 // Where to start: the card that would change the most. Labels are compared, not sizes, because a stage and a share of builder time are not counted alike. Among cards with the same label the lowest score leads, then the largest.
 // With nothing over Low, the lowest score keeps it. More agents never lead while reviews are Poor, because they would only add to the queue.
 const band = (c) => (r0(c.size) >= 15 ? 0 : r0(c.size) >= 5 ? 1 : 2);
-const lost = plansLost(N.line.all.read), lowest = start, first = [...cards].filter((c) => c.unit && !c.habit && band(c) < 2 && !(lost && c.kind === 'plan') && !(c.kind === 'par' && scored.review.k === 'bad')).sort((a, b) => band(a) - band(b) || (b.kind === lowest?.id) - (a.kind === lowest?.id) || b.size - a.size || a.was - b.was)[0] || null;
+const lost = plansLost(N.line.all.read), lowest = start, first = [...cards].filter((c) => c.unit && !c.habit && band(c) < 2 && !(lost && c.kind === 'plan') && !(c.kind === 'par' && (scored.review.k === 'bad' || line[0].stages.find((x) => x.id === 'review')?.edge === 'Poor')) && !(c.kind === 'stock' && scored.stock.k !== 'bad')).sort((a, b) => band(a) - band(b) || (b.kind === lowest?.id) - (a.kind === lowest?.id) || b.size - a.size || a.was - b.was)[0] || null;
 if (first) {
   const x = first.f?.on === 'col' ? column[first.f.subject] : null, part = first.part || subjectName(first.f, first), want = x ? wanted(first.f.subject) : null, cap = (t) => t[0].toUpperCase() + t.slice(1);
   start = { id: first.kind !== 'strategy' ? first.kind : hasBets && (x || !part) ? 'bets' : 'parts', mark: 'Start here' };
-  const says = first.kind === 'rework' ? 'Too much new code gets replaced within weeks.' : first.kind !== 'strategy' ? (first.auto === 'smaller' ? 'Big pull requests hold the work up.' : saysStart(start, scored)) : x && want !== null ? `${x.name} got ${r0(x.share)}%, not the ${want}% you expected.` : first.topic === 'repeat' ? `${cap(part)} keeps needing fixes.` : first.topic === 'unplaced' && part ? `${cap(part)} took time that no bet covers.` : '';
+  const says = first.kind === 'rework' ? 'Too much new code gets replaced within weeks.' : first.kind !== 'strategy' ? (first.key === 'smaller' ? 'Big pull requests hold the work up.' : saysStart(start, scored)) : x && want !== null ? `${x.name} got ${r0(x.share)}%, not the ${want}% you expected.` : first.topic === 'repeat' ? `${cap(part)} needs more fixes than usual.` : first.topic === 'unplaced' && part ? `${cap(part)} took time that no bet covers.` : '';
   line[0].start = start;
   line[0].say = [line[0].say[0], says].filter(Boolean);
 }
@@ -621,28 +643,24 @@ if (lost && THEMES.includes('plan')) THEMES.push(...THEMES.splice(THEMES.indexOf
 const themeAt = (t) => THEMES.indexOf(t);
 const startsWith = (c) => c === first || (!!start && !!cardOf[start.id]?.includes(c.id));
 const isRework = (c) => c.f?.type === 'rework';
-// The strategy group's heading names the bets that are off target, so a card about one of those comes first in it.
-const onBet = (c) => c.kind === 'strategy' && ['ideal', 'thin'].includes(c.f?.type);
-// Among cards of about the same size, rework comes first, because the time comes straight back.
-// The list is grouped by what its reader wants from it: the right work, faster, at a high quality. The group to start in comes first.
-// Practices are set up once and rest on no score, so they come last, in a group of their own.
-const AIMS = [['right', 'Build the right things', ['strategy', 'ready', 'plan', 'stock']], ['fast', 'Build faster', ['par', 'build', 'review', 'out']], ['good', 'Keep quality high', ['test', 'rework']]], HABITS = ['habits', 'Habits worth adding'];
-const aimOf = (c) => (c.habit ? HABITS : AIMS.find(([, , kinds]) => kinds.includes(c.kind)) || AIMS[0]), startAim = AIMS.find(([, , kinds]) => kinds.includes(lead)) || AIMS[0];
-const aimAt = (c) => (c.habit ? AIMS.length : aimOf(c) === startAim ? -1 : AIMS.indexOf(aimOf(c)));
-cards.sort((a, b) => aimAt(a) - aimAt(b) || themeAt(a.kind) - themeAt(b.kind) || (b === first) - (a === first) || startsWith(b) - startsWith(a) || onBet(b) - onBet(a) || band(a) - band(b) || isRework(b) - isRework(a) || b.size - a.size || a.was - b.was);
-if (first) start.card = cards.indexOf(first);
+// High, medium or low, with the figure behind it on hover.
+const saysImpact = (c) => {
+  if (c.unit === 'line') return [c.gain?.startsWith('Not a problem') ? 'Room to grow' : r0(c.size) >= 15 ? 'High impact' : r0(c.size) >= 5 ? 'Medium impact' : 'Low impact', c.gain || ''];
+  if (c.unit === 'room') return farOff ? ['Medium impact', `Each builder merges ${merges} a week. ${others}`] : ['Room to grow', 'Not a problem today: how much further the team could go.'];
+  if (c.unit === 'habit') return ['', c.gain];
+  if (!c.unit) return ['', ''];
+  return [r0(c.size) >= 15 ? 'High impact' : r0(c.size) >= 5 ? 'Medium impact' : 'Low impact', c.unit === 'every' ? (c.f.type === 'room' ? 'Each builder merges fewer than most teams that use AI every day.' : c.f.type === 'size' ? 'Big pull requests take longer to review.' : c.f.type === 'pile' ? 'More work is open and no more of it is merging.' : c.size ? 'It holds up every pull request.' : 'This step has no score under Room to grow.') : `${(c.full ?? c.size) < 1 ? 'Under 1%' : `Up to ${r0(c.full ?? c.size)}%`} of builder time is at stake${c.full > c.size ? ', and it is already moving the right way' : ''}.`];
+};
+// The biggest gains come first, whichever part of the page they are about, and the headings say how big. The one to start with is always at the top. What has no size, such as plans nobody could find, comes after them, and habits last.
+const BANDS = ['High impact', 'Medium impact', 'Low impact'], groupOf = (c) => (c.habit ? 'Habits worth adding' : saysImpact(c)?.[0] ? BANDS[band(c)] : 'Worth checking'), sized = (c) => (c.habit ? 2 : saysImpact(c)?.[0] ? 0 : 1);
+const top = first || (start && cards.find((c) => !c.habit && startsWith(c))) || null;
+cards.sort((a, b) => !!a.habit - !!b.habit || (b === top) - (a === top) || sized(a) - sized(b) || band(a) - band(b) || b.size - a.size || themeAt(a.kind) - themeAt(b.kind) || a.was - b.was);
+// The picture marks the same stage, so its card carries the mark when every card is Low.
+if (top) start.card = cards.indexOf(top);
 // The first card of the first three themes is shown whole, and so is every card on the stage to start with. The rest are a line each until they are opened.
 const FULL = 3, leads = cards.filter((c, i) => cards.findIndex((x) => x.kind === c.kind) === i);
 const whole = cards.filter((c) => leads.slice(0, FULL).includes(c) || startsWith(c));
 [...whole, ...cards.filter((c) => !whole.includes(c)).sort((a, b) => band(a) - band(b) || b.size - a.size)].slice(Math.max(FULL, whole.length)).forEach((c) => { c.brief = 1; });
-// High, medium or low, with the figure behind it on hover.
-const saysImpact = (c) => {
-  if (c.unit === 'line') return [c.gain?.startsWith('Not a problem') ? 'Room to grow' : r0(c.size) >= 15 ? 'High impact' : r0(c.size) >= 5 ? 'Medium impact' : 'Low impact', c.gain || ''];
-  if (c.unit === 'room') return farOff ? ['High impact', `Each builder merges ${merges} a week. ${others}`] : ['Room to grow', 'Not a problem today: how much further the team could go.'];
-  if (c.unit === 'habit') return ['', c.gain];
-  if (!c.unit) return ['', ''];
-  return [r0(c.size) >= 15 ? 'High impact' : r0(c.size) >= 5 ? 'Medium impact' : 'Low impact', c.unit === 'every' ? (c.f.type === 'room' ? 'Each builder merges fewer than most teams that use AI every day.' : c.f.type === 'size' ? 'Big pull requests take longer to review.' : c.f.type === 'pile' ? 'More work is open and no more of it is merging.' : c.size ? 'It holds up every pull request.' : 'This step has no score under Room to grow.') : `${c.size < 1 ? 'Under 1%' : `Up to ${r0(c.size)}%`} of builder time is at stake.`];
-};
 // Rework is one finding for the team and one for each part with the most of it, and a card on any of them answers it.
 // A part that keeps being fixed is where the time on keeping the lights on goes, so its card answers that.
 const rests = (c, id) => c.id === id || c.fills === id || (id === 'lights' && c.f?.type === 'repeat') || (id === 'rework' && isRework(c));
@@ -744,8 +762,6 @@ const offCard = () => cardOn('NONE') ?? cardOn('OUTSIDE') ?? ((i) => (i < 0 ? nu
     else if (f.on === 'wait') card.pic = ['waits', f.subject];
     else if (f.type === 'room') { const l = stepsOf(card); card.pic = l ? ['dots', waiting(l), l.length, 'Not started', 'Started or done'] : card.about ? bars(bets, card.about) : ['rate']; }
     else if (f.type === 'size') card.pic = ['size', N.shipped.overall.medianLines]; }
-  // A wait has something its drawing doesn't show, so its sentence goes beside the reasoning.
-  for (const c of cards) if (c.f?.on === 'wait' && !c.fact) c.why = `${c.key === 'firstai' ? `AI reviewed ${DIG.review.byAi}% of pull requests.` : '1 in 4 pull requests waits longer than this.'} ${c.why}`;
   // Where the wait that sets the score has got worse of late, the card says so: it is what the founder is deciding about now.
   { const now = line.at(-1).stages.find((x) => x.id === 'review'), rank = ['bad', 'near', 'good', 'great'], c = cards.find((x) => x.f?.id === `wait.${scored.review.slow}`);
     if (c && !c.recent && now.slow === scored.review.slow && rank.indexOf(now.k) >= 0 && rank.indexOf(now.k) < rank.indexOf(scored.review.k)) c.why += ` It was ${now.big} in the last ${M.span} days.`; }
@@ -855,7 +871,7 @@ const report = {
   agents: G.prs || G.withPerson ? { alone: r0(G.prShare), withPerson: r0(G.withPersonShare), kinds: G.kinds.map(([name, n]) => [name, r0((100 * n) / G.prs)]) } : null,
   names,
   tips: { ...tips, ...Object.fromEntries(Object.entries(NOTE).map(([k, v]) => [`c.${k}`, hasBets ? v : tips[`k.${HOLDS[k]}`]])) },
-  cards: cards.map(({ keys, habit: _h, recent: _r, fact: _f, key, on, about, id, f, size, unit, gain, part, fills, auto, was, finding: _, big, about: _a, ...c }) => ({ ...c, how: c.how && { ...c.how, causes: c.how.causes && c.how.causes.map((x) => x.slice(0, 4)) }, impact: saysImpact({ size, unit, f, gain }), group: aimOf({ kind: c.kind, habit: _h })[1] })),
+  cards: cards.map(({ keys, habit: _h, recent: _r, fact: _f, key, on, about, id, f, size, unit, gain, part, fills, auto, was, finding: _, big, about: _a, ...c }) => ({ ...c, how: c.how && { ...c.how, causes: c.how.causes && c.how.causes.map((x) => x.slice(0, 4)) }, impact: saysImpact({ size, unit, f, gain }), group: groupOf({ size, unit, f, gain, habit: _h }) })),
   changed: [
     ...(!hasBets ? [] : [{ title: 'Your bets', rows: [...N.columns.filter((c) => !RESERVED[c.id]).sort(byLast).map((c) => [`c.${c.id}`, short(c), c.p.map(r0), chip(c, wayOf(c)), 'bet']), ['', 'Everything not on a bet', N.nobet.p.map(r0), chip(N.nobet, -1), 'off']] }]),
     { title: 'Parts of the product', rows: [...N.areas].sort(byLast).map((a) => [`a.${a.id}`, a.name, a.p.map(r0), chip(a, 0), 'ink']) },

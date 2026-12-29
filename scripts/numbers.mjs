@@ -292,6 +292,9 @@ for (const [what, list] of [['area', areas], ['col', columns], ['kind', kinds]])
     const change = x.p[2] - x.p[0];
     if (Math.abs(change) < 5 || Math.max(x.p[0], x.p[2]) < 8) continue;
     const up = change > 0;
+    // A bet that grew is a question only where nobody said how much time it should get. A part that grew because of a bet is that bet's work.
+    if (up && what === 'col' && ideal?.bets?.[x.id] != null) continue;
+    if (up && what === 'area' && hasBets) { const on = (q) => (100 * sum(rows.filter((r) => r.area === x.id && r.period === q && betIds.has(r.col)))) / (perTotal[q] || 1); if ((on(2) - on(0)) * 2 > change) continue; }
     const subject = what === 'col' && x.id === 'NONE' ? 'New work not tied to any bet' : what === 'col' && x.id === 'OUTSIDE' ? 'Work outside the strategy' : x.name;
     const f = { id: `${up ? 'grew' : 'shrank'}.${x.id}`, type: up ? 'grew' : 'shrank', on: what, subject: x.id, confidence: x.id === 'rework' && x.confidence !== 'noise' ? 'label' : x.confidence, big: `${what}.${x.id}.p3`, trend: x.p,
       lead: `of ${lastN} went on ${what === 'col' && x.id === 'NONE' ? 'new work on no bet' : what === 'col' && x.id === 'OUTSIDE' ? 'work outside the strategy' : x.name}, ${up ? 'up' : 'down'} from ${about(x)}${show('p1', x.p[0])} in ${firstN}`,
@@ -305,8 +308,10 @@ const col = (id) => columns.find((c) => c.id === id);
 if (hasBets && col('NONE').share >= 5) add({ id: 'loose', type: 'loose', on: 'col', subject: 'NONE', confidence: 'solid', big: 'col.NONE.share', trend: col('NONE').p, lead: 'of builder time was new work that could not be tied to any bet', text: `${show('share', col('NONE').share)} of builder time was new work that could not be tied to any bet.`, prs: top((r) => r.col === 'NONE') });
 // Each of the biggest pieces placed outside the strategy is a decision of its own. With no piece big enough, there is one finding for all of it.
 const apart = pieces.map((p) => ({ ...p, out: (100 * sum(rows.filter((r) => r.area === p.area && r.piece === p.id && r.col === 'OUTSIDE'))) / total })).filter((p) => p.id !== 'OTHER' && p.out >= 2).sort((x, y) => y.out - x.out);
+// Whether something should be a bet is a question about building it. Upkeep and platform work have targets and cards of their own.
+const mostlyNew = (p) => { const l = rows.filter((r) => r.area === p.area && r.piece === p.id && r.col === 'OUTSIDE'); return sum(l.filter((r) => r.kind === 'new')) * 2 >= sum(l); };
 // Stopping is no choice for a piece people already use: when nearly all of its work is fixes, the question is why it keeps breaking.
-const out = apart.filter((p) => !(p.prs >= 5 && p.fixes >= 0.75 * p.prs)).slice(0, 4);
+const out = apart.filter((p) => !(p.prs >= 5 && p.fixes >= 0.75 * p.prs) && mostlyNew(p)).slice(0, 4);
 for (const p of out) { values[`piece.${p.area}.${p.id}.outside.share`] = pct(p.out); add({ id: `outside.${p.area}.${p.id}`, type: 'outside', confidence: 'solid', big: `piece.${p.area}.${p.id}.outside.share`, time: pct(p.out), on: 'area', subject: p.area, lead: `of builder time went on ${p.name}, which sits outside the strategy`, text: `${show('share', p.out)} of builder time went on ${p.name}, which sits outside the strategy.`, prs: top((r) => r.area === p.area && r.piece === p.id && r.col === 'OUTSIDE') }); }
 if (!apart.length && col('OUTSIDE')?.share >= 3) add({ id: 'outside', type: 'outside', on: 'col', subject: 'OUTSIDE', confidence: 'solid', big: 'col.OUTSIDE.share', trend: col('OUTSIDE').p, lead: 'of builder time went to work that sits outside the strategy', text: `${show('share', col('OUTSIDE').share)} of builder time went to work that sits outside the strategy.`, prs: top((r) => r.col === 'OUTSIDE') });
 const kind = (id) => kinds.find((k) => k.id === id);
@@ -315,7 +320,11 @@ const fixRate = rows.filter((r) => r.fix).length / rows.length;
 const when = (p) => `${p.fixes} of ${p.prs}, ${p.fixesBy[2] || 'none'} of them in ${lastN}`;
 // Most of a piece's fixes merging on one day is a clean-up somebody did, and not something that keeps breaking.
 const sweep = (p) => { const by = {}; for (const r of rows) if (r.fix && r.area === p.area && r.piece === p.id) by[r.merged] = (by[r.merged] || 0) + 1; return Math.max(0, ...Object.values(by)) * 2 > p.fixes; };
-for (const p of pieces) if (p.id !== 'OTHER' && p.fixes >= 4 && !sweep(p) && p.share >= 1 && p.fixes / p.prs >= Math.max(0.15, 1.5 * fixRate)) add({ id: `repeat.${p.area}.${p.id}`, type: 'repeat', confidence: 'solid', big: `piece.${p.area}.${p.id}.fixes.share`, time: (100 * rows.filter((r) => r.area === p.area && r.piece === p.id && r.fix).reduce((t, r) => t + r.days, 0)) / total, on: 'area', subject: p.area, meter: [p.fixes, p.prs], lead: `of the pull requests on ${p.name} were fixes to it: ${when(p)}`, text: `${show('share', values[`piece.${p.area}.${p.id}.fixes.share`])} of the pull requests on ${p.name} were fixes to it: ${when(p)}.`, prs: top((r) => r.area === p.area && r.piece === p.id && r.fix) });
+// With enough parts, some have more fixes than usual by luck alone, so the count has to be one that luck would give less than 1 time in 100. A fix copied to an older version isn't another fix.
+const tail = (k, n, p) => { let t = p >= 1 ? 1 : (1 - p) ** n, over = 1 - (k > 0 ? t : 0); for (let i = 1; i < k; i++) { t *= ((n - i + 1) / i) * (p / (1 - p)); over -= t; } return over; };
+const oneFix = rows.filter((r) => !/\b(back-?port|cherry-?pick)/i.test(P.prs[r.key]?.title || '')), usualRate = oneFix.filter((r) => r.fix).length / (oneFix.length || 1);
+const unusual = (p) => { const l = oneFix.filter((r) => r.area === p.area && r.piece === p.id), f = l.filter((r) => r.fix), late = f.filter((r) => r.period === 2).length; return f.length >= 6 && late >= 2 && late * 3 > f.length / 2 && tail(f.length, l.length, usualRate) < 0.01; };
+for (const p of pieces) if (p.id !== 'OTHER' && unusual(p) && !sweep(p) && p.share >= 1 && p.fixes / p.prs >= Math.max(0.15, 1.5 * fixRate)) add({ id: `repeat.${p.area}.${p.id}`, type: 'repeat', confidence: 'solid', big: `piece.${p.area}.${p.id}.fixes.share`, time: (100 * rows.filter((r) => r.area === p.area && r.piece === p.id && r.fix).reduce((t, r) => t + r.days, 0)) / total, on: 'area', subject: p.area, meter: [p.fixes, p.prs], lead: `of the pull requests on ${p.name} were fixes to it: ${when(p)}`, text: `${show('share', values[`piece.${p.area}.${p.id}.fixes.share`])} of the pull requests on ${p.name} were fixes to it: ${when(p)}.`, prs: top((r) => r.area === p.area && r.piece === p.id && r.fix) });
 const ranked = columns.filter((c) => betIds.has(c.id) && !c.gate);
 ranked.forEach((hi, i) => {
   // A bet that got the time the founder wants for it, even when that is none, is not short of anything.
@@ -323,11 +332,14 @@ ranked.forEach((hi, i) => {
   // Nor is one that agents did much of, which its time doesn't show.
   if (view && ideal?.bets[hi.id] == null && hi.merged[0] >= 5 && hi.merged[0] > hi.share) return;
   if (hi.share < 5) add({ id: `thin.${hi.id}`, type: 'thin', confidence: hi.hi < 5 ? 'solid' : 'likely', big: `col.${hi.id}.share`, trend: hi.p, on: 'col', subject: hi.id, lead: `of builder time went on ${hi.name}`, text: `${hi.name} got ${show('share', hi.share)} of builder time.`, prs: top((r) => r.col === hi.id) });
-  const lo = hi.share >= 5 && ranked.slice(i + 1).filter((x) => x.share - hi.share >= 5 && x.share >= 1.5 * hi.share).sort((a, b) => b.share - a.share)[0];
+  // The order of the list says what matters most only where nobody said how much time each bet should get.
+  const lo = !Object.keys(ideal?.bets || {}).length && hi.share >= 5 && ranked.slice(i + 1).filter((x) => x.share - hi.share >= 5 && x.share >= 1.5 * hi.share).sort((a, b) => b.share - a.share)[0];
   if (lo) add({ id: `order.${hi.id}.${lo.id}`, type: 'order', confidence: hi.hi < lo.lo ? 'solid' : 'likely', big: `col.${hi.id}.share`, trend: hi.p, on: 'col', subject: hi.id, lead: `of builder time went on ${hi.name}, which is listed ahead of ${lo.name} at ${show('share', lo.share)}`, text: `${hi.name} is listed ahead of ${lo.name}, but got ${show('share', hi.share)} of builder time against ${show('share', lo.share)}.`, prs: top((r) => r.col === lo.id) });
 });
 // A bet away from the share the founder wants it to get.
 for (const c of columns) { const want = ideal?.bets[c.id]; if (want == null || !['low', 'high'].includes(verdict(c, want))) continue;
+  // One that took too much early on and is back where the founder wants it needs nothing.
+  if (verdict(c, want) === 'high' && c.p[2] <= want) continue;
   add({ id: `ideal.${c.id}`, type: 'ideal', confidence: 'solid', big: `col.${c.id}.share`, trend: c.p, on: 'col', subject: c.id, lead: `of builder time went on ${c.name}, against the ${show('share', want)} the founder wants`, text: `${c.name} got ${show('share', c.share)} of builder time. The founder's ideal is ${show('share', want)}.`, prs: top((r) => r.col === c.id) }); }
 // How the time was shared out, for the founder to hold against the split they want: across the bets when they gave none or, with no bets named, across the biggest pieces.
 const biggest = hasBets ? [] : pieces.filter((p) => p.id !== 'OTHER' && p.share >= 1).slice(0, 5);
@@ -356,7 +368,9 @@ for (const s of waiting?.stages || []) if (s.share >= 10 || atSome(B.waits?.limi
 { const [a, , c] = waiting?.open.p || [0, 0, 0]; const [m, n] = [shipped.periods[0].perBuilderWeek, shipped.periods[2].perBuilderWeek];
   // More open and no more merged: work is piling up and not moving faster.
   // What is open is not split by who wrote it, so with much of it by agents alone the two can't be compared.
-  if (!view && a > 0 && c >= 2 && c >= 1.25 * a && n <= 1.1 * m) add({ id: 'pile', type: 'pile', on: 'open', subject: 'open', confidence: 'count', big: 'open.p3.openPerBuilder', lead: `pull requests open at once for each builder in ${lastN}, up from ${show('openPerBuilder', a)} in ${firstN}, with no more of them merged`,
+  // The count for each builder also rises when builders leave, so the pile itself has to have grown.
+  const [was, is] = [a * shipped.periods[0].builders, c * shipped.periods[2].builders];
+  if (!view && a > 0 && c >= 2 && c >= 1.25 * a && is >= 1.25 * was && n <= 1.1 * m) add({ id: 'pile', type: 'pile', on: 'open', subject: 'open', confidence: 'count', big: 'open.p3.openPerBuilder', lead: `pull requests open at once for each builder in ${lastN}, up from ${show('openPerBuilder', a)} in ${firstN}, with no more of them merged`,
     text: `Each builder had ${show('openPerBuilder', c)} pull requests open at once in ${lastN}, up from ${show('openPerBuilder', a)} in ${firstN}, and merged ${show('perBuilderWeek', n)} a week against ${show('perBuilderWeek', m)}.`, prs: [] }); }
 
 // Whatever the page can mark as off for some stage has a finding, so a card can always say what to do about it.

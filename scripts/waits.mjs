@@ -44,16 +44,21 @@ export function wholeOf(x, mergedAt) {
   return { whole: net(ready, merged), ai: ai == null ? null : net(ready, Math.max(ready, ai)) };
 }
 
-/** The three stages of one pull request in every hour, and under `work` in working hours on a clock `offset` minutes from UTC. Null when nobody else approved it. */
-export function stagesOf(x, mergedAt, offset) {
+/**
+ * The three stages of one pull request in every hour, and under `work` in working hours on a clock `offset` minutes from UTC. Null when nobody else approved it.
+ * A person can only be waited on once the author is done, so the wait starts after the AI reviewer's first review and the author's last change to answer it. `fix` is the time before that.
+ * In the same way, what the author changes after approval is still review, and the wait to merge starts at the last change. commits: when each commit was made.
+ */
+export function stagesOf(x, mergedAt, offset, commits = []) {
   const merged = Date.parse(mergedAt);
   const reviews = x.reviews.map(([state, t]) => [state, Date.parse(t)]).filter(([, t]) => t <= merged).sort((a, b) => a[1] - b[1]);
   const approved = reviews.find(([state]) => state === 'APPROVED')?.[1];
   if (!approved) return null;
   const first = reviews[0][1], { events, net, ready } = clockOf(x, merged, first);
   const asked = events.find(([k, t]) => k === 'asked' && t <= first)?.[1];
-  const working = (a, b) => workHours(a, b, offset);
-  return { at: ready, work: { review: net(ready, first, working), approve: net(first, approved, working), merge: net(approved, merged, working), unasked: asked ? net(ready, Math.max(ready, asked), working) : 0 }, review: net(ready, first), approve: net(first, approved), merge: net(approved, merged),
+  const working = (a, b) => workHours(a, b, offset), last = (a, b) => Math.max(0, ...commits.filter((t) => t > a && t <= b));
+  const ai = x.ai && Date.parse(x.ai) <= first ? Date.parse(x.ai) : null, start = ai === null ? ready : Math.max(ready, ai, last(ai, asked ?? first)), done = Math.max(approved, last(approved, merged));
+  return { at: start, fix: net(ready, start), work: { review: net(start, first, working), approve: net(first, done, working), merge: net(done, merged, working), unasked: asked ? net(start, Math.max(start, asked), working) : 0 }, review: net(start, first), approve: net(first, done), merge: net(done, merged),
     // The AI reviewer's own first review, where one left it before this merged. It is never part of the waits above.
     ai: x.ai && Date.parse(x.ai) <= merged ? net(ready, Math.max(ready, Date.parse(x.ai))) : null };
 }
@@ -63,6 +68,10 @@ const AI_REVIEWER = /coderabbit|cubic|copilot|greptile|bugbot|cursor|graphite|qo
 const CLEAN = /no actionable comments|(found|generated) no (new )?(issues|comments|problems)|no (issues|problems|bugs) (were )?found|did(n['\u2019]t| not) find any (major |new )?(issues|problems|bugs)/i;
 /** Did an AI reviewer say it looked and found nothing? comments: [author's login, whether it is a bot, the text]. */
 export const lookedClean = (comments) => comments.some(([login, bot, body]) => bot && AI_REVIEWER.test(login) && CLEAN.test(body));
+
+/** Did an AI reviewer pass this change as a check, with no review or comment to show for it? checks: [name, how it ended, what it says]. */
+const AI_CHECK = /coderabbit|cubic|greptile|bugbot|sourcery|qodo|ellipsis|korbit|(copilot|graphite|codex|claude|gemini|\bai\b).{0,12}review/i;
+export const passedByAi = (checks) => checks.some(([name, ended, says]) => AI_CHECK.test(name || '') && /^(success|neutral)$/i.test(ended || '') && !/skip|limit|disabled|paused/i.test(says || ''));
 
 /** Who reviewed one pull request before it merged: when a person first did and what that review said, when the AI reviewer first did, and which came first. */
 export function firstOf(x, mergedAt) {
@@ -89,14 +98,15 @@ export function waits({ rows, merged, dates, R, cfg, periods, builders, weeks })
   const usual = usualOffset(rows.map((r) => r.key), dates);
 
   const longest = (l, id) => [...l].sort((a, b) => b.s.work[id] - a.s.work[id]).slice(0, 8).filter(({ s }) => s.work[id] > 0).map(({ r }) => r.key);
-  const list = rows.filter((r) => R.prs[r.key]).map((r) => ({ r, s: stagesOf(R.prs[r.key], merged.get(r.key), usual) })).filter((x) => x.s);
-  const all = sum(list.map(({ s }) => s.review + s.approve + s.merge));
+  const list = rows.filter((r) => R.prs[r.key]).map((r) => ({ r, s: stagesOf(R.prs[r.key], merged.get(r.key), usual, (dates.get(r.key) || []).map((d) => Date.parse(d)).filter(Boolean)) })).filter((x) => x.s);
+  const all = sum(list.map(({ s }) => s.fix + s.review + s.approve + s.merge));
   const stages = list.length < ENOUGH || !all ? [] : STAGES.map(([id, name]) => ({
     id, name,
     share: (100 * sum(list.map(({ s }) => s[id]))) / all,
     // What the slowest quarter goes over in working hours, and the same in each period, null where too few merged to say.
     slow: at(list.map(({ s }) => s.work[id]), 0.75),
     p: [0, 1, 2].map((p) => { const l = list.filter(({ r }) => r.period === p); return l.length < 3 ? null : at(l.map(({ s }) => s.work[id]), 0.75); }),
+    n: [0, 1, 2].map((p) => list.filter(({ r }) => r.period === p).length),
     // And in each week, left empty where too few merged to say.
     weeks: weeks.map((start) => { const l = list.filter(({ r }) => r.merged >= start && r.merged <= addDays(start, 6)); return l.length < 3 ? null : at(l.map(({ s }) => s.work[id]), 0.75); }),
     prs: longest(list, id),
@@ -105,7 +115,7 @@ export function waits({ rows, merged, dates, R, cfg, periods, builders, weeks })
     areas: [list, list.filter(({ r }) => r.period === 2)].map((of) => [...new Set(of.map(({ r }) => r.area))].map((a) => { const l = of.filter(({ r }) => r.area === a); return [a, l.length, at(l.map(({ s }) => s.work[id]), 0.75)]; }).filter(([, n]) => n >= PART).sort((x, y) => y[2] - x[2])),
   }));
   // The three together: how long the slowest quarter takes from ready to merged, and how each week's hours split between them.
-  const whole = ({ s }) => s.review + s.approve + s.merge;
+  const whole = ({ s }) => s.fix + s.review + s.approve + s.merge;
   const total = !stages.length ? null : { slow: at(list.map(whole), 0.75), weeks: weeks.map((start) => {
     const l = list.filter(({ r }) => r.merged >= start && r.merged <= addDays(start, 6)); const hours = sum(l.map(whole)); const slow = at(l.map(whole), 0.75);
     return l.length < 3 ? null : STAGES.map(([id]) => (hours ? (slow * sum(l.map(({ s }) => s[id]))) / hours : 0)); }) };

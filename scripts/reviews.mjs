@@ -4,7 +4,7 @@
 //   node scripts/reviews.mjs --run DIR
 import { join } from 'node:path';
 import { addDays, args, diffDays, fail, need, pool, readJson, runDir, sh, writeJson } from './lib.mjs';
-import { FORGOTTEN, lookedClean } from './waits.mjs';
+import { FORGOTTEN, lookedClean, passedByAi } from './waits.mjs';
 
 const dir = runDir(args());
 const P = readJson(need(join(dir, 'prepared.json'), 'Run prepare.mjs first.'));
@@ -28,7 +28,7 @@ async function gh(query, vars = {}) {
 const began = Date.now();
 // ---- When each merged pull request became ready, was reviewed and was approved.
 const EVENT = { ReadyForReviewEvent: 'ready', ConvertToDraftEvent: 'draft', ReviewRequestedEvent: 'asked' };
-const FIELDS = 'number createdAt author{login} reviews(first:60){nodes{state submittedAt author{login __typename}}} comments(first:20){nodes{body author{login __typename}}} timelineItems(first:60,itemTypes:[READY_FOR_REVIEW_EVENT,CONVERT_TO_DRAFT_EVENT,REVIEW_REQUESTED_EVENT]){nodes{__typename ...on ReadyForReviewEvent{createdAt} ...on ConvertToDraftEvent{createdAt} ...on ReviewRequestedEvent{createdAt}}}';
+const FIELDS = 'number createdAt author{login} reviews(first:60){nodes{state submittedAt author{login __typename}}} comments(first:20){nodes{body author{login __typename}}} commits(last:1){nodes{commit{statusCheckRollup{contexts(first:50){nodes{__typename ...on CheckRun{name conclusion title} ...on StatusContext{context state description}}}}}}} timelineItems(first:60,itemTypes:[READY_FOR_REVIEW_EVENT,CONVERT_TO_DRAFT_EVENT,REVIEW_REQUESTED_EVENT]){nodes{__typename ...on ReadyForReviewEvent{createdAt} ...on ConvertToDraftEvent{createdAt} ...on ReviewRequestedEvent{createdAt}}}';
 const counted = Object.values(P.prs).filter((p) => p.period >= 0 && p.owner && !p.rollup);
 const batches = cfg.repos.flatMap((repo, i) => {
   const mine = counted.filter((p) => p.repo === i);
@@ -49,7 +49,9 @@ await pool(batches, 4, async ([repo, list]) => {
       // When an AI reviewer gave its first one, kept apart so it never counts as a person's.
       ai: x.reviews.nodes.filter((r) => r.submittedAt && r.author?.__typename === 'Bot').map((r) => r.submittedAt).sort()[0] || null,
       // And whether one said in a comment that it had looked and found nothing. The comment itself is not kept.
-      clean: lookedClean(x.comments.nodes.filter((c) => c.author).map((c) => [c.author.login, c.author.__typename === 'Bot', c.body])),
+      clean: lookedClean(x.comments.nodes.filter((c) => c.author).map((c) => [c.author.login, c.author.__typename === 'Bot', c.body]))
+        // Some leave only a check that passed. Which check it was is not kept either.
+        || passedByAi((x.commits?.nodes[0]?.commit.statusCheckRollup?.contexts.nodes || []).map((c) => [c.name || c.context, c.conclusion || c.state, c.title || c.description])),
     };
   }
 });

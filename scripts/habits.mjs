@@ -17,7 +17,7 @@ export const KINDS = [
   ['types', /\b(type-?check(s|ing)?|type checks?|tsc|mypy|pyright|sorbet|cargo (check|build|test)|go (build|vet|test)|gradlew|mvn|swift build|xcodebuild|dialyzer)\b/i, 'type checks'],
   ['security', /semgrep|codeql|snyk|trivy|gitleaks|trufflehog|secret.?scan|brakeman|\bbandit\b|osv-scanner|pip-audit|dependency-review|\bsast\b|security[ -](scan|audit|check)/i, 'a security scan'],
   ['rules', /dependency-cruiser|depcruise|dependency boundar|import-linter|importlinter|archunit|ast-grep|ast rules|trellis|no-restricted-(imports|syntax|paths)|enforce-module-boundaries|eslint-plugin-boundaries|packwerk|deptrac/i, 'rules on how the code fits together'],
-  ['design', /@shadcn\/lint|stylelint|no-raw-colors|no-arbitrary-values?|no-hardcoded-colors?|design-tokens?|token-exceptions|eslint-plugin-tailwindcss|better-tailwindcss/i, 'design rules'],
+  ['design', /@shadcn\/lint|stylelint|no-raw-colors|no-arbitrary-values?|no-hardcoded-colors?|design-tokens?|token-exceptions|eslint-plugin-tailwindcss|better-tailwindcss|chromatic|\bpercy\b/i, 'design rules'],
 ];
 /** Which kinds of check a repository has, from the names of the checks that ran, its config files, and what those files say. */
 export const readChecks = (names, files, texts) => {
@@ -44,8 +44,10 @@ const pc = (n, of) => (of ? Math.round((100 * n) / of) : 0), at75 = (l) => { con
 /** The words a person or an agent wrote about a change: comments, empty boxes, images and bare links are not a description. */
 const said = (body) => String(body || '').replace(/<!--[\s\S]*?-->|!\[[^\]]*\]\([^)]*\)|https?:\/\/\S+|^\s*[-*] \[.\].*$|^#+ .*$/gm, '').replace(/\s+/g, ' ').trim();
 
+/** A ticket or issue says what a change is for just as well. */
+const TICKET = /\b(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?|part of)\b:?\s+(\S+\/\S+)?#\d+|https?:\/\/\S*(linear\.app|atlassian\.net|\/issues\/)\S*|\b[A-Z][A-Z0-9]{1,6}-\d+\b/;
 /** The level each practice should reach. A practice shows as missing past `flag`, so one just short of the level is left alone. */
-export const GOALS = { aireview: { goal: 90, flag: 80 }, aifirst: { goal: 90, flag: 80 }, brief: { goal: 90, flag: 80 }, drafts: { goal: 75, flag: 50 }, copies: { goal: 90, flag: 80 }, risky: { goal: 100, flag: 95 }, owned: { goal: 100, flag: 90 }, switchoff: { goal: 1, flag: 3 }, reapprove: { goal: 4, flag: 4 }, conflicts: { goal: 5, flag: 15 } };
+export const GOALS = { aireview: { goal: 90, flag: 80 }, aifirst: { goal: 90, flag: 80 }, brief: { goal: 90, flag: 80 }, drafts: { goal: 75, flag: 50 }, copies: { goal: 90, flag: 80 }, risky: { goal: 100, flag: 95 }, owned: { goal: 100, flag: 90 }, switchoff: { goal: 1, flag: 3 }, reapprove: { goal: 4, flag: 4 } };
 const ENOUGH = 20;
 
 /**
@@ -55,16 +57,18 @@ const ENOUGH = 20;
 export function habits({ rows, prs, raw, R, X, people }) {
   const out = [], keys = rows.map((r) => r[0]), put = (id, stage, x) => out.push({ id, stage, goal: GOALS[id]?.goal ?? null, ...x });
   const latest = (l) => [...l].sort((a, b) => String(prs[b].mergedAt).localeCompare(String(prs[a].mergedAt)));
-  const share = (id, stage, all, good, x = {}) => { const ok = all.filter(good), v = pc(ok.length, all.length); if (all.length >= ENOUGH && v < GOALS[id].flag) put(id, stage, { v, n: ok.length, of: all.length, hit: latest(all.filter((k) => !good(k))), all, ...x }); };
+  const share = (id, stage, all, good, x = {}) => { const ok = all.filter(good), v = pc(ok.length, all.length); if (all.length >= ENOUGH && 100 * ok.length < GOALS[id].flag * all.length) put(id, stage, { v, n: ok.length, of: all.length, hit: latest(all.filter((k) => !good(k))), all, ...x }); };
   const files = (k) => (raw.get(k)?.files || []).map((f) => f[0]), risky = keys.filter((k) => files(k).some((f) => RISKY.test(f) && !NOT_CODE.test(f))), isRisky = new Set(risky);
   const team = people > 1, seen = R ? keys.filter((k) => R[k]) : [], who = Object.fromEntries(seen.map((k) => [k, firstOf(R[k], prs[k].mergedAt)])), byAi = (k) => who[k].ai != null || !!who[k].clean;
 
   if (seen.length >= ENOUGH) {
     share('aireview', 'review', seen, byAi);
     const both = seen.filter((k) => who[k].ai != null && who[k].person != null);
-    if (team) share('aifirst', 'review', both, (k) => who[k].ai <= who[k].person);
+    if (team) share('aifirst', 'review', both, (k) => who[k].ai <= who[k].person + 6e5); // Within 10 minutes of each other, neither waited for the other.
     const approved = (k) => R[k].reviews.some(([s, t]) => s === 'APPROVED' && Date.parse(t) <= Date.parse(prs[k].mergedAt));
-    if (team) share('risky', 'review', risky.filter((k) => R[k]), approved);
+    // Where one person writes nearly everything, there is often nobody else to approve it.
+    const wrote = Object.values(keys.reduce((n, k) => ({ ...n, [prs[k].owner]: (n[prs[k].owner] || 0) + 1 }), {})), alone = Math.max(0, ...wrote) * 5 > keys.length * 4;
+    if (team && !alone) share('risky', 'review', risky.filter((k) => R[k]), approved);
     share('drafts', 'test', seen, (k) => (R[k].events || []).some(([e]) => e === 'ready'));
 
     const commits = (k) => (raw.get(k)?.commits || []).map(([, head, by]) => ({ head, t: Date.parse(by?.[0]?.[3]) })).filter((c) => c.t);
@@ -72,12 +76,9 @@ export function habits({ rows, prs, raw, R, X, people }) {
     // From the last commit made after changes were asked for to the approval: the work was done, and it waited to be looked at again.
     const again = seen.flatMap((k) => { const l = R[k].reviews.map(([s, t]) => [s, Date.parse(t)]).sort((a, b) => a[1] - b[1]), asked = l.find(([s]) => s === 'CHANGES_REQUESTED')?.[1], yes = asked && l.find(([s, t]) => s === 'APPROVED' && t > asked)?.[1], done = yes && commits(k).map((c) => c.t).filter((t) => t > asked && t <= yes).sort((a, b) => b - a)[0]; return done ? [[k, workHours(done, yes, clock)]] : []; });
     if (again.length >= ENOUGH) { const v = Math.round(at75(again.map((x) => x[1]))); if (v > GOALS.reapprove.flag) { const by = Object.fromEntries(again); put('reapprove', 'review', { v, n: again.length, of: again.length, hit: again.filter((x) => x[1] > GOALS.reapprove.goal).sort((a, b) => b[1] - a[1]).map((x) => x[0]), all: again.map((x) => x[0]), hours: by }); } }
-    // Taking in the main branch once a change is approved. A rebase leaves no trace, so this counts low.
-    const yes = seen.filter(approved), late = yes.filter((k) => { const t = Math.min(...R[k].reviews.filter(([s]) => s === 'APPROVED').map(([, x]) => Date.parse(x))); return commits(k).some((c) => c.t > t && /^Merge (remote-tracking )?(branch\b.*\b(main|master|develop)\b|(origin\/)?(main|master|develop)\b)/.test(c.head)); });
-    if (yes.length >= ENOUGH && pc(late.length, yes.length) >= GOALS.conflicts.flag) put('conflicts', 'review', { v: pc(late.length, yes.length), n: late.length, of: yes.length, hit: latest(late), all: yes });
   }
   // A few lines explain themselves, so only changes big enough to need it are asked for a description.
-  if (team && raw.size) share('brief', 'review', keys.filter((k) => prs[k].lines > 50 && raw.get(k)), (k) => said(raw.get(k).body).length >= 140);
+  if (team && raw.size) share('brief', 'review', keys.filter((k) => prs[k].lines > 50 && raw.get(k)), (k) => said(raw.get(k).body).length >= 100 || TICKET.test(`${raw.get(k).title || ''} ${raw.get(k).body || ''}`));
 
   if (X?.v === PRACTICES) {
     const read = X.repos.filter((x) => x.read && x.checks && !x.unread), all = X.repos.length === read.length && read.length > 0;
@@ -96,7 +97,7 @@ export function habits({ rows, prs, raw, R, X, people }) {
       const guards = read.flatMap((x) => x.owned), kept = guards.filter((g) => g[1]), changed = keys.filter((k) => files(k).some(isGuard));
       if (team && guards.length && pc(kept.length, guards.length) < GOALS.owned.flag) put('owned', 'review', { v: pc(kept.length, guards.length), n: kept.length, of: guards.length, hit: latest(changed), all: keys });
     }
-    if (all && !read.some((x) => x.offUnread)) { const off = keys.filter((k) => X.off[k]); if (off.length >= 5 && pc(off.length, keys.length) >= GOALS.switchoff.flag) put('switchoff', 'review', { v: pc(off.length, keys.length), n: off.length, of: keys.length, hit: latest(off), all: keys, marks: X.off }); }
+    if (all && !read.some((x) => x.offUnread)) { const off = keys.filter((k) => X.off[k]); if (off.length >= 5 && 100 * off.length >= GOALS.switchoff.flag * keys.length) put('switchoff', 'review', { v: pc(off.length, keys.length), n: off.length, of: keys.length, hit: latest(off), all: keys, marks: X.off }); }
   }
   return out;
 }
@@ -112,7 +113,6 @@ export function saysHabit(h, M) {
     drafts: () => ({ bold: some, under: 'of pull requests started as a draft', aim: up, pic: part, why: 'A draft gives the agent room to test and fix its own work before it asks for anyone\u2019s time.', gain: 'Reviewers would see work that has already been tried.', spots: 'Pull requests that opened as ready', key: ['Opened as ready', 'Started as a draft'], list: latest }),
     copies: () => ({ bold: some, under: `of the latest ${h.of} pull requests show a running copy`, aim: up, pic: part, why: 'No deployment, preview check or preview link was found on the others. Copies kept anywhere else don\u2019t show on GitHub.', gain: 'Every change could be tried on its own before it merges.', spots: 'Of the latest pull requests, those with no running copy found', key: ['No running copy found', 'Running copy found'], list: latest }),
     reapprove: () => ({ bold: `${h.v} working hours`, under: 'to approve once the changes were made', aim: `${h.goal} hours`, pic: ['pair', [['Now', h.v, 1, `${h.v} hours`], ['Goal', h.goal, 0, `${h.goal} hours`]], 'Until 3 in 4 are approved'], why: 'The work was already done. It only waited for someone to come back to it.', gain: `Work sent back in review would merge sooner. It happened to ${h.of} pull requests.`, spots: 'From the last change to approval, for 3 in 4', list: 'The longest waits' }),
-    conflicts: () => ({ bold: some, under: 'of approved pull requests had to take in newer code', aim: `${h.goal}% or less`, pic: part, why: 'Somebody has to come back to finished work, add the latest code and wait for the checks again.', gain: 'Nobody would have to come back to work that is already approved.', spots: 'Approved pull requests that had to take in newer code', key: ['Took in newer code', 'Didn\u2019t have to'], list: latest }),
     gate: () => ({ bold: `${h.n} of ${h.of}`, under: 'basic checks were found', aim: `all ${h.of}`, pic: ['pair', [['Found', h.n, 0, String(h.n)], ['Missing', h.of - h.n, 1, String(h.of - h.n)]], 'Tests, a linter, type checks and a security scan'], why: M.repos.length > 1 ? `Not every repository has ${list(h.missing, 'and')}.` : `The report didn\u2019t find ${list(h.missing, 'or')}.`, gain: 'Mistakes a machine can catch would never reach a person.', spots: 'Which checks were found', list: '' }),
     rules: () => ({ bold: String(h.v), under: 'pull requests touched risky code, with no rule found to guard it', aim: '1 rule', pic: ['pair', [['Risky', h.v, 1, String(h.v)], ['Others', h.of - h.v, 0, String(h.of - h.v)]], 'Pull requests'], why: 'Any one of them could hold the mistake you can\u2019t afford, so people have to read every one with that in mind.', gain: 'Reviewers could stop looking for the worst mistakes, because they could not merge.', spots: 'Pull requests that touched risky code', key: ['Touched risky code', 'Other pull requests'], list: latest }),
     looks: () => ({ bold: String(h.v), under: 'pull requests changed a screen, with no design check found', aim: '1 check', pic: ['pair', [['Changed a screen', h.v, 1, String(h.v)], ['Others', h.of - h.v, 0, String(h.of - h.v)]], 'Pull requests'], why: 'Agents make up colors and sizes that look right in one screenshot and wrong next to everything else.', gain: 'Nobody would have to review a screen for its colors and sizes.', spots: 'Pull requests that changed a screen', key: ['Changed a screen', 'Other pull requests'], list: latest }),

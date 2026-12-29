@@ -75,12 +75,15 @@ for (const [i, repo] of cfg.repos.entries()) {
 
   const added = await log(['-p', '-U0', '--no-color', '--format=%x01%H', '-E', `-G${OFF.source}`]);
   if (added.code !== 0) { at.offUnread = 1; continue; }
-  let key = null, file = '';
+  // A line that only moved, or a switch swapped for another, leaves as many as before, so what counts is how many more there are.
+  let key = null, file = '', marks = {}, gone = {};
   for (const l of added.out.split('\n')) {
     if (l[0] === '\x01') { key = by.get(l.slice(1).trim()); file = ''; }
-    else if (l.startsWith('+++ ')) file = l.slice(6).trim();
-    else if (key && l[0] === '+' && file && !isGuard(file) && !/(^|\/)(trellis|eslint-config|lint-rules)\//.test(file)) { const m = l.match(OFF); if (m) (out.off[key] ??= []).push(m[0].trim()); }
+    else if (l.startsWith('+++ ')) { if (l !== '+++ /dev/null') file = l.slice(6).trim(); }
+    else if (l.startsWith('--- ')) file = l.slice(6).trim();
+    else if (key && (l[0] === '+' || (l[0] === '-' && !l.startsWith('--- '))) && file && !isGuard(file) && !/(^|\/)(trellis|eslint-config|lint-rules)\//.test(file)) { const m = l.match(OFF); if (m && l[0] === '-') gone[key] = (gone[key] || 0) + 1; else if (m) (marks[key] ??= []).push(m[0].trim()); }
   }
+  for (const [k, l] of Object.entries(marks)) if (l.length > (gone[k] || 0)) out.off[k] = l.slice(gone[k] || 0);
 }
 writeJson(at0, out);
 const read = out.repos.filter((x) => x.read).length;
