@@ -68,7 +68,7 @@ While you build the report, you ask the founder up to three things: their bets, 
 
    The page also has buttons for changing the report itself, such as the company's stage or what counts toward a bet. "When the founder wants something changed" below covers those.
 
-   Where the page can send, say that every action, once opened, has a button that sends you its prompt: one to do it with Grove, one without. Where it only has Copy prompt, ask them to paste the one they want here. Say where `pull-requests.html` is, for checking how each pull request was sorted. A press or a paste means the founder chose that action and that way of doing it, so follow the prompt: work out which cause fits first, and read the pages it names. Take its steps in order: settle what it says to decide with them, draft the change to the strategy when there is one, then draft the plan. Show each to them here with anything you had to guess. Building it is a separate decision, and theirs.
+   Where the page can send, say that every action, once opened, has a button that sends you its prompt. Where it only has Copy prompt, ask them to paste it here. Say where `pull-requests.html` is, for checking how each pull request was sorted. A press or a paste means the founder chose that action, so follow the prompt: work out which cause fits first, and read the pages it names. Take its steps in order: settle what it says to decide with them, draft the change to the strategy when there is one, then draft the plan. Show each to them here with anything you had to guess. Building it is a separate decision, and theirs.
 
    Once they agree, save it where that kind of thing already lives:
 

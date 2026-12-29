@@ -68,7 +68,7 @@ for (const n of team.found(JSON.stringify(S))) errors.push(`story.json names "${
 const url = (key) => { if (M.madeUp) return ''; const m = key.match(/^(\d+)-(\d+)$/); return `https://github.com/${M.repos[m ? m[1] - 1 : 0]}/pull/${m ? m[2] : key}`; };
 const num = (key) => +(key.match(/-(\d+)$/)?.[1] ?? key);
 const r0 = (v) => Math.round(v);
-// Two ways to do each action, with Grove and without, by what the card rests on and whether its reader is deciding what to back or planning the work.
+// What to do about each finding, by what the card rests on and whether its reader is deciding what to back or planning the work.
 const ADVICE = readJson(new URL('../advice.json', import.meta.url));
 const KIND = { new: 'new', invest: 'invest', lights: 'upkeep', rework: 'rework', PLATFORM: 'invest', LIGHTS: 'upkeep', REWORK: 'rework', NONE: 'unplaced', OUTSIDE: 'unplaced' };
 // Platform work can also be too low for the company's stage, and then the advice is the other way round.
@@ -200,7 +200,7 @@ const subjectName = (f, c) => {
   if (RESERVED[f.subject]) return '';
   return (f.on === 'area' ? A.areas.find((a) => a.id === f.subject) : column[f.subject])?.name || '';
 };
-const how = (f, t = topic(f)) => { const a = ADVICE[t]; return a?.diy ? { causes: a.causes || null, with: a.with?.text || null, diy: a.diy.text } : null; };
+const how = (f, t = topic(f)) => { const a = ADVICE[t]; return a?.do ? { causes: a.causes || null, text: a.do.text, helps: a.helps ? [a.helps.text, a.helps.page] : null } : null; };
 // The pull requests a prompt sends the agent to first, by what the card is about. A number on the page the agent can open says more than a description of it.
 const ref = (key) => { const m = String(key).match(/^(\d+)-(\d+)$/); return M.repos.length > 1 && m ? `${M.repos[m[1] - 1].split('/')[1]}#${m[2]}` : `#${num(String(key))}`; };
 const refs = (keys, n = 8) => [...new Set(keys)].filter((k) => P.prs[k]).slice(0, n).map(ref).join(', ');
@@ -289,8 +289,8 @@ const prompts = (c) => { let cut = 0; const fits = (make) => { let t; for (cut =
     [`What the report found, in pull requests merged from ${nice(M.start)} to ${nice(M.end)} in ${M.repos.join(', ')}:`, `- ${[c.bold && c.under ? `${c.bold} ${c.under}.` : '', c.say, c.why, c.start].filter(Boolean).join(' ')}`, ...(c.where && cut < 2 ? [`- ${c.where}`] : []), ...(c.proof && cut < 1 ? c.proof.rows.map(([n, x, y]) => `- ${n}: ${x} for ${c.proof.head[0].toLowerCase()}, ${y} for ${c.proof.head[1].toLowerCase()}`) : []), ...(c.pic?.[0] === 'pair' && !c.proof && c.f?.id !== 'stage.ready' && c.key !== 'planless' ? [`- ${!c.pic[2] && PIC_SAYS[c.f?.subject] ? PIC_SAYS[c.f.subject] : c.pic[2] ? `${c.pic[2]}: ` : ''}${c.pic[1].map((x) => `${x[0]} ${x[3] ?? x[1]}`).join(', ')}`] : []), ...(c.spots && cut < 1 ? [`- ${c.spots.title}: ${c.spots.bars.map(([n, , , v]) => `${n} ${v}`).join(', ')}`] : [])].join('\n')];
   const causes = c.how?.causes, diagnose = (grove) => [prob ? '1. Investigate' : c.sees === 'cause' ? '1. Check the cause' : '1. Diagnose', blanks(a?.look || 'Read the pull requests behind this and say what each was for.'), readFirst(c), ...(causes ? [`${Q.causes || P0.causes}${causes.some((x) => x[3]) ? ` ${P0.lead}` : ''}`, ...causes.map(([x, sign, , seen, then, , check]) => `- ${x}. ${seen ? `From the report: ${sign} ` : ''}To check, ${check || 'look for it in the pull requests above.'}${then && !prob ? ` If it holds: ${then}` : ''}`)] : []), Q.sources || P0.sources, grove].filter(Boolean).join('\n');
   const steps = () => c.act.length && cut < 3 ? `What the report would suggest, for you to confirm or replace. Don’t do any of it yet: ${c.act.map(([, x]) => x).join(' ')}` : '';
-  const whole = (way, grove) => fits(() => [...found(), diagnose(grove), `2. Report\n${Q.report || P0.report}`, [prob ? '3. Propose, only if you confirmed a cause' : '3. Propose', prob ? Q.gate : P0.shape, way?.ask, steps(), `It’s done when ${c.done}.`, P0.propose].filter(Boolean).join('\n'), `4. Once I say yes\n${way?.yes ? `${way.yes[0].toUpperCase()}${way.yes.slice(1)} ` : ''}${P0.end}`].join('\n\n'));
-  return a?.diy ? [...(a.with ? [['With Grove', whole(a.with, a.with.product ? '' : P0.grove)]] : []), ['Without Grove', whole(a.diy)]] : [['Do this', whole(null)]]; };
+  const whole = (way, grove) => fits(() => [...found(), diagnose(grove), `2. Report\n${Q.report || P0.report}`, [prob ? '3. Propose, only if you confirmed a cause' : '3. Propose', prob ? Q.gate : P0.shape, way?.ask, steps(), `It’s done when ${c.done}.`, P0.propose].filter(Boolean).join('\n'), `4. Once I say yes\n${way?.yes ? `${[way.grove, way.grove ? `If not, ${way.yes}` : way.yes].filter(Boolean).map((x) => x[0].toUpperCase() + x.slice(1)).join(' ')} ` : ''}${P0.end}`].join('\n\n'));
+  return [['Copy prompt', a?.do ? whole(a.do, a.do.grove ? P0.grove : '') : whole(null)]]; };
 // The page groups the cards under the parts of its picture, in the same order: the strategy, then each stage.
 // The stage to look at first leads, as it does in the picture. The strategy is next, and the rest are put in order of their scores further down.
 const THEMES = [...(start ? [start.id] : []), 'strategy', ...LINE.filter((x) => x.id !== 'out' && x.id !== start?.id).map((x) => x.id), 'rework'];

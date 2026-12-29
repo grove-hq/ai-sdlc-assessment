@@ -1,5 +1,5 @@
 {
- "about": "What the report suggests for each kind of finding. Pages an agent should read go in the prompt, never on the page, and the .md address of a page on grovehq.com is the one an agent reads best. Check a linked page still has the part a prompt names before changing either.\n'causes' are possible reasons for the finding: [the cause, what you would see if it were true, its drawing, the test that can point to it or null, what to do if it is the cause, what an agent looks up to confirm it or rule it out]. Leave out a cause nobody could look up in the pull requests, the code, the tracker or the strategy, and one whose answer is the same as another's. scripts/causes.mjs holds the rule behind each test. When a rule holds for this team, the page shows that cause first, marked \"More likely\", with the sentence from 'tests' filled with the team's figures. When the data rules a cause out it is left off. A cause whose test is 'means' says that nothing is wrong, and the page always shows it, last. Before it come up to three others, or as many as 'most' says.\nEvery prompt runs in the same order, which page.mjs puts together from 'prompt': find out what is behind it, say what was found, propose one change, then wait for a yes. 'look' is what to read and count for this finding. Each action has up to two ways to do it, 'with' Grove and 'diy' without. Leave out 'with' where Grove does nothing about the finding. 'text' is what the reader sees. 'ask' is what the agent proposes, and 'yes' is what it does once the founder agrees. Nothing in 'look' or 'ask' may write, plan, build or change anything. A 'with' prompt also gets 'prompt.grove', unless it names another 'product'.\n'short' is the one link at the head of a group. Each card says what the report 'sees'. 'cause' is for one whose numbers show the reason, so it says what to do. 'problem' is for one whose numbers show only that something is off: it names the problem, lists what could be behind it and has the reader's agent find out, so it never carries steps, a link to one fix or an answer in its title. 'cards' holds the title, the steps and the \"Done when\" of every kind of action, with blanks in {braces}. The agent fills the blanks and never writes these sentences, so every report gives the same advice for the same finding. 'who' says who can act on it: 'product' for a choice about what to build or plan, 'engineering' for one that needs somebody who works in the code.",
+ "about": "What the report suggests for each kind of finding. Pages an agent should read go in the prompt, never on the page, and the .md address of a page on grovehq.com is the one an agent reads best. Check a linked page still has the part a prompt names before changing either.\n'causes' are possible reasons for the finding: [the cause, what you would see if it were true, its drawing, the test that can point to it or null, what to do if it is the cause, what an agent looks up to confirm it or rule it out]. Leave out a cause nobody could look up in the pull requests, the code, the tracker or the strategy, and one whose answer is the same as another's. scripts/causes.mjs holds the rule behind each test. When a rule holds for this team, the page shows that cause first, marked \"More likely\", with the sentence from 'tests' filled with the team's figures. When the data rules a cause out it is left off. A cause whose test is 'means' says that nothing is wrong, and the page always shows it, last. Before it come up to three others, or as many as 'most' says.\nEvery prompt runs in the same order, which page.mjs puts together from 'prompt': find out what is behind it, say what was found, propose one change, then wait for a yes. 'look' is what to read and count for this finding. Each action has one prompt, in 'do', for everyone: it works with any coding agent, and uses Grove only when the team plans there. 'text' is what the reader sees. 'ask' is what the agent proposes, and 'yes' is what it does once the founder agrees. Nothing in 'look' or 'ask' may write, plan, build or change anything. 'grove' in 'do' is what the agent does instead when the team plans in Grove, and it adds 'prompt.grove' to the reading. 'helps' is the line every reader sees where Grove does something about the finding, and the page that shows it. Where Grove helps only if the plan was the cause, the line starts with that condition. Leave both out where Grove does nothing about it.\n'short' is the one link at the head of a group. Each card says what the report 'sees'. 'cause' is for one whose numbers show the reason, so it says what to do. 'problem' is for one whose numbers show only that something is off: it names the problem, lists what could be behind it and has the reader's agent find out, so it never carries steps, a link to one fix or an answer in its title. 'cards' holds the title, the steps and the \"Done when\" of every kind of action, with blanks in {braces}. The agent fills the blanks and never writes these sentences, so every report gives the same advice for the same finding. 'who' says who can act on it: 'product' for a choice about what to build or plan, 'engineering' for one that needs somebody who works in the code.\n'read' on a card is what to read next, as [title, address, who wrote it]: one page of ours and two from somebody else. Use the page's own title, open every address before adding it, and never use one that asks for an email address first.",
  "less": {
   "causes": [
    [
@@ -36,13 +36,14 @@
    ]
   ],
   "look": "Read what the strategy lists as the next steps for {part}. For each one, say whether it is planned, being built, finished or not started. Then read what took the time instead.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "plan it in Grove: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+  "helps": {
+   "text": "Grove checks each new idea against your strategy, and flags what doesn’t fit before anyone builds it.",
+   "page": "https://grovehq.com/solutions/product-decisions"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it."
+   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
+   "grove": "if we plan in Grove, plan it there: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
   }
  },
  "mustdo": {
@@ -81,13 +82,14 @@
    ]
   ],
   "look": "List what still has to be done for {part}, with any date or risk behind each item. Say which are finished, under way or not started.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "plan it in Grove: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+  "helps": {
+   "text": "Grove checks each new idea against your strategy, and flags what doesn’t fit before anyone builds it.",
+   "page": "https://grovehq.com/solutions/product-decisions"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it."
+   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
+   "grove": "if we plan in Grove, plan it there: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
   }
  },
  "thin": {
@@ -126,13 +128,14 @@
    ]
   ],
   "look": "Read what the strategy lists as the next steps for {part}. For each one, say whether it is planned, being built, finished or not started. Then read what took the time instead.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "plan it in Grove: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+  "helps": {
+   "text": "Grove checks each new idea against your strategy, and flags what doesn’t fit before anyone builds it.",
+   "page": "https://grovehq.com/solutions/product-decisions"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it."
+   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
+   "grove": "if we plan in Grove, plan it there: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
   }
  },
  "fell": {
@@ -171,13 +174,14 @@
    ]
   ],
   "look": "Read what merged on {part} in the first {span} days and the last {span}. Say what was finished, and what is still open.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "plan it in Grove: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+  "helps": {
+   "text": "Grove checks each new idea against your strategy, and flags what doesn’t fit before anyone builds it.",
+   "page": "https://grovehq.com/solutions/product-decisions"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it."
+   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
+   "grove": "if we plan in Grove, plan it there: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
   }
  },
  "unplaced": {
@@ -216,13 +220,14 @@
    ]
   ],
   "look": "Read the pull requests on {part} and any plan behind them. Say what started this work, who it helps and what is left.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "draft the change to the strategy in Grove, or list the projects to finish and to archive. Show me the words before you save them."
+  "helps": {
+   "text": "Grove checks each new idea against your strategy, and flags what doesn’t fit before anyone builds it.",
+   "page": "https://grovehq.com/solutions/product-decisions"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "draft the change to the strategy, or list the work to finish and the work to drop. Show me the words before you save them."
+   "yes": "draft the change to the strategy, or list the work to finish and the work to drop. Show me the words before you save them.",
+   "grove": "if we plan in Grove, draft the change to the strategy in Grove, or list the projects to finish and to archive. Show me the words before you save them."
   }
  },
  "over": {
@@ -261,13 +266,14 @@
    ]
   ],
   "look": "Read the biggest pull requests on {part}. Say what they were for, what is left, and which of them could have waited.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "draft the change to the strategy in Grove, and show me before you save it."
+  "helps": {
+   "text": "Grove checks each new idea against your strategy, and flags what doesn’t fit before anyone builds it.",
+   "page": "https://grovehq.com/solutions/product-decisions"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "draft the change to the strategy, and show me before you save it."
+   "yes": "draft the change to the strategy, and show me before you save it.",
+   "grove": "if we plan in Grove, draft the change to the strategy in Grove, and show me before you save it."
   }
  },
  "grewbet": {
@@ -306,13 +312,14 @@
    ]
   ],
   "look": "Read what merged on {part} in the first {span} days and the last {span}. Say what is new.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "draft the change to the strategy in Grove, or list the projects to finish and to archive. Show me the words before you save them."
+  "helps": {
+   "text": "Grove checks each new idea against your strategy, and flags what doesn’t fit before anyone builds it.",
+   "page": "https://grovehq.com/solutions/product-decisions"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "draft the change to the strategy, or list the work to finish and the work to drop. Show me the words before you save them."
+   "yes": "draft the change to the strategy, or list the work to finish and the work to drop. Show me the words before you save them.",
+   "grove": "if we plan in Grove, draft the change to the strategy in Grove, or list the projects to finish and to archive. Show me the words before you save them."
   }
  },
  "order": {
@@ -351,13 +358,14 @@
    ]
   ],
   "look": "Read what the strategy says about the order of these two bets. Then read the biggest pull requests on each.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "draft the change to the strategy in Grove, or list the projects to finish and to archive. Show me the words before you save them."
+  "helps": {
+   "text": "Grove checks each new idea against your strategy, and flags what doesn’t fit before anyone builds it.",
+   "page": "https://grovehq.com/solutions/product-decisions"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "draft the change to the strategy, or list the work to finish and the work to drop. Show me the words before you save them."
+   "yes": "draft the change to the strategy, or list the work to finish and the work to drop. Show me the words before you save them.",
+   "grove": "if we plan in Grove, draft the change to the strategy in Grove, or list the projects to finish and to archive. Show me the words before you save them."
   }
  },
  "grew": {
@@ -396,13 +404,14 @@
    ]
   ],
   "look": "Read what merged on {part} in the first {span} days and the last {span}. Say what is new, and which bet each big project was for.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "draft the change to the strategy in Grove, or list the projects to finish and to archive. Show me the words before you save them."
+  "helps": {
+   "text": "Grove checks each new idea against your strategy, and flags what doesn’t fit before anyone builds it.",
+   "page": "https://grovehq.com/solutions/product-decisions"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "draft the change to the strategy, or list the work to finish and the work to drop. Show me the words before you save them."
+   "yes": "draft the change to the strategy, or list the work to finish and the work to drop. Show me the words before you save them.",
+   "grove": "if we plan in Grove, draft the change to the strategy in Grove, or list the projects to finish and to archive. Show me the words before you save them."
   }
  },
  "paused": {
@@ -441,13 +450,14 @@
    ]
   ],
   "look": "Read what the strategy says about the pause, then every pull request on {part} that began after {date}.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "draft the change to the strategy in Grove, or list the projects to finish and to archive. Show me the words before you save them."
+  "helps": {
+   "text": "Grove checks each new idea against your strategy, and flags what doesn’t fit before anyone builds it.",
+   "page": "https://grovehq.com/solutions/product-decisions"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "draft the change to the strategy, or list the work to finish and the work to drop. Show me the words before you save them."
+   "yes": "draft the change to the strategy, or list the work to finish and the work to drop. Show me the words before you save them.",
+   "grove": "if we plan in Grove, draft the change to the strategy in Grove, or list the projects to finish and to archive. Show me the words before you save them."
   }
  },
  "stopped": {
@@ -486,13 +496,14 @@
    ]
   ],
   "look": "Read the last pull requests on {part} and its plan or project. Say what was finished and what wasn’t.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "draft the change to the strategy in Grove, or list the projects to finish and to archive. Show me the words before you save them."
+  "helps": {
+   "text": "Grove checks each new idea against your strategy, and flags what doesn’t fit before anyone builds it.",
+   "page": "https://grovehq.com/solutions/product-decisions"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "draft the change to the strategy, or list the work to finish and the work to drop. Show me the words before you save them."
+   "yes": "draft the change to the strategy, or list the work to finish and the work to drop. Show me the words before you save them.",
+   "grove": "if we plan in Grove, draft the change to the strategy in Grove, or list the projects to finish and to archive. Show me the words before you save them."
   }
  },
  "runout": {
@@ -531,13 +542,14 @@
    ]
   ],
   "look": "For the last ten builds that finished, say what each builder started next, how long after, and whether it had a plan.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "plan it in Grove: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+  "helps": {
+   "text": "Grove plans the next project while the last one builds, so builders have work ready to start.",
+   "page": "https://grovehq.com/solutions/product-roadmap"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it."
+   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
+   "grove": "if we plan in Grove, plan it there: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
   }
  },
  "waiting": {
@@ -576,13 +588,14 @@
    ]
   ],
   "look": "List every plan marked ready and not started, with how long it has waited. Say whether it still matches the product today.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "update those projects in Grove."
+  "helps": {
+   "text": "Grove keeps your features and projects in order, with their status and owners, so everyone can see what to build first.",
+   "page": "https://grovehq.com/solutions/product-roadmap"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "update them where we keep our plans."
+   "yes": "update them where we keep our plans.",
+   "grove": "if we plan in Grove, update those projects in Grove."
   }
  },
  "little": {
@@ -621,7 +634,7 @@
    ]
   ],
   "look": "Measure how long checks, builds and setting up a new copy of the product take. Say which one costs builders the most time.",
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "yes": "show me the change before you make it."
   }
@@ -662,9 +675,14 @@
    ]
   ],
   "look": "Read the biggest pull requests that weren’t new work. Say what each was for and whether it was planned.",
-  "diy": {
+  "helps": {
+   "text": "Grove plans the next project while the last one builds, so builders have work ready to start.",
+   "page": "https://grovehq.com/solutions/product-roadmap"
+  },
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "draft the change to next month’s plan, and show me before you save it."
+   "yes": "draft the change to next month’s plan, and show me before you save it.",
+   "grove": "if we plan in Grove, make the change there, and show me before you save it."
   }
  },
  "toonew": {
@@ -703,9 +721,14 @@
    ]
   ],
   "look": "List the open bugs, updates and security warnings, with how long each has waited.",
-  "diy": {
+  "helps": {
+   "text": "Grove plans the next project while the last one builds, so builders have work ready to start.",
+   "page": "https://grovehq.com/solutions/product-roadmap"
+  },
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "write it up as the next planned project, and show me before you save it."
+   "yes": "write it up as the next planned project, and show me before you save it.",
+   "grove": "if we plan in Grove, make the change there, and show me before you save it."
   }
  },
  "upkeep": {
@@ -760,16 +783,15 @@
    ]
   ],
   "look": "Read the fixes and upkeep merged in the last {span} days. Sort each into: something broke, a routine update, or a job with an end. Give the count and the builder time for each, and say if you sampled.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "ask": "Say how much builder time the change would free.",
-   "yes": "add that rule on a branch and show me before it merges.",
-   "product": "Trellis"
+  "helps": {
+   "text": "If builders had nothing ready to start on, Grove plans the next project while the last one builds.",
+   "page": "https://grovehq.com/solutions/product-roadmap"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "ask": "Say how much builder time the change would free.",
-   "yes": "add that check on a branch and show me before it merges."
+   "yes": "add that check on a branch and show me before it merges.",
+   "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
   }
  },
  "invest": {
@@ -824,10 +846,15 @@
    ]
   ],
   "look": "Read the platform work merged in the last {span} days and what is still open. For each project, say what it was for, whether it worked and what is left.",
-  "diy": {
+  "helps": {
+   "text": "If builders had nothing ready to start on, Grove plans the next project while the last one builds.",
+   "page": "https://grovehq.com/solutions/product-roadmap"
+  },
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "ask": "Say how much builder time the change would free.",
-   "yes": "draft the change to our plans, and show me before you save it."
+   "yes": "draft the change to our plans, and show me before you save it.",
+   "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
   }
  },
  "rework": {
@@ -874,15 +901,15 @@
    ]
   ],
   "look": "Read the biggest replacements first, each beside the work it replaced. Say what was replaced, and why.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "ask": "Say how much replaced code the change would have avoided.",
-   "yes": "if it belongs in a plan, add it to the next planned work here in Grove. If not, show me the change first."
+  "helps": {
+   "text": "If the first version missed something, Grove raises the edge cases in the plan, before anyone builds.",
+   "page": "https://grovehq.com/solutions/product-requirements"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "ask": "Say how much replaced code the change would have avoided.",
-   "yes": "draft that change and show me before you save it."
+   "yes": "draft that change and show me before you save it.",
+   "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
   }
  },
  "repeat": {
@@ -937,15 +964,15 @@
    ]
   ],
   "look": "Read the fixes to this part, newest first. For each, say what was wrong in a few words, then group the ones that are alike.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "ask": "Say how many of these fixes it would have stopped at most.",
-   "yes": "plan it in Grove: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+  "helps": {
+   "text": "If the bugs come from cases the plan left out, Grove raises those cases before anyone builds.",
+   "page": "https://grovehq.com/solutions/product-requirements"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "ask": "Say how many of these fixes it would have stopped at most.",
-   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it."
+   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
+   "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
   }
  },
  "planless": {
@@ -976,13 +1003,14 @@
    ]
   ],
   "look": "For each project, search the tracker, decision documents, issues and chat links for anything written before the first commit. Include documents a pull request only names. Sort the projects into: plan found, plan written late, too small to need one, and no plan. Report anything found, so the score can be corrected.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "show me the words of the rule and where our agents would read it, outside any section a tool rewrites. Then draft the plan in Grove for the next project it covers."
+  "helps": {
+   "text": "Your team makes the decisions in Grove, and it writes the spec from them before the build.",
+   "page": "https://grovehq.com/solutions/product-requirements"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "write the rule where our agents read it, such as AGENTS.md or CLAUDE.md. Show me the words first."
+   "yes": "write the rule where our agents read it, such as AGENTS.md or CLAUDE.md. Show me the words first.",
+   "grove": "if we plan in Grove, show me the words of the rule and where our agents would read it, outside any section a tool rewrites. Then draft the plan in Grove for the next project it covers."
   }
  },
  "findplans": {
@@ -1013,13 +1041,14 @@
    ]
   ],
   "look": "Search the tracker, documents, other repositories and issues for plans that match the projects listed. If you find some, tell me where and how to add them, so the report can be updated. If you find none, say where you looked.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "show me the words of the rule and where our agents would read it, outside any section a tool rewrites. Then draft the plan in Grove for the next project it covers."
+  "helps": {
+   "text": "Your team makes the decisions in Grove, and it writes the spec from them before the build.",
+   "page": "https://grovehq.com/solutions/product-requirements"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "write the rule where our agents read it, such as AGENTS.md or CLAUDE.md. Show me the words first."
+   "yes": "write the rule where our agents read it, such as AGENTS.md or CLAUDE.md. Show me the words first.",
+   "grove": "if we plan in Grove, show me the words of the rule and where our agents would read it, outside any section a tool rewrites. Then draft the plan in Grove for the next project it covers."
   }
  },
  "gaps": {
@@ -1050,13 +1079,14 @@
    ]
   ],
   "look": "Read the unclear plans. For each, list what is missing, look for the answer in what it links to, and say whether the gap caused a question or a fix later.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "make that change, and raise what the next plan still leaves open as threads in Grove."
+  "helps": {
+   "text": "Grove checks each plan against your code, and raises the edge cases before anyone builds.",
+   "page": "https://grovehq.com/solutions/product-requirements"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "make that change where we keep our plans, and show me the words first."
+   "yes": "make that change where we keep our plans, and show me the words first.",
+   "grove": "if we plan in Grove, make that change, and raise what the next plan still leaves open as threads in Grove."
   }
  },
  "parallel": {
@@ -1095,9 +1125,14 @@
    ]
   ],
   "look": "Take ten building days with one pull request in progress. Check what else was planned and ready, whether it touched the same files, and whether the project lets two copies run at once. List what only the team can tell you as questions.",
-  "diy": {
+  "helps": {
+   "text": "If builders had nothing ready to start on, Grove plans the next project while the last one builds.",
+   "page": "https://grovehq.com/solutions/product-roadmap"
+  },
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "read “Bottleneck 2: Parallelism is the new norm” on https://grovehq.com/blog/software-factory.md, then show me the setup before you build it."
+   "yes": "read “Bottleneck 2: Parallelism is the new norm” on https://grovehq.com/blog/software-factory.md, then show me the setup before you build it.",
+   "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
   }
  },
  "parallellater": {
@@ -1128,7 +1163,7 @@
    ]
   ],
   "look": "Take ten pull requests that waited longest for review. Check what their builders started or merged while waiting, and how many people reviewed. Say whether slow reviews are holding back new work.",
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "yes": "read “Bottleneck 2: Parallelism is the new norm” on https://grovehq.com/blog/software-factory.md, then show me the setup before you build it."
   }
@@ -1169,9 +1204,14 @@
    ]
   ],
   "look": "Take the ten slowest builds. List the gaps between commits, and mark which cover a night or weekend. For the rest, look for an open question, a failed check or other work merged in the gap. Say “can’t be told” where nothing shows it.",
-  "diy": {
+  "helps": {
+   "text": "If they waited on a decision, your agent can raise it in Grove, and the answer goes back into the spec.",
+   "page": "https://grovehq.com/solutions/product-decisions"
+  },
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "show me the change before you make it."
+   "yes": "show me the change before you make it.",
+   "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
   }
  },
  "slowbig": {
@@ -1210,9 +1250,14 @@
    ]
   ],
   "look": "Take the ten slowest big builds. List the longest gap in each and what happened during it. Then say whether each held separate things, and whether splitting it would have shown customers something sooner.",
-  "diy": {
+  "helps": {
+   "text": "If they held several things, Grove splits a feature into small projects that ship on their own.",
+   "page": "https://grovehq.com/spec-driven-development"
+  },
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "show me the change before you make it."
+   "yes": "show me the change before you make it.",
+   "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
   }
  },
  "size": {
@@ -1243,13 +1288,14 @@
    ]
   ],
   "look": "Read the ten biggest recent pull requests. Split the lines into product code, tests, docs and moved code. List the separate things each one did, and compare them with what its plan or description asked for.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "set the projects up in Grove beside the original."
+  "helps": {
+   "text": "If they held several things, Grove splits a feature into small projects that ship on their own.",
+   "page": "https://grovehq.com/spec-driven-development"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "write the projects up where we keep our plans. Show me the draft first."
+   "yes": "write the projects up where we keep our plans. Show me the draft first.",
+   "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
   }
  },
  "smaller": {
@@ -1288,13 +1334,14 @@
    ]
   ],
   "look": "Read the ten biggest changes that needed a fix, and ten of similar size that didn’t. Count product code apart from tests and docs. Say whether each held several things, which part it touched, and whether splitting it would have prevented the fix.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "set the projects up in Grove beside the original."
+  "helps": {
+   "text": "If they held several things, Grove splits a feature into small projects that ship on their own.",
+   "page": "https://grovehq.com/spec-driven-development"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "write the projects up where we keep our plans. Show me the draft first."
+   "yes": "write the projects up where we keep our plans. Show me the draft first.",
+   "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
   }
  },
  "smallwait": {
@@ -1325,13 +1372,14 @@
    ]
   ],
   "look": "Compare the ten big changes that waited longest with ten small ones. For each, check when it was ready, when someone was asked, and how many people could have reviewed it.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "set the projects up in Grove beside the original."
+  "helps": {
+   "text": "If the big changes waited longest, Grove splits a feature into small projects that ship on their own.",
+   "page": "https://grovehq.com/spec-driven-development"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "write the projects up where we keep our plans. Show me the draft first."
+   "yes": "write the projects up where we keep our plans. Show me the draft first.",
+   "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
   }
  },
  "late": {
@@ -1370,9 +1418,14 @@
    ]
   ],
   "look": "Read the last ten fixes beside the work they fixed. For each, say what was wrong, how soon it was fixed, and what would have caught it. Check the original pull request for a test run, preview or screenshot before saying nobody tried it.",
-  "diy": {
+  "helps": {
+   "text": "If the plan missed a case, Grove checks each plan against your code and raises the edge cases first.",
+   "page": "https://grovehq.com/solutions/product-requirements"
+  },
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "show me the check or the instruction before you add it."
+   "yes": "show me the check or the instruction before you add it.",
+   "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
   }
  },
  "pile": {
@@ -1411,10 +1464,15 @@
    ]
   ],
   "look": "List the open pull requests, oldest first. Leave out drafts and outside contributors. For each, give its age, its last activity and what it needs to finish.",
-  "diy": {
+  "helps": {
+   "text": "If they waited on a decision, your agent can raise it in Grove, and the answer goes back into the spec.",
+   "page": "https://grovehq.com/solutions/product-decisions"
+  },
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "ask": "Say which to finish and which to close, and close nothing without my yes.",
-   "yes": "close or finish only the ones I agree to."
+   "yes": "close or finish only the ones I agree to.",
+   "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
   }
  },
  "slower": {
@@ -1462,9 +1520,14 @@
   ],
   "most": 4,
   "look": "Take the 20 slowest first reviews from the last {span} days and 20 from the first {span}. For each, note when it was ready, when AI finished, the author’s last change, when a person was asked and when they answered. Say which step grew.",
-  "diy": {
+  "helps": {
+   "text": "If the big changes waited longest, Grove splits a feature into small projects that ship on their own.",
+   "page": "https://grovehq.com/spec-driven-development"
+  },
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "read “Combine human and automated reviews” on https://grovehq.com/blog/software-factory.md, then show me the exact settings and files before you change them."
+   "yes": "read “Combine human and automated reviews” on https://grovehq.com/blog/software-factory.md, then show me the exact settings and files before you change them.",
+   "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
   }
  },
  "slowfirst": {
@@ -1512,9 +1575,14 @@
   ],
   "most": 4,
   "look": "Take the 20 pull requests that waited longest for a person. For each, note when it was ready, when AI finished, the author’s last change, when a person was asked and when they answered. Say which step took longest.",
-  "diy": {
+  "helps": {
+   "text": "If the big changes waited longest, Grove splits a feature into small projects that ship on their own.",
+   "page": "https://grovehq.com/spec-driven-development"
+  },
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "read “Combine human and automated reviews” on https://grovehq.com/blog/software-factory.md, then show me the exact settings and files before you change them."
+   "yes": "read “Combine human and automated reviews” on https://grovehq.com/blog/software-factory.md, then show me the exact settings and files before you change them.",
+   "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
   }
  },
  "approve": {
@@ -1553,13 +1621,14 @@
    ]
   ],
   "look": "Read the ten pull requests that spent longest between first review and approval. Split each into time the author was working and time the reviewer was. Sort the comments by topic.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "raise the question as a thread on that work in Grove, and tell me who should answer it."
+  "helps": {
+   "text": "If reviewers keep asking what the plan left open, Grove gets those questions answered before the build.",
+   "page": "https://grovehq.com/solutions/product-decisions"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "draft that line of the plan, or that check, and show me before you add it."
+   "yes": "draft that line of the plan, or that check, and show me before you add it.",
+   "grove": "if the cause was in the plan and we plan in Grove, put the change there, in the project that covers it or a new one, and show me before you save it."
   }
  },
  "merge": {
@@ -1598,7 +1667,7 @@
    ]
   ],
   "look": "Take the 20 pull requests that waited longest between approval and merge. Start from the last commit if it came after approval. Say what each one waited on.",
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "yes": "tell me each setting to change and where. Change only the ones I agree to."
   }
@@ -1639,7 +1708,7 @@
    ]
   ],
   "look": "Take the 20 pull requests that took longest from ready to merged. No person reviews here, so look at the AI review, the checks, the commits and the merge.",
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "yes": "tell me each setting to change and where. Change only the ones I agree to."
   }
@@ -1680,11 +1749,7 @@
    ]
   ],
   "look": "Take 20 pull requests with no AI review. For each, look at the reviewer’s settings, its checks and its comments, and say why it has none.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "write it up as a project in Grove, and show me before anyone builds it."
-  },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "yes": "show me the file or setting before you change it."
   }
@@ -1717,11 +1782,7 @@
    ]
   ],
   "look": "Take 20 pull requests where a person reviewed first. Say when each was asked for, when AI finished, and how many of the person’s comments AI also made.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "write it up as a project in Grove, and show me before anyone builds it."
-  },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "yes": "show me the file or setting before you change it."
   }
@@ -1762,11 +1823,7 @@
    ]
   ],
   "look": "Take the 20 longest waits between the last change and approval. Say if the author asked again, when, and if the reviewer had anything more to say.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "write it up as a project in Grove, and show me before anyone builds it."
-  },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "yes": "show me the file or setting before you change it."
   }
@@ -1799,11 +1856,7 @@
    ]
   ],
   "look": "Read 20 recent pull requests with short descriptions. For each, say if a reviewer could tell what it does and why, and if they had to ask.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "write it up as a project in Grove, and show me before anyone builds it."
-  },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "yes": "show me the lines before you add them to the agent’s instructions, such as CLAUDE.md or AGENTS.md."
   }
@@ -1844,11 +1897,7 @@
    ]
   ],
   "look": "List the pull requests that merged with no approval, largest change first. For each, say what risky code it changed and what checked it: a person, AI, a test or nothing.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "write it up as a project in Grove, and show me before anyone builds it."
-  },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "yes": "show me the file or setting before you change it."
   }
@@ -1881,11 +1930,7 @@
    ]
   ],
   "look": "Take 20 recent pull requests that opened as ready. Say how many had more commits after that, and what those fixed.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "write it up as a project in Grove, and show me before anyone builds it."
-  },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "yes": "show me the lines before you add them to the agent’s instructions, such as CLAUDE.md or AGENTS.md."
   }
@@ -1926,11 +1971,7 @@
    ]
   ],
   "look": "Take 20 recent pull requests that changed what people see or do. For each, say how it was tried before it merged, and what shows that.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "write it up as a project in Grove, and show me before anyone builds it."
-  },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "yes": "set it up for one pull request first, and show me it working."
   }
@@ -1963,11 +2004,7 @@
    ]
   ],
   "look": "For each repository, list what runs on every pull request, and if a failure stops the merge. Look for {missing} by what a check does, not by its name.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "write it up as a project in Grove, and show me before anyone builds it."
-  },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "yes": "show me the file or setting before you change it."
   }
@@ -2000,11 +2037,7 @@
    ]
   ],
   "look": "List the three mistakes we could least afford, such as a page with no sign-in check, or one customer seeing another’s data. For each, say what would stop it today.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "write it up as a project in Grove, and show me before anyone builds it."
-  },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "yes": "show me the file or setting before you change it."
   }
@@ -2037,11 +2070,7 @@
    ]
   ],
   "look": "See where colors, sizes and components are defined. Read ten recent screen changes and count the places that go around them.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "write it up as a project in Grove, and show me before anyone builds it."
-  },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "yes": "show me the file or setting before you change it."
   }
@@ -2082,11 +2111,7 @@
    ]
   ],
   "look": "List the files that decide what a pull request must pass. For each, say who could change it alone, without naming anyone, and how often it changed in this report’s days.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "write it up as a project in Grove, and show me before anyone builds it."
-  },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "yes": "show me the file or setting before you change it."
   }
@@ -2119,11 +2144,7 @@
    ]
   ],
   "look": "Read each line that switched a check off. Leave out lines that were only moved or replaced. Say which check it was, the reason given and if the reason holds.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "write it up as a project in Grove, and show me before anyone builds it."
-  },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "yes": "show me the file or setting before you change it."
   }
@@ -2164,39 +2185,40 @@
    ]
   ],
   "look": "Read what the strategy says about {part}, then what has merged and what is planned there. Say where the two differ.",
-  "with": {
-   "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "plan it in Grove: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+  "helps": {
+   "text": "Grove checks each new idea against your strategy, and flags what doesn’t fit before anyone builds it.",
+   "page": "https://grovehq.com/solutions/product-decisions"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it."
+   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
+   "grove": "if we plan in Grove, plan it there: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
   }
  },
  "split": {
   "look": "For each bet, list what merged in the last {span} days and what is planned next.",
-  "with": {
-   "text": "Your agent finds what set the split today, then proposes a share for each bet. Once you agree, it adds them to your strategy in Grove.",
-   "ask": "Propose a share of builder time for each bet, and what gets less.",
-   "yes": "draft the change to the strategy in Grove, and show me before you save it."
+  "helps": {
+   "text": "Grove asks what a head of product would, and writes your strategy from your answers. Every idea is then checked against it.",
+   "page": "https://grovehq.com/solutions/product-decisions"
   },
-  "diy": {
+  "do": {
    "text": "Your agent finds what set the split today, then proposes a share for each bet.",
    "ask": "Propose a share of builder time for each bet, and what gets less.",
-   "yes": "draft the change to the strategy, and show me before you save it."
+   "yes": "draft the change to the strategy, and show me before you save it.",
+   "grove": "if we plan in Grove, draft the change to the strategy in Grove, and show me before you save it."
   }
  },
  "nobets": {
   "look": "Read the biggest pull requests in the three parts that took the most time. For each part, say what a customer can now do that they couldn’t before.",
-  "with": {
-   "text": "Your agent finds what your team bet on in practice, then proposes three bets. Once you agree, it writes them up in Grove.",
-   "ask": "Propose up to three bets. Write each as what should change, for whom, and how we’d know. Say what gets no time.",
-   "yes": "draft them as the strategy in Grove, and show me before you save it."
+  "helps": {
+   "text": "Grove asks what a head of product would, and writes your strategy from your answers. Every idea is then checked against it.",
+   "page": "https://grovehq.com/solutions/product-decisions"
   },
-  "diy": {
+  "do": {
    "text": "Your agent finds what your team bet on in practice, then proposes three bets.",
    "ask": "Propose up to three bets. Write each as what should change, for whom, and how we’d know. Say what gets no time.",
-   "yes": "read “Own the bets” on https://grovehq.com/founder-led-product-management.md, then draft them as one page and show me before you save it."
+   "yes": "read “Own the bets” on https://grovehq.com/founder-led-product-management.md, then draft them as one page and show me before you save it.",
+   "grove": "if we plan in Grove, draft them as the strategy in Grove, and show me before you save it."
   }
  },
  "plangap": {
@@ -2227,29 +2249,19 @@
    ]
   ],
   "look": "Read the plans that fall short. For each, say what it leaves out about {gap}, and whether that caused a question, a fix or a change later.",
-  "with": {
-   "text": "Your agent finds why plans leave this out, then proposes the one thing to change. Once you agree, it adds the open questions in Grove.",
-   "ask": "Propose the one change that would have filled the gap in most of these plans. Show it on the plan that is next to be built.",
-   "yes": "make that change, and raise what the next plan still leaves open as threads in Grove."
+  "helps": {
+   "text": "Grove checks each plan against your code, and raises the edge cases before anyone builds.",
+   "page": "https://grovehq.com/solutions/product-requirements"
   },
-  "diy": {
+  "do": {
    "text": "Your agent finds why plans leave this out, then proposes the one thing to change.",
    "ask": "Propose the one change that would have filled the gap in most of these plans. Show it on the plan that is next to be built.",
-   "yes": "make that change where we keep our plans, and show me the words first."
+   "yes": "make that change where we keep our plans, and show me the words first.",
+   "grove": "if we plan in Grove, make that change, and raise what the next plan still leaves open as threads in Grove."
   }
  },
  "settled": {
   "look": "List the fixes to this part in the last {span} days and the {span} before, and say what each one fixed.",
-  "with": {
-   "text": "Your agent checks last month’s fixes and tells you if it has settled.",
-   "ask": "If it has settled, propose leaving it alone. If not, name the kind of fix that keeps coming back and the one change that would stop it. Check what is planned for this part in Grove first.",
-   "yes": "if we agreed to leave it alone, tell me what to look at next month, and do nothing else. If we agreed a change, plan it in Grove: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
-  },
-  "diy": {
-   "text": "Your agent checks last month’s fixes and tells you if it has settled.",
-   "ask": "If it has settled, propose leaving it alone. If not, name the kind of fix that keeps coming back and the one change that would stop it.",
-   "yes": "if we agreed to leave it alone, tell me what to look at next month, and do nothing else. If we agreed a change, read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it."
-  },
   "causes": [
    [
     "The cause was fixed",
@@ -2275,7 +2287,17 @@
     "Pick up the oldest.",
     "count the open bugs for this part, and how old they are."
    ]
-  ]
+  ],
+  "helps": {
+   "text": "If the bugs come from cases the plan left out, Grove raises those cases before anyone builds.",
+   "page": "https://grovehq.com/solutions/product-requirements"
+  },
+  "do": {
+   "text": "Your agent checks last month’s fixes and tells you if it has settled.",
+   "ask": "If it has settled, propose leaving it alone. If not, name the kind of fix that keeps coming back and the one change that would stop it.",
+   "yes": "if we agreed to leave it alone, tell me what to look at next month, and do nothing else. If we agreed a change, read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
+   "grove": "if we plan in Grove, if we agreed to leave it alone, tell me what to look at next month, and do nothing else. If we agreed a change, plan it in Grove: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+  }
  },
  "room": {
   "short": [
@@ -2309,28 +2331,28 @@
    ]
   ],
   "look": "Find everything already written or built for this, and say how far it has got.",
-  "with": {
-   "text": "Your agent checks what already exists for this, then proposes the first step. Once you agree, it plans it in Grove.",
-   "ask": "Name the first project to plan, what a customer could do once it ships, and what it needs decided.",
-   "yes": "plan it in Grove: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+  "helps": {
+   "text": "Grove plans the next project while the last one builds, so builders have work ready to start.",
+   "page": "https://grovehq.com/solutions/product-roadmap"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks what already exists for this, then proposes the first step. Once you agree, it writes the plan with you.",
    "ask": "Name the first project to plan, what a customer could do once it ships, and what it needs decided.",
-   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it."
+   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
+   "grove": "if we plan in Grove, plan it there: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
   }
  },
  "next": {
   "look": "Read what the strategy lists for this bet and what has shipped toward it. Then find what customers have asked for next.",
-  "with": {
-   "text": "Your agent checks what already exists for this, then proposes the first step. Once you agree, it plans it in Grove.",
-   "ask": "Name the first project to plan or finish, what a customer could do once it ships, and which work gives up the time.",
-   "yes": "plan it in Grove: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
+  "helps": {
+   "text": "Grove plans the next project while the last one builds, so builders have work ready to start.",
+   "page": "https://grovehq.com/solutions/product-roadmap"
   },
-  "diy": {
+  "do": {
    "text": "Your agent checks what already exists for this, then proposes the first step. Once you agree, it writes the plan with you.",
    "ask": "Name the first project to plan or finish, what a customer could do once it ships, and which work gives up the time.",
-   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it."
+   "yes": "read “What a good spec needs” on https://grovehq.com/spec-driven-development.md, interview me, and write the plan from https://grovehq.com/examples/prd/template.md. Show me the draft before you save it.",
+   "grove": "if we plan in Grove, plan it there: in the project that already covers it if there is one, or in a new one if not. Put in what you found, the outcome and what done looks like, and raise each open question as a thread."
   }
  },
  "new": {
@@ -2347,7 +2369,7 @@
   "report": "Tell me what you found, in plain words anyone on the team would follow, and with counts. If it’s none of these causes, say what it is. If the report is wrong, or nothing needs to change, say so and stop there.",
   "propose": "Then stop and wait for my yes.",
   "shape": "Make one proposal: what would change, where, and how we’d know it worked. If a plan already covers it, propose finishing that, not a new one.",
-  "grove": "Read our projects in Grove too, through its connector, or grove commands that only read, such as grove project list. Check it’s the workspace for this product. If you have neither, carry on, and tell me how to connect it (https://help.grovehq.com/en/articles/17568017-use-grove-s-mcp-server-with-claude-chatgpt-and-other-assistants) or start with two weeks free (https://grovehq.com/pricing).",
+  "grove": "If our plans are in Grove, read them there too, through its connector or grove commands that only read, such as grove project list. Check it’s the workspace for this product.",
   "end": "Ask me one question at a time. Building anything is a separate yes.",
   "problem": {
    "open": "My software factory audit found a problem, but not its cause: {title}.",
@@ -2453,12 +2475,25 @@
    "decide": "Choose the next thing a customer should be able to do, and add it to the strategy.",
    "plan": "Write the spec for it, with one product lead: what has to be true when it ships, the rules and the screens.",
    "done": "the strategy names its next step, or the share you expect has changed",
-   "post": [
-    "One plan for the feature, then one project at a time",
-    "https://grovehq.com/blog/prd-template#how-do-you-write-a-prd-for-coding-agents"
-   ],
    "sees": "cause",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "A PRD template for coding agents",
+     "https://grovehq.com/blog/prd-template",
+     "Grove"
+    ],
+    [
+     "Place Your Bets",
+     "https://basecamp.com/shapeup/2.3-chapter-09",
+     "Basecamp"
+    ],
+    [
+     "Product Strategy: Focus",
+     "https://www.svpg.com/product-strategy-focus/",
+     "Silicon Valley Product Group"
+    ]
+   ]
   },
   "split": {
    "when": "The founder has not said how much time each bet should get.",
@@ -2468,7 +2503,24 @@
    "plan": "Check next month’s plan against it.",
    "done": "the strategy gives each bet a share, and next month’s plan matches it",
    "sees": "cause",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "The bottleneck isn’t the PM, it’s who gets to decide",
+     "https://grovehq.com/blog/who-gets-to-decide",
+     "Grove"
+    ],
+    [
+     "Product Strategy: Overview",
+     "https://www.svpg.com/product-strategy-overview/",
+     "Silicon Valley Product Group"
+    ],
+    [
+     "The Betting Table",
+     "https://basecamp.com/shapeup/2.2-chapter-08",
+     "Basecamp"
+    ]
+   ]
   },
   "nobets": {
    "when": "No bets were named.",
@@ -2478,7 +2530,24 @@
    "plan": "Write down three bets, then run this report against them.",
    "done": "the report shows how much time went on each of them",
    "sees": "cause",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "The bottleneck isn’t the PM, it’s who gets to decide",
+     "https://grovehq.com/blog/who-gets-to-decide",
+     "Grove"
+    ],
+    [
+     "Product Strategy: Overview",
+     "https://www.svpg.com/product-strategy-overview/",
+     "Silicon Valley Product Group"
+    ],
+    [
+     "The Betting Table",
+     "https://basecamp.com/shapeup/2.2-chapter-08",
+     "Basecamp"
+    ]
+   ]
   },
   "settled": {
    "when": "A part that kept being fixed, whose fixes have already dropped.",
@@ -2486,7 +2555,24 @@
    "ask": "Check that the fixes to {part} have really stopped, and only act if they haven’t.",
    "decide": "Hold off planning it again. Look at its fixes next month, and plan it as a whole only if they are back.",
    "done": "another month goes by with few fixes there",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Speed up code reviews by derisking them",
+     "https://grovehq.com/blog/trellis-open-source",
+     "Grove"
+    ],
+    [
+     "Postmortem Culture: Learning from Failure",
+     "https://sre.google/sre-book/postmortem-culture/",
+     "Google"
+    ],
+    [
+     "Test automation",
+     "https://dora.dev/capabilities/test-automation/",
+     "DORA"
+    ]
+   ]
   },
   "plangap": {
    "when": "Plan quality scores low, and one missing answer alone would turn at least a quarter of the unclear plans clear.",
@@ -2496,7 +2582,24 @@
    "plan": "Add {gap} before the build starts. Then add the question to whatever you plan from, so the next plan asks it too.",
    "done": "at least {target}% of new work starts from a clear plan",
    "sees": "cause",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "A PRD template for coding agents",
+     "https://grovehq.com/blog/prd-template",
+     "Grove"
+    ],
+    [
+     "Risks and Rabbit Holes",
+     "https://basecamp.com/shapeup/1.4-chapter-05",
+     "Basecamp"
+    ],
+    [
+     "Making sure your issues are well-scoped",
+     "https://docs.github.com/en/copilot/tutorials/cloud-agent/get-the-best-results",
+     "GitHub Docs"
+    ]
+   ]
   },
   "less": {
    "when": "A bet that got less of the time than the founder wants, unless every step the strategy lists for it is done.",
@@ -2504,7 +2607,24 @@
    "title": "{part} got less time than you wanted",
    "ask": "It got {share}% of builder time and you expected {ideal}%. Find out why before you change anything.",
    "done": "you know why, and either its time is rising or the share you expect has changed",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "The bottleneck isn’t the PM, it’s who gets to decide",
+     "https://grovehq.com/blog/who-gets-to-decide",
+     "Grove"
+    ],
+    [
+     "Product Strategy: Focus",
+     "https://www.svpg.com/product-strategy-focus/",
+     "Silicon Valley Product Group"
+    ],
+    [
+     "The Betting Table",
+     "https://basecamp.com/shapeup/2.2-chapter-08",
+     "Basecamp"
+    ]
+   ]
   },
   "mustdo": {
    "when": "Work that has to be done anyway, such as security or billing, that got less time than expected.",
@@ -2512,7 +2632,24 @@
    "title": "{part} got less time than you wanted",
    "ask": "It got {share}% of builder time and you expected {ideal}%. Find out whether anything here is late or at risk.",
    "done": "you know what is due and when, and nothing is late without a plan",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "The bottleneck isn’t the PM, it’s who gets to decide",
+     "https://grovehq.com/blog/who-gets-to-decide",
+     "Grove"
+    ],
+    [
+     "Product Strategy: Focus",
+     "https://www.svpg.com/product-strategy-focus/",
+     "Silicon Valley Product Group"
+    ],
+    [
+     "The Betting Table",
+     "https://basecamp.com/shapeup/2.2-chapter-08",
+     "Basecamp"
+    ]
+   ]
   },
   "thin": {
    "when": "A bet that got under 5% of the time, where the founder gave no split.",
@@ -2520,7 +2657,24 @@
    "title": "{part} got little time",
    "ask": "It got {share}% of builder time. Find out whether that is what you meant.",
    "done": "you know why, and the strategy says how much time it should get",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "The bottleneck isn’t the PM, it’s who gets to decide",
+     "https://grovehq.com/blog/who-gets-to-decide",
+     "Grove"
+    ],
+    [
+     "Product Strategy: Focus",
+     "https://www.svpg.com/product-strategy-focus/",
+     "Silicon Valley Product Group"
+    ],
+    [
+     "The Betting Table",
+     "https://basecamp.com/shapeup/2.2-chapter-08",
+     "Basecamp"
+    ]
+   ]
   },
   "fell": {
    "when": "A bet or a part of the product that gets much less time than it did, where the founder gave no split.",
@@ -2528,7 +2682,24 @@
    "title": "{part} gets less time than it did",
    "ask": "It went from {from}% to {to}% of builder time. Find out whether you meant that.",
    "done": "you know why, and whether it should get more time again",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "The bottleneck isn’t the PM, it’s who gets to decide",
+     "https://grovehq.com/blog/who-gets-to-decide",
+     "Grove"
+    ],
+    [
+     "Product Strategy: Focus",
+     "https://www.svpg.com/product-strategy-focus/",
+     "Silicon Valley Product Group"
+    ],
+    [
+     "The Betting Table",
+     "https://basecamp.com/shapeup/2.2-chapter-08",
+     "Basecamp"
+    ]
+   ]
   },
   "unplaced": {
    "when": "New work that no bet covers.",
@@ -2536,7 +2707,24 @@
    "title": "{part} took {share}% of the time and isn’t in your strategy",
    "ask": "Find out what this work is for, then decide whether it belongs in the strategy.",
    "done": "the strategy says what it is for, or you have agreed when it ends",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "There are no more easy builds",
+     "https://grovehq.com/blog/small-ui-fixes-coding-agents",
+     "Grove"
+    ],
+    [
+     "Product Strategy: Focus",
+     "https://www.svpg.com/product-strategy-focus/",
+     "Silicon Valley Product Group"
+    ],
+    [
+     "Bets, Not Backlogs",
+     "https://basecamp.com/shapeup/2.1-chapter-07",
+     "Basecamp"
+    ]
+   ]
   },
   "over": {
    "when": "A bet that got more time than the founder wants, and still does in the last period.",
@@ -2544,7 +2732,24 @@
    "title": "{part} got more time than you wanted",
    "ask": "It got {share}% of builder time and you expected {ideal}%. Find out why before you move any of it.",
    "done": "you know why, and either its time is falling or the share you expect has changed",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "The bottleneck isn’t the PM, it’s who gets to decide",
+     "https://grovehq.com/blog/who-gets-to-decide",
+     "Grove"
+    ],
+    [
+     "Product Strategy: Focus",
+     "https://www.svpg.com/product-strategy-focus/",
+     "Silicon Valley Product Group"
+    ],
+    [
+     "The Betting Table",
+     "https://basecamp.com/shapeup/2.2-chapter-08",
+     "Basecamp"
+    ]
+   ]
   },
   "grewbet": {
    "when": "A bet that takes much more time than it did, where the founder gave no split.",
@@ -2552,7 +2757,24 @@
    "title": "{part} takes much more time than it did",
    "ask": "It went from {from}% to {to}% of builder time. Find out whether you meant that.",
    "done": "the strategy says how much time it should get",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "The bottleneck isn’t the PM, it’s who gets to decide",
+     "https://grovehq.com/blog/who-gets-to-decide",
+     "Grove"
+    ],
+    [
+     "Product Strategy: Focus",
+     "https://www.svpg.com/product-strategy-focus/",
+     "Silicon Valley Product Group"
+    ],
+    [
+     "The Betting Table",
+     "https://basecamp.com/shapeup/2.2-chapter-08",
+     "Basecamp"
+    ]
+   ]
   },
   "order": {
    "when": "A bet the founder ranked above another that got more time, where the founder gave no split.",
@@ -2560,7 +2782,24 @@
    "title": "{part} got less time than a bet you ranked below it",
    "ask": "It got {share}% of builder time and {other} got {share2}%. Find out why before you change the order.",
    "done": "you know why, and the strategy says which bet comes first",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "The bottleneck isn’t the PM, it’s who gets to decide",
+     "https://grovehq.com/blog/who-gets-to-decide",
+     "Grove"
+    ],
+    [
+     "Product Strategy: Focus",
+     "https://www.svpg.com/product-strategy-focus/",
+     "Silicon Valley Product Group"
+    ],
+    [
+     "The Betting Table",
+     "https://basecamp.com/shapeup/2.2-chapter-08",
+     "Basecamp"
+    ]
+   ]
   },
   "grew": {
    "when": "A part of the product that takes much more time than it did, mostly not for a bet.",
@@ -2568,7 +2807,24 @@
    "title": "{part} takes much more time than it did",
    "ask": "It went from {from}% to {to}% of builder time. Find out what is behind it before you decide whether it should go on.",
    "done": "you know what is behind it, and whether it has an end",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "The bottleneck isn’t the PM, it’s who gets to decide",
+     "https://grovehq.com/blog/who-gets-to-decide",
+     "Grove"
+    ],
+    [
+     "Product Strategy: Focus",
+     "https://www.svpg.com/product-strategy-focus/",
+     "Silicon Valley Product Group"
+    ],
+    [
+     "The Betting Table",
+     "https://basecamp.com/shapeup/2.2-chapter-08",
+     "Basecamp"
+    ]
+   ]
   },
   "paused": {
    "when": "Work that went on after the founder said it was paused, with their words and the date.",
@@ -2576,7 +2832,24 @@
    "title": "Work on {part} went on after you paused it",
    "ask": "You paused it on {date}. {share}% of builder time since then has gone on it. Find out why.",
    "done": "the strategy says whether the pause still stands, and what would end it",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "The bottleneck isn’t the PM, it’s who gets to decide",
+     "https://grovehq.com/blog/who-gets-to-decide",
+     "Grove"
+    ],
+    [
+     "Decide When to Stop",
+     "https://basecamp.com/shapeup/3.5-chapter-14",
+     "Basecamp"
+    ],
+    [
+     "Work in process limits",
+     "https://dora.dev/capabilities/wip-limits/",
+     "DORA"
+    ]
+   ]
   },
   "stopped": {
    "when": "Work that no bet covers, which has almost stopped.",
@@ -2584,7 +2857,24 @@
    "title": "Work on {part} seems to have stopped",
    "ask": "It took {share}% of builder time over the whole period and almost none lately. Find out whether it is finished.",
    "done": "the strategy says it is finished, or what would restart it",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "The bottleneck isn’t the PM, it’s who gets to decide",
+     "https://grovehq.com/blog/who-gets-to-decide",
+     "Grove"
+    ],
+    [
+     "Decide When to Stop",
+     "https://basecamp.com/shapeup/3.5-chapter-14",
+     "Basecamp"
+    ],
+    [
+     "Work in process limits",
+     "https://dora.dev/capabilities/wip-limits/",
+     "DORA"
+    ]
+   ]
   },
   "runout": {
    "when": "Plans ready to build scores low because too few were ready to start.",
@@ -2592,7 +2882,24 @@
    "title": "Few plans are ready to build",
    "ask": "About {weeks} of planned work was ready at a time. Find out whether builders ever wait because of it.",
    "done": "you know whether anyone waited, and if they did, the next plan is ready before a build ends",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "Grove’s software factory: deciding what to build",
+     "https://grovehq.com/blog/software-factory#bottleneck-1-the-what",
+     "Grove"
+    ],
+    [
+     "The Betting Table",
+     "https://basecamp.com/shapeup/2.2-chapter-08",
+     "Basecamp"
+    ],
+    [
+     "Set Boundaries",
+     "https://basecamp.com/shapeup/1.2-chapter-03",
+     "Basecamp"
+    ]
+   ]
   },
   "waiting": {
    "when": "Plans ready to build scores low because over two weeks of plans were waiting, in at least two of the last three weeks.",
@@ -2600,7 +2907,24 @@
    "title": "More plans are ready than you can build soon",
    "ask": "About {weeks} of plans are ready and not started. Find out which ones still matter.",
    "done": "each waiting plan is started, dropped, or has a reason to wait",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "A PRD template for coding agents",
+     "https://grovehq.com/blog/prd-template",
+     "Grove"
+    ],
+    [
+     "Bets, Not Backlogs",
+     "https://basecamp.com/shapeup/2.1-chapter-07",
+     "Basecamp"
+    ],
+    [
+     "Work in process limits",
+     "https://dora.dev/capabilities/wip-limits/",
+     "DORA"
+    ]
+   ]
   },
   "little": {
    "when": "Too little time on platform work.",
@@ -2608,7 +2932,24 @@
    "title": "Little time goes on platform work",
    "ask": "It got {share}% of builder time. The usual range is {low} to {high}%. Find out whether anything is suffering for it.",
    "done": "you know whether anything is suffering, and the worst of it has a fix planned",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Speed up code reviews by derisking them",
+     "https://grovehq.com/blog/trellis-open-source",
+     "Grove"
+    ],
+    [
+     "Is High Quality Software Worth the Cost?",
+     "https://martinfowler.com/articles/is-quality-worth-cost.html",
+     "Martin Fowler"
+    ],
+    [
+     "Code maintainability",
+     "https://dora.dev/capabilities/code-maintainability/",
+     "DORA"
+    ]
+   ]
   },
   "mixcheck": {
    "when": "New work scores low, and no other kind of work is clearly over its own target.",
@@ -2616,7 +2957,24 @@
    "title": "New work gets less time than usual for a company your size",
    "ask": "It got {share}% of builder time. The next largest share was {kind}, at {share2}%. Find out whether that was planned.",
    "done": "you know what took the time, and either new work is on target or you’ve set your own",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "I was the CEO slinging Claude Code PRs at my team",
+     "https://grovehq.com/blog/ceo-slinging-prs",
+     "Grove"
+    ],
+    [
+     "How to balance engineering investments",
+     "https://www.swarmia.com/blog/balancing-engineering-investments/",
+     "Swarmia"
+    ],
+    [
+     "Is High Quality Software Worth the Cost?",
+     "https://martinfowler.com/articles/is-quality-worth-cost.html",
+     "Martin Fowler"
+    ]
+   ]
   },
   "toonew": {
    "when": "New work takes well over its target range.",
@@ -2624,7 +2982,24 @@
    "title": "Almost all the time goes on new work",
    "ask": "New work got {share}% of builder time. The usual range is {low} to {high}%. Find out whether anything is being put off.",
    "done": "you know what is waiting, and anything urgent has time set aside",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "Speed up code reviews by derisking them",
+     "https://grovehq.com/blog/trellis-open-source",
+     "Grove"
+    ],
+    [
+     "How to balance engineering investments",
+     "https://www.swarmia.com/blog/balancing-engineering-investments/",
+     "Swarmia"
+    ],
+    [
+     "Technical Debt Quadrant",
+     "https://martinfowler.com/bliki/TechnicalDebtQuadrant.html",
+     "Martin Fowler"
+    ]
+   ]
   },
   "upkeep": {
    "when": "Fixes and upkeep take more of the time than their target, or keep new work under its own.",
@@ -2632,7 +3007,24 @@
    "title": "Fixes and upkeep take more time than usual",
    "ask": "They took {share}% of builder time{when}, and the target is {target}% or less. Have your agent find out what the time went on.",
    "done": "you know what the time went on, and either the biggest cause has a fix or you’ve set your own target",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Speed up code reviews by derisking them",
+     "https://grovehq.com/blog/trellis-open-source",
+     "Grove"
+    ],
+    [
+     "Eliminating Toil",
+     "https://sre.google/sre-book/eliminating-toil/",
+     "Google"
+    ],
+    [
+     "How to balance engineering investments",
+     "https://www.swarmia.com/blog/balancing-engineering-investments/",
+     "Swarmia"
+    ]
+   ]
   },
   "invest": {
    "when": "Platform work takes more of the time than its target, or keeps new work under its own.",
@@ -2640,7 +3032,24 @@
    "title": "Platform work takes more time than usual",
    "ask": "It took {share}% of builder time{when}, and the target is {target}% or less. Have your agent find out what it was for.",
    "done": "you know what the time went on, and either the biggest cause has a fix or you’ve set your own target",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Grove’s software factory: deciding what to build",
+     "https://grovehq.com/blog/software-factory#bottleneck-1-the-what",
+     "Grove"
+    ],
+    [
+     "How to balance engineering investments",
+     "https://www.swarmia.com/blog/balancing-engineering-investments/",
+     "Swarmia"
+    ],
+    [
+     "Is High Quality Software Worth the Cost?",
+     "https://martinfowler.com/articles/is-quality-worth-cost.html",
+     "Martin Fowler"
+    ]
+   ]
   },
   "rework": {
    "when": "A part of the product, or the team, clearly over the target for replaced code.",
@@ -2648,7 +3057,24 @@
    "title": "New code in {part} is soon replaced",
    "ask": "Across the team, {share}% of the code written{when} replaced recent code, and the target is {target}% or less. Have your agent find out why.",
    "done": "you know why, and either the most common cause has a fix or the steps were planned",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Prototypes are for learning, not for building",
+     "https://grovehq.com/blog/prototypes-for-learning",
+     "Grove"
+    ],
+    [
+     "How AI generated code compounds technical debt",
+     "https://leaddev.com/technical-direction/how-ai-generated-code-accelerates-technical-debt",
+     "LeadDev"
+    ],
+    [
+     "Understanding Spec-Driven Development",
+     "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html",
+     "martinfowler.com"
+    ]
+   ]
   },
   "repeat": {
    "when": "A part of the product where far more of the pull requests are fixes than chance would give.",
@@ -2656,7 +3082,24 @@
    "title": "More fixes than usual in {part}",
    "ask": "Fixes were {share}% of its {prs} pull requests, against {rate}% across the team. Have your agent find out if one fault keeps coming back.",
    "done": "you know why, and either one change is planned or you’ve decided it’s normal",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Speed up code reviews by derisking them",
+     "https://grovehq.com/blog/trellis-open-source",
+     "Grove"
+    ],
+    [
+     "Postmortem Culture: Learning from Failure",
+     "https://sre.google/sre-book/postmortem-culture/",
+     "Google"
+    ],
+    [
+     "Test automation",
+     "https://dora.dev/capabilities/test-automation/",
+     "DORA"
+    ]
+   ]
   },
   "planless": {
    "when": "Plan quality scores low, and no plan from before the build was found for most of the work without a clear one.",
@@ -2664,7 +3107,24 @@
    "title": "Some new work has no plan we could find",
    "ask": "We found no plan from before the build for {n} of the {of} projects read. Have your agent check whether one exists, and whether the work needed one.",
    "done": "you know which of these projects had a plan, and which should have had one",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "Claude Code plan mode isn’t a full plan",
+     "https://grovehq.com/blog/plan-mode-is-not-the-plan",
+     "Grove"
+    ],
+    [
+     "Understanding Spec-Driven Development",
+     "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html",
+     "martinfowler.com"
+    ],
+    [
+     "Best practices for Claude Code",
+     "https://code.claude.com/docs/en/best-practices",
+     "Anthropic"
+    ]
+   ]
   },
   "findplans": {
    "when": "Plan quality scores low, and a plan could be opened for under half of the projects read.",
@@ -2672,7 +3132,24 @@
    "title": "We couldn’t find a plan for most new work",
    "ask": "We opened a plan for {n} of the {of} projects read. Have your agent check whether the rest live somewhere this report didn’t look.",
    "done": "you know where your plans are kept, and the report can read them",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "Claude Code plan mode isn’t a full plan",
+     "https://grovehq.com/blog/plan-mode-is-not-the-plan",
+     "Grove"
+    ],
+    [
+     "Understanding Spec-Driven Development",
+     "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html",
+     "martinfowler.com"
+    ],
+    [
+     "Best practices for Claude Code",
+     "https://code.claude.com/docs/en/best-practices",
+     "Anthropic"
+    ]
+   ]
   },
   "gaps": {
    "when": "Plan quality scores low, most of the unclear work did have a plan, and no one missing answer explains it.",
@@ -2680,7 +3157,24 @@
    "title": "Many plans leave something out",
    "ask": "Of the plans read, {n} were unclear, for different reasons. Have your agent find what they share.",
    "done": "at least {target}% of new work starts from a clear plan",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "A PRD template for coding agents",
+     "https://grovehq.com/blog/prd-template",
+     "Grove"
+    ],
+    [
+     "Risks and Rabbit Holes",
+     "https://basecamp.com/shapeup/1.4-chapter-05",
+     "Basecamp"
+    ],
+    [
+     "Making sure your issues are well-scoped",
+     "https://docs.github.com/en/copilot/tutorials/cloud-agent/get-the-best-results",
+     "GitHub Docs"
+    ]
+   ]
   },
   "parallel": {
    "when": "Little is going at once, reviews keep up, and on most building days nothing overlapped.",
@@ -2688,7 +3182,24 @@
    "title": "Little is in progress at once",
    "ask": "Each builder worked on {n} pull requests in a day, and the target is {target}. Have your agent find out why.",
    "done": "you know why, and have decided whether to change it",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Grove’s software factory: working in parallel",
+     "https://grovehq.com/blog/software-factory#bottleneck-2-parallelism-is-the-new-norm",
+     "Grove"
+    ],
+    [
+     "Best practices for Claude Code",
+     "https://code.claude.com/docs/en/best-practices",
+     "Anthropic"
+    ],
+    [
+     "Working in small batches",
+     "https://dora.dev/capabilities/working-in-small-batches/",
+     "DORA"
+    ]
+   ]
   },
   "parallellater": {
    "when": "Little is going at once, and reviews are Poor, so more would only add to the queue.",
@@ -2696,7 +3207,24 @@
    "title": "Reviews are slow, and little is in progress at once",
    "ask": "Have your agent look at the reviews first. Starting more work now could add to the queue.",
    "done": "reviews are on target, and you’ve decided whether more should be in progress",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Grove’s software factory: pull request review",
+     "https://grovehq.com/blog/software-factory#bottleneck-3-pr-review",
+     "Grove"
+    ],
+    [
+     "Work in process limits",
+     "https://dora.dev/capabilities/wip-limits/",
+     "DORA"
+    ],
+    [
+     "Speed of Code Reviews",
+     "https://google.github.io/eng-practices/review/reviewer/speed.html",
+     "Google"
+    ]
+   ]
   },
   "slow": {
    "when": "Build speed scores low, and size is not what sets it.",
@@ -2704,7 +3232,24 @@
    "title": "A quarter of builds take over {hours} hours to be ready",
    "ask": "That counts from first commit to ready for review, nights included. Have your agent find where the time went.",
    "done": "3 in 4 builds are ready for review within {target}, or you know why they take longer",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Grove’s software factory: working in parallel",
+     "https://grovehq.com/blog/software-factory#bottleneck-2-parallelism-is-the-new-norm",
+     "Grove"
+    ],
+    [
+     "Working in small batches",
+     "https://dora.dev/capabilities/working-in-small-batches/",
+     "DORA"
+    ],
+    [
+     "Flaky Tests at Google and How We Mitigate Them",
+     "https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html",
+     "Google"
+    ]
+   ]
   },
   "slowbig": {
    "when": "Build speed scores low, and big pull requests take far longer.",
@@ -2712,7 +3257,24 @@
    "title": "Big changes take far longer to build",
    "ask": "Have your agent find out whether size is the cause, or whether they were set aside.",
    "done": "3 in 4 builds are ready for review within {target}, or you know why they take longer",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "A PRD template for coding agents",
+     "https://grovehq.com/blog/prd-template",
+     "Grove"
+    ],
+    [
+     "Small CLs",
+     "https://google.github.io/eng-practices/review/developer/small-cls.html",
+     "Google"
+    ],
+    [
+     "Working in small batches",
+     "https://dora.dev/capabilities/working-in-small-batches/",
+     "DORA"
+    ]
+   ]
   },
   "size": {
    "when": "The median pull request has more product code than people review well.",
@@ -2720,7 +3282,24 @@
    "title": "Half of pull requests are over {median} lines",
    "ask": "That’s product code alone, and more than most people can review well. Have your agent find out what makes them big.",
    "done": "you know what makes them big, and the most common cause has a fix",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "A PRD template for coding agents",
+     "https://grovehq.com/blog/prd-template",
+     "Grove"
+    ],
+    [
+     "Small CLs",
+     "https://google.github.io/eng-practices/review/developer/small-cls.html",
+     "Google"
+    ],
+    [
+     "Working in small batches",
+     "https://dora.dev/capabilities/working-in-small-batches/",
+     "DORA"
+    ]
+   ]
   },
   "smaller": {
    "when": "Line for line, big changes need a fix far more often, with at least ten fixes on each side.",
@@ -2728,7 +3307,24 @@
    "title": "Big changes come back for a fix more often",
    "ask": "Line for line, changes over 400 lines needed more fixes than small ones. Have your agent find out why.",
    "done": "you know why big changes come back, and the most common cause has a fix",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "A PRD template for coding agents",
+     "https://grovehq.com/blog/prd-template",
+     "Grove"
+    ],
+    [
+     "Small CLs",
+     "https://google.github.io/eng-practices/review/developer/small-cls.html",
+     "Google"
+    ],
+    [
+     "Working in small batches",
+     "https://dora.dev/capabilities/working-in-small-batches/",
+     "DORA"
+    ]
+   ]
   },
   "smallwait": {
    "when": "Big pull requests wait at least twice as long for a first review.",
@@ -2736,7 +3332,24 @@
    "title": "Big changes wait longer for a first review",
    "ask": "Have your agent find out whether size is what holds them up.",
    "done": "you know what holds big changes up, and the most common cause has a fix",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Grove’s software factory: pull request review",
+     "https://grovehq.com/blog/software-factory#bottleneck-3-pr-review",
+     "Grove"
+    ],
+    [
+     "Small CLs",
+     "https://google.github.io/eng-practices/review/developer/small-cls.html",
+     "Google"
+    ],
+    [
+     "Speed of Code Reviews",
+     "https://google.github.io/eng-practices/review/reviewer/speed.html",
+     "Google"
+    ]
+   ]
   },
   "late": {
    "when": "Test quality scores low.",
@@ -2744,7 +3357,24 @@
    "title": "New work often needs a fix after it merges",
    "ask": "Within three weeks, {share}% of new work needed a fix. Have your agent read the last ten fixes and find what they have in common.",
    "done": "no more than {target}% of new work needs a fix within three weeks, or you’ve decided that’s the pace you want",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Claude Code plan mode isn’t a full plan",
+     "https://grovehq.com/blog/plan-mode-is-not-the-plan",
+     "Grove"
+    ],
+    [
+     "Testing Overview",
+     "https://abseil.io/resources/swe-book/html/ch11.html",
+     "Google"
+    ],
+    [
+     "Test automation",
+     "https://dora.dev/capabilities/test-automation/",
+     "DORA"
+    ]
+   ]
   },
   "pile": {
    "when": "More pull requests are open for each builder and in total, no more of them merge, and most aren’t moving.",
@@ -2752,7 +3382,24 @@
    "title": "More pull requests are sitting open",
    "ask": "Open pull requests have grown, but merges haven’t. Have your agent find what the oldest ones are waiting for.",
    "done": "every open pull request is moving, closed, or has a reason to wait",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Grove’s software factory: pull request review",
+     "https://grovehq.com/blog/software-factory#bottleneck-3-pr-review",
+     "Grove"
+    ],
+    [
+     "Work in process limits",
+     "https://dora.dev/capabilities/wip-limits/",
+     "DORA"
+    ],
+    [
+     "Ship / Show / Ask",
+     "https://martinfowler.com/articles/ship-show-ask.html",
+     "martinfowler.com"
+    ]
+   ]
   },
   "slower": {
    "when": "The wait for a first review is at least a quarter longer in the last period than in the first.",
@@ -2760,7 +3407,24 @@
    "title": "First reviews have slowed down",
    "ask": "3 in 4 got a person’s first review within {now} working hours in the last {span} days, up from {before}. Have your agent find out what changed.",
    "done": "you know which step grew, and 3 in 4 get a person’s review within {target}",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Grove’s software factory: pull request review",
+     "https://grovehq.com/blog/software-factory#bottleneck-3-pr-review",
+     "Grove"
+    ],
+    [
+     "Speed of Code Reviews",
+     "https://google.github.io/eng-practices/review/reviewer/speed.html",
+     "Google"
+    ],
+    [
+     "Ship / Show / Ask",
+     "https://martinfowler.com/articles/ship-show-ask.html",
+     "martinfowler.com"
+    ]
+   ]
   },
   "slowfirst": {
    "when": "The wait for a first review is over its target.",
@@ -2768,7 +3432,24 @@
    "title": "First reviews are slower than the target",
    "ask": "3 in 4 got a person’s first review within {hours} working hours, and the target is {target}. Have your agent find out where the time goes.",
    "done": "3 in 4 pull requests get a person’s review within {target}",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Grove’s software factory: pull request review",
+     "https://grovehq.com/blog/software-factory#bottleneck-3-pr-review",
+     "Grove"
+    ],
+    [
+     "Speed of Code Reviews",
+     "https://google.github.io/eng-practices/review/reviewer/speed.html",
+     "Google"
+    ],
+    [
+     "Ship / Show / Ask",
+     "https://martinfowler.com/articles/ship-show-ask.html",
+     "martinfowler.com"
+    ]
+   ]
   },
   "approve": {
    "when": "The wait from first review to approval needs action.",
@@ -2776,7 +3457,24 @@
    "title": "Reviews take a while to reach approval",
    "ask": "3 in 4 were approved within {hours} working hours of their first review{when}, and the target is {target}. Have your agent find out what fills that time.",
    "done": "3 in 4 pull requests are approved within {target} of their first review",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Grove’s software factory: pull request review",
+     "https://grovehq.com/blog/software-factory#bottleneck-3-pr-review",
+     "Grove"
+    ],
+    [
+     "How to handle reviewer comments",
+     "https://google.github.io/eng-practices/review/developer/handling-comments.html",
+     "Google"
+    ],
+    [
+     "Speed of Code Reviews",
+     "https://google.github.io/eng-practices/review/reviewer/speed.html",
+     "Google"
+    ]
+   ]
   },
   "merge": {
    "when": "The wait from approval, or the last change after it, to merging needs action.",
@@ -2784,7 +3482,24 @@
    "title": "Approved work waits to merge",
    "ask": "3 in 4 merged within {hours} working hours of approval and the last change{when}, and the target is {target}. Have your agent find out what they waited on.",
    "done": "3 in 4 approved pull requests merge within {target}",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Grove’s software factory: pull request review",
+     "https://grovehq.com/blog/software-factory#bottleneck-3-pr-review",
+     "Grove"
+    ],
+    [
+     "Automatically merging a pull request",
+     "https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/automatically-merging-a-pull-request",
+     "GitHub Docs"
+    ],
+    [
+     "Flaky Tests at Google and How We Mitigate Them",
+     "https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html",
+     "Google"
+    ]
+   ]
   },
   "aiwait": {
    "when": "Only AI reviews, and the time from ready to merged needs action.",
@@ -2792,7 +3507,24 @@
    "title": "Finished work is slow to merge",
    "ask": "3 in 4 merged within {hours} hours of being ready{when}, with no person reviewing. Have your agent find out what the slowest ones waited on.",
    "done": "3 in 4 pull requests merge within {target} of being ready",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Grove’s software factory: pull request review",
+     "https://grovehq.com/blog/software-factory#bottleneck-3-pr-review",
+     "Grove"
+    ],
+    [
+     "Automatically merging a pull request",
+     "https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/automatically-merging-a-pull-request",
+     "GitHub Docs"
+    ],
+    [
+     "Flaky Tests at Google and How We Mitigate Them",
+     "https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html",
+     "Google"
+    ]
+   ]
   },
   "aireview": {
    "when": "An AI review was found on under 80% of pull requests.",
@@ -2800,7 +3532,24 @@
    "title": "Many pull requests show no AI review",
    "ask": "We found an AI review on {share}% of pull requests. Have your agent find out why the rest have none.",
    "done": "every pull request that should have an AI review gets one",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Grove’s software factory: pull request review",
+     "https://grovehq.com/blog/software-factory#bottleneck-3-pr-review",
+     "Grove"
+    ],
+    [
+     "What to look for in a code review",
+     "https://google.github.io/eng-practices/review/reviewer/looking-for.html",
+     "Google"
+    ],
+    [
+     "Pull request reviews",
+     "https://docs.github.com/en/pull-requests/reference/pull-request-reviews",
+     "GitHub Docs"
+    ]
+   ]
   },
   "aifirst": {
    "when": "Where both review, a person’s review came over 10 minutes before AI’s on more than 1 in 5.",
@@ -2808,7 +3557,24 @@
    "title": "People often review before AI has finished",
    "ask": "On {rest}% of pull requests, a person’s review came over 10 minutes before the AI review. Have your agent find out if that costs any time.",
    "done": "people rarely repeat what the AI review finds",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Grove’s software factory: pull request review",
+     "https://grovehq.com/blog/software-factory#bottleneck-3-pr-review",
+     "Grove"
+    ],
+    [
+     "What to look for in a code review",
+     "https://google.github.io/eng-practices/review/reviewer/looking-for.html",
+     "Google"
+    ],
+    [
+     "Pull request reviews",
+     "https://docs.github.com/en/pull-requests/reference/pull-request-reviews",
+     "GitHub Docs"
+    ]
+   ]
   },
   "reapprove": {
    "when": "Once changes asked for in review are made, 1 in 4 pull requests waits over 4 working hours for approval.",
@@ -2816,7 +3582,24 @@
    "title": "Fixed work waits for a second look",
    "ask": "Once the changes were made, 1 in 4 pull requests waited over {hours} working hours for approval. Have your agent find out why.",
    "done": "3 in 4 are approved within {target} of the author asking again",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Grove’s software factory: pull request review",
+     "https://grovehq.com/blog/software-factory#bottleneck-3-pr-review",
+     "Grove"
+    ],
+    [
+     "How to handle reviewer comments",
+     "https://google.github.io/eng-practices/review/developer/handling-comments.html",
+     "Google"
+    ],
+    [
+     "Speed of Code Reviews",
+     "https://google.github.io/eng-practices/review/reviewer/speed.html",
+     "Google"
+    ]
+   ]
   },
   "brief": {
    "when": "More than 1 in 5 pull requests over 50 lines have a short description or none, and no linked ticket.",
@@ -2824,7 +3607,24 @@
    "title": "Many pull requests say little about the change",
    "ask": "{rest}% of pull requests over 50 lines have a short description or none, and no linked ticket. Have your agent find out if that slows reviewers down.",
    "done": "a reviewer can tell what each pull request does and why without asking",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "I was the CEO slinging Claude Code PRs at my team",
+     "https://grovehq.com/blog/ceo-slinging-prs",
+     "Grove"
+    ],
+    [
+     "Writing good CL descriptions",
+     "https://google.github.io/eng-practices/review/developer/cl-descriptions.html",
+     "Google"
+    ],
+    [
+     "Creating a pull request template",
+     "https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/creating-a-pull-request-template-for-your-repository",
+     "GitHub Docs"
+    ]
+   ]
   },
   "risky": {
    "when": "More than 5% of the pull requests that touch sign-in, permissions, payments or the shape of the data have no approval from another person.",
@@ -2832,7 +3632,24 @@
    "title": "Risky code merges with no approval on record",
    "ask": "{n} of {of} pull requests that touched sign-in, payments or data have no approval from another person on GitHub. Have your agent find out how they were checked.",
    "done": "every change to the code you agree is risky has a second check on record",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Speed up code reviews by derisking them",
+     "https://grovehq.com/blog/trellis-open-source",
+     "Grove"
+    ],
+    [
+     "Streamlining change approval",
+     "https://dora.dev/capabilities/streamlining-change-approval/",
+     "DORA"
+    ],
+    [
+     "About protected branches",
+     "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches",
+     "GitHub Docs"
+    ]
+   ]
   },
   "drafts": {
    "when": "Fewer than half of pull requests start as a draft.",
@@ -2840,7 +3657,24 @@
    "title": "Most pull requests open as ready for review",
    "ask": "{share}% of pull requests started as a draft. Have your agent check if work is tested before it’s called ready.",
    "done": "few pull requests need a fix after they’re marked ready that testing would have caught",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Grove’s software factory: pull request review",
+     "https://grovehq.com/blog/software-factory#bottleneck-3-pr-review",
+     "Grove"
+    ],
+    [
+     "Draft pull requests",
+     "https://docs.github.com/en/pull-requests/reference/pull-requests#draft-pull-requests",
+     "GitHub Docs"
+    ],
+    [
+     "Best practices for Claude Code",
+     "https://code.claude.com/docs/en/best-practices",
+     "Anthropic"
+    ]
+   ]
   },
   "copies": {
    "when": "Fewer than 80% of the latest pull requests, in repositories with screens, show a running copy to test in.",
@@ -2848,7 +3682,24 @@
    "title": "We found no running copy for most changes",
    "ask": "{rest}% of pull requests show no running copy on GitHub. Have your agent find out how changes are tried before they merge.",
    "done": "every change people will notice is tried before it merges",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "I was the CEO slinging Claude Code PRs at my team",
+     "https://grovehq.com/blog/ceo-slinging-prs",
+     "Grove"
+    ],
+    [
+     "Preview environments",
+     "https://vercel.com/docs/deployments/environments",
+     "Vercel"
+    ],
+    [
+     "What to look for in a code review",
+     "https://google.github.io/eng-practices/review/reviewer/looking-for.html",
+     "Google"
+    ]
+   ]
   },
   "gate": {
    "when": "At least one of tests, a linter, type checks and a security scan was not found. Type checks are looked for only in TypeScript and Python.",
@@ -2856,7 +3707,24 @@
    "title": "We didn’t find {missing}",
    "ask": "Not every repository in this report showed {missing}. Have your agent check if you have it under another name.",
    "done": "every repository that needs {missing} runs it on each pull request",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Speed up code reviews by derisking them",
+     "https://grovehq.com/blog/trellis-open-source",
+     "Grove"
+    ],
+    [
+     "Test automation",
+     "https://dora.dev/capabilities/test-automation/",
+     "DORA"
+    ],
+    [
+     "About protected branches",
+     "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches",
+     "GitHub Docs"
+    ]
+   ]
   },
   "rules": {
    "when": "No check on how the code fits together was found.",
@@ -2864,7 +3732,24 @@
    "title": "We found no rule that guards your riskiest code",
    "ask": "{n} pull requests touched sign-in, payments or data. Have your agent find out what would stop the worst mistake there.",
    "done": "something automatic stops the mistake you could least afford",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Speed up code reviews by derisking them",
+     "https://grovehq.com/blog/trellis-open-source",
+     "Grove"
+    ],
+    [
+     "Pervasive security",
+     "https://dora.dev/capabilities/pervasive-security/",
+     "DORA"
+    ],
+    [
+     "Static Analysis at Google",
+     "https://abseil.io/resources/swe-book/html/ch20.html",
+     "Google"
+    ]
+   ]
   },
   "looks": {
    "when": "The product has screens, and no check on how they look was found.",
@@ -2872,7 +3757,24 @@
    "title": "We found no check on how screens look",
    "ask": "{n} pull requests changed a screen. Have your agent find out if off-brand screens get through.",
    "done": "you know if off-brand screens get through, and the most common kind is caught",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Trellis: Policing the Design",
+     "https://grovehq.com/blog/trellis-design-police",
+     "Grove"
+    ],
+    [
+     "Visual comparisons",
+     "https://playwright.dev/docs/test-snapshots",
+     "Playwright"
+    ],
+    [
+     "Static Analysis at Google",
+     "https://abseil.io/resources/swe-book/html/ch20.html",
+     "Google"
+    ]
+   ]
   },
   "owned": {
    "when": "Under 90% of the files that hold the checks have a named owner.",
@@ -2880,7 +3782,24 @@
    "title": "Your checks can change with no named owner",
    "ask": "{rest} of {of} files that hold your checks have no owner in CODEOWNERS. Have your agent find out if anything else protects them.",
    "done": "nobody can loosen a check without someone else agreeing",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Speed up code reviews by derisking them",
+     "https://grovehq.com/blog/trellis-open-source",
+     "Grove"
+    ],
+    [
+     "About code owners",
+     "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners",
+     "GitHub Docs"
+    ],
+    [
+     "Streamlining change approval",
+     "https://dora.dev/capabilities/streamlining-change-approval/",
+     "DORA"
+    ]
+   ]
   },
   "switchoff": {
    "when": "At least 3% of pull requests add more lines that switch a check off than they take out.",
@@ -2888,7 +3807,24 @@
    "title": "Checks are being switched off in the code",
    "ask": "{share}% of pull requests added a line that switches a check off. Have your agent find out why.",
    "done": "no more than 1% of pull requests switch a check off",
-   "who": "engineering"
+   "who": "engineering",
+   "read": [
+    [
+     "Speed up code reviews by derisking them",
+     "https://grovehq.com/blog/trellis-open-source",
+     "Grove"
+    ],
+    [
+     "Static Analysis at Google",
+     "https://abseil.io/resources/swe-book/html/ch20.html",
+     "Google"
+    ],
+    [
+     "Eradicating Non-Determinism in Tests",
+     "https://martinfowler.com/articles/nonDeterminism.html",
+     "Martin Fowler"
+    ]
+   ]
   },
   "claim": {
    "when": "Something the strategy shows that the numbers don’t.",
@@ -2896,7 +3832,24 @@
    "title": "The work on {part} may not match your strategy",
    "ask": "Have your agent check what the strategy asks for against what has been built.",
    "done": "you know whether they match, and either the work or the strategy has changed",
-   "who": "product"
+   "who": "product",
+   "read": [
+    [
+     "The bottleneck isn’t the PM, it’s who gets to decide",
+     "https://grovehq.com/blog/who-gets-to-decide",
+     "Grove"
+    ],
+    [
+     "Product Strategy: Focus",
+     "https://www.svpg.com/product-strategy-focus/",
+     "Silicon Valley Product Group"
+    ],
+    [
+     "The Betting Table",
+     "https://basecamp.com/shapeup/2.2-chapter-08",
+     "Basecamp"
+    ]
+   ]
   },
   "limits": {
    "work": 6,

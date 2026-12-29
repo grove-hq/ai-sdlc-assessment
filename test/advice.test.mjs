@@ -34,3 +34,21 @@ test('every card says who can act on it, and choices about what to build go to p
   for (const id of ['less', 'plangap', 'split', 'runout']) assert.equal(who[id], 'product', id);
   for (const id of ['rework', 'repeat', 'slower', 'slow', 'late']) assert.equal(who[id], 'engineering', id);
 });
+
+test('every action has one prompt, and says where Grove helps only when its prompt can use Grove', () => {
+  const all = JSON.parse(readFileSync(new URL('../advice.json', import.meta.url), 'utf8')), acts = Object.entries(all).filter(([, a]) => a?.do);
+  assert.ok(acts.length > 40);
+  for (const [id, a] of acts) {
+    assert.ok(a.do.text && a.do.yes, id);
+    assert.equal(!!a.helps, !!a.do.grove, `${id}: 'helps' and 'grove' go together`);
+    if (a.helps) { assert.match(a.helps.text, /Grove/, id); assert.ok(a.helps.text.split(/\s+/).length <= 24, `${id} is too long`); assert.match(a.helps.page, /^https:\/\/grovehq\.com\//, id); }
+  }
+});
+
+test('every action has something to read, from Grove and from others', () => {
+  for (const [id, c] of cards) {
+    assert.equal(c.read?.length, 3, id);
+    for (const [title, url, by] of c.read) { assert.ok(title && by, id); assert.match(url, /^https:\/\//, id); }
+    assert.equal(c.read.filter(([, u]) => u.startsWith('https://grovehq.com/')).length, 1, `${id} should have one page of ours`);
+  }
+});
