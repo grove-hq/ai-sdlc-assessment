@@ -45,7 +45,7 @@ const scrub = (s) => (ignore.has('grove')
 let depBots = 0;
 const routine = new Set(routineBots(raw.filter((p) => !isUpdater(p.author, p.head)), extraAgents));
 const prs = [];
-for (const p of raw) {
+for (const { tail, ...p } of raw) {
   if (isUpdater(p.author, p.head) || routine.has(p.author?.login?.toLowerCase()) || isRelease(p)) { depBots++; continue; }
   const landed = new Set(p.landed); // already on the main branch when this merged, so someone else's finished work
   prs.push({ ...p, commits: p.commits.filter((c) => !landed.has(c[0])), key: keyOf(p), merged: p.mergedAt.slice(0, 10), title: scrub(p.title).replace(/\s+/g, ' ').trim() || p.title, body: scrub(p.body),

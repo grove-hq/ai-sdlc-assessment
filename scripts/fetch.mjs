@@ -51,6 +51,7 @@ const shape = (repo, p) => ({
   number: p.number,
   title: p.title,
   body: (p.body || '').slice(0, 1500),
+  ...(p.body?.length > 1500 && { tail: p.body.slice(1500) }), // read only for the plan it names
   labels: (p.labels?.nodes ?? []).map((l) => l.name),
   milestone: p.milestone?.title ?? null,
   mergedAt: p.mergedAt,

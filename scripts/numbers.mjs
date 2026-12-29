@@ -37,7 +37,7 @@ const rows = counted.map((p) => {
   const kind = rework ? 'rework' : LABEL_KINDS[L.kind];
   // What it did to the recent code it changed. Only replacing it or fixing it counts as rework: clean-up and building on it do not.
   const recent = (reworkOn && r?.[1]) || 0, part = recent ? rewroteAs(kind, r[0], r[3] || 0) : null;
-  return { key: p.key, period: p.period, days: p.days, recent, part, rewrote: COUNTED.includes(part) ? recent : 0, changed: (reworkOn && r?.[2]) || 0, agentHours: p.agentHours || 0, byAgent: Boolean(p.byAgent), withAgent: Boolean(p.withAgent), group: p.group, owner: p.owner, merged: p.merged, lines: p.lines, planned: p.planned, area: L.area, piece: L.piece, bet: L.bet, fix: L.kind === 'fix', kind, col: null, said: null };
+  return { key: p.key, period: p.period, days: p.days, recent, part, rewrote: COUNTED.includes(part) ? recent : 0, changed: (reworkOn && r?.[2]) || 0, agentHours: p.agentHours || 0, byAgent: Boolean(p.byAgent), withAgent: Boolean(p.withAgent), group: p.group, owner: p.owner, merged: p.merged, lines: p.lines, planned: p.planned, area: L.area, piece: L.piece, bet: L.bet, fix: L.kind === 'fix', half: L.half, kind, col: null, said: null };
 });
 const byKey = new Map(rows.map((r) => [r.key, r]));
 
@@ -444,7 +444,7 @@ if (rewritten) {
 }
 const N = { meta, bets: A.bets, cols, areas, columns, nobet, kinds, rewritten, lightsParts, agents, grid, pieces, shipped, waiting, line, findings, noisy, sorted, ask, values,
   // Each row ends with its lines removed, how many of those were recent, its lines changed and added, and what it did to the recent ones.
-  rows: rows.map((r) => [r.key, r.area, r.piece, r.col, r.kind, +r.days.toFixed(4), r.fix ? 1 : 0, ...(R.prs?.[r.key] || [0, 0, 0, 0]).slice(0, 4), r.part || '']) };
+  rows: rows.map((r) => [r.key, r.area, r.piece, r.col, r.kind, +r.days.toFixed(4), r.fix ? 1 : 0, ...(R.prs?.[r.key] || [0, 0, 0, 0]).slice(0, 4), r.part || '', r.half]) };
 // Which causes the team's own data points to, for the cards and for whoever writes them. causes.mjs has the rules.
 const stage = said(dir).stage;
 N.evidence = evidence(N, P.prs, { ideal, against: verdict, waitLimits: B.waits?.limits?.[stage] || null });

@@ -930,7 +930,8 @@ for (const a of A.areas) for (const p of a.pieces || []) pieces[`${a.id}.${p.id}
 const check = {
   repos: M.repos.map((r) => (oneOwner ? r.split('/')[1] : r)), dates: report.dates, url: M.madeUp ? null : M.repos.map((r) => `https://github.com/${r}/pull/`), notes: [`A pull request, or PR, is one change to the code, big or small, added to the product once it is done.`, ...method.map(([t, x]) => `${t}: ${x}`), ...(rows.length < N.rows.length ? [`This page lists the pull requests behind the cards and the ${150} that took the most time, ${rows.length} of ${N.rows.length}.`] : [])],
   areas: Object.fromEntries(N.areas.map((a) => [a.id, a.name])), cols: hasBets ? Object.fromEntries(N.columns.map((c) => [c.id, c.name])) : null, kinds: Object.fromEntries(N.kinds.map((k) => [k.id, k.name])), says: N.kinds.map((k) => [k.name, k.says]), pieces, cards: cards.map((c) => [c.title, c.keys]), total: N.rows.length,
-  rows: rows.map((r) => [r[0], team.hide(P.prs[r[0]].title).replace(/[\t\n]/g, ' '), P.prs[r[0]].merged, r[1], r[2], r[3], r[4], r[5], r[7], r[8]].join('\t')).join('\n'),
+  rows: rows.map((r) => [r[0], team.hide(P.prs[r[0]].title).replace(/[\t\n]/g, ' '), P.prs[r[0]].merged, r[1], r[2], r[3], r[4], r[5], r[7], r[8], r[12] || ''].join('\t')).join('\n'),
+  ...(N.rows.some((r) => r[12]) && { halves: { use: 'Customers can use it', base: 'Foundational' } }),
 };
 
 // The pages use the reader's own fonts. A templates/fonts.css goes inside each page, after its styles, so it can embed

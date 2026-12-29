@@ -18,6 +18,7 @@ Ask these five questions of each file. They come from published advice on specs,
   - For `why` and `limits`, words about the whole count, when this work is part of delivering it.
   - For the other three, its words count only when they are about this piece of work.
   - A standing area that only says what it covers doesn't explain any one piece, so it earns nothing.
+- A file can end with decision records, each under a heading that starts `Decision record:`. A record adds to the plan and can't stand in for it: its words can earn `limits`, `cases` and `settled` when they are about this piece of work, and never `why` or `done`.
 - A section left empty, or a tracker's own line that one "has not been written yet", earns nothing, and it isn't an `open` by itself. Judge the words that are there.
 - For an `open` that comes from a list of questions, copy the question and not the passage it is about. One with a clear answer beside it is settled.
 - A question somebody raised after the build began, or one about other work, doesn't make `settled` an `open`.

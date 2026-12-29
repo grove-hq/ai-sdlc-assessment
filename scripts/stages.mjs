@@ -64,6 +64,9 @@ export const ASKED_SAYS = {
   settled: 'The plan leaves no choice open that would change what people get.\n\u201cTo decide\u201d, two options with none chosen, or a question nobody answered all count as missing.',
 };
 export const CLEAR = 4;
+/** How a decision record's part of a file starts. It can earn the last three answers. Who the work is for, and what they get, have to come from the plan. */
+export const RECORD = 'Decision record: ';
+const withoutRecords = (s) => s.split(`\n=== ${RECORD}`)[0]; // records come last in a file
 /** What the page calls one thing that was planned and built, in words a reader can check. */
 export const PROJECT = 'A project is all the pull requests that share one plan, ticket, issue or branch. It can be a single pull request.';
 const plain = (s) => s.toLowerCase().replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`\\]/g, '').replace(/[\u201c\u201d]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
@@ -80,9 +83,10 @@ export function readClear(dir, end) {
     const c = line.split('\t').map((x) => x.trim()), n = parseInt(c[0], 10);
     if (!line.trim() || line.startsWith('#') || c[0] === 'file') return;
     if (!n || c.length !== 6 || c.some((x) => !x)) return bad.push(`plans-read.tsv line ${i + 1}: needs the file's number and five answers, with a tab between each`);
-    const file = at(join('plans-to-read', `${String(n).padStart(3, '0')}.md`)), text = texts && existsSync(file) ? plain(readFileSync(file, 'utf8')) : null;
+    const file = at(join('plans-to-read', `${String(n).padStart(3, '0')}.md`)), whole = texts && existsSync(file) ? readFileSync(file, 'utf8') : null, text = whole === null ? null : plain(whole), plan = whole === null ? null : plain(withoutRecords(whole));
     const yes = c.slice(1).map((x) => !/^no\.?$/i.test(x) && !/^open:/i.test(x));
-    c.slice(1).forEach((x, j) => { if (yes[j] && text !== null && !text.includes(plain(x).replace(/^"|"$/g, ''))) bad.push(`plans-read.tsv line ${i + 1}: the words for "${ASKED[j][0]}" are not in ${String(n).padStart(3, '0')}.md. Copy them exactly, or write no`); });
+    c.slice(1).forEach((x, j) => { if (yes[j] && text !== null && !text.includes(plain(x).replace(/^"|"$/g, ''))) bad.push(`plans-read.tsv line ${i + 1}: the words for "${ASKED[j][0]}" are not in ${String(n).padStart(3, '0')}.md. Copy them exactly, or write no`);
+      else if (yes[j] && j < 2 && plan !== null && !plan.includes(plain(x).replace(/^"|"$/g, ''))) bad.push(`plans-read.tsv line ${i + 1}: the words for "${ASKED[j][0]}" come from a decision record. Copy them from the plan, or write no`); });
     said.set(n, yes);
   });
   // Work whose plan nobody could open says nothing about the team, so it is neither for nor against.
@@ -90,6 +94,13 @@ export function readClear(dir, end) {
   const left = items.filter((x) => x.from !== 'none' && !said.has(x.n)).length;
   if (left) { if (said.size) bad.push(`plans-read.tsv: ${left} of the files in plans-to-read have no line. Every file needs one`); return { items: null, bad, left }; }
   return { shut, items: items.map((x) => { const yes = x.from === 'none' ? null : said.get(x.n); return { ...x, yes, clear: !!yes && yes.filter(Boolean).length >= (x.from === 'named' ? ASKED.length : CLEAR) }; }), big: S.big, small: S.small, bad };
+}
+
+/** New work in two parts, as shares of its builder time: what customers can use, and what it stands on. Null unless nearly all of it was sorted. */
+export function halvesOf(rows) {
+  const l = rows.filter((r) => r.kind === 'new'), days = (f) => l.filter(f).reduce((s, r) => s + r.days, 0), all = days(() => true), use = days((r) => r.half === 'use'), base = days((r) => r.half === 'base');
+  if (!all || use + base < 0.9 * all) return null;
+  const v = Math.round((100 * use) / (use + base)); return [v, 100 - v];
 }
 
 /** From first commit to ready for review, nights and weekends included, with time as a draft counted as building. */
@@ -188,7 +199,7 @@ export function measure({ rows, contrib, raw, all, R, W, rework, repairs = new M
     const half = [(r) => r.lines <= 400, (r) => r.lines > 400].map((f) => { const l = J.filter(f); return l.length < LEAST.back ? null : Math.round((100 * l.filter((r) => back.has(r.key)).length) / l.length); });
     const asks = PL.filter((p) => p.asked != null).map((p) => p.asked);
     return {
-      ready: wd.length >= LEAST.days && offAll ? { kinds: ((S) => [['new', S.new], ...REST.map((k) => [k, S[k]]).sort((a, b) => b[1] - a[1])])(kindShares(list.map((r) => [r.kind, r.days]))) } : null,
+      ready: wd.length >= LEAST.days && offAll ? { kinds: ((S) => [['new', S.new], ...REST.map((k) => [k, S[k]]).sort((a, b) => b[1] - a[1])])(kindShares(list.map((r) => [r.kind, r.days]))), halves: halvesOf(list) } : null,
       plan: PL.length >= LEAST.plans ? { n: PL.length, ahead: parts(gaps, [(d) => d <= 1, (d) => d > 1 && d <= 7, (d) => d > 7 && d <= 30, (d) => d > 30]), asks: asks.length >= LEAST.plans ? { n: asks.length, split: parts(asks, [(n) => n === 0, (n) => n > 0 && n <= 2, (n) => n > 2 && n <= 5, (n) => n > 5]) } : null } : null,
       par: wd.length >= LEAST.days ? { days: wd.length, once: spans.size ? parts(wd.map(atOnce), [(n) => n <= 1, (n) => n === 2, (n) => n > 2 && n <= 4, (n) => n > 4]) : null, took: parts(list.map((r) => daysOn.get(r.key)?.size || 1), [(n) => n === 1, (n) => n === 2, (n) => n > 2 && n <= 5, (n) => n > 5]), on: parts(wd.map((x) => x.prs.size), [(n) => n < 2, (n) => n >= 2 && n < 4, (n) => n >= 4 && n < 7, (n) => n >= 7]), spread: parts(wd.map((x) => x.prs.size), [(n) => n <= 2, (n) => n > 2 && n <= 4, (n) => n > 4 && n <= 7, (n) => n > 7]) } : null,
       build: T.length >= LEAST.built ? { n: T.length, once: Math.round((100 * T.filter((x) => x.once).length) / T.length), kinds: ['new', 'invest', 'lights', 'rework'].map((k) => { const l = T.filter((x) => x.r.kind === k).map((x) => x.build); return [k, l.length < LEAST.area ? null : r1(at(l, 0.75))]; }).filter(([, v]) => v != null), took: parts(T.map((x) => x.build), [(h) => h < 1, (h) => h >= 1 && h < 4, (h) => h >= 4 && h < 24, (h) => h >= 24]), size: bySize(T, (x) => x.build), sizes: parts(T.map((x) => x.r.lines), SIZES.map(([, lo, hi]) => (n) => n > lo && n <= hi)), median: Math.round(at(T.map((x) => x.r.lines), 0.5)) } : null,
@@ -415,7 +426,8 @@ export function digs(id, m, x, { areaName = String, kindName = String } = {}) {
   if (id === 'stock') return [{ week: 1, title: 'Weeks of planned work ready to start', tip: `Plans marked ready to build and not started, divided by the ${m.stock.pace} builds this team starts in a week. Each bar is the average of that week\u2019s working days.\nThe record of ready plans starts on ${nice(m.stock.since)}.` }];
   if (!d && !(id === 'plan' && m.read)) return id === 'ready' ? [WEEKLY] : [];
   return ({
-    ready: () => [WEEKLY, { title: 'Where all the builder time went', tip: 'New work is in grey. The other three are where the rest went.', bars: d.kinds.map(([k, v], i) => [kindName(k), v, i ? 0 : 'off', `${v}%`]) }],
+    ready: () => [WEEKLY, { title: 'Where all the builder time went', tip: 'New work is in grey. The other three are where the rest went.', bars: d.kinds.map(([k, v], i) => [kindName(k), v, i ? 0 : 'off', `${v}%`]) },
+      d.halves && { title: 'What the new work was', tip: 'By share of the builder time on new work. It isn\u2019t scored: a new product or a security push needs more groundwork.', bars: [['Customers can use it', d.halves[0], 'off', `${d.halves[0]}%`, 'The change by itself is something a person using the product can do, see or notice.'], ['Foundational', d.halves[1], 'off', `${d.halves[1]}%`, 'It needs a later change before anyone could notice, or it protects people without them seeing it: a design, a data model, an access check, backups.']] }].filter(Boolean),
     plan: () => { const R = m.read, sure = R && R.n >= LEAST.read, asks = d?.asks && { at: 'side', title: 'Questions people raised on each project while it was being built', tip: `For the ${d.asks.n} projects where questions can be read. Questions from an automatic plan check are left out. Bigger projects raise more.`, bars: ['None', '1 or 2', '3 to 5', 'Over 5'].map((n, i) => [n, d.asks.split[i], i > 1 ? 1 : 0, `${d.asks.split[i]}%`]) };
       const of = (n, all) => Math.round((100 * n) / all), gaps = sure && R.plans >= LEAST.some ? ASKED.map(([q, n], i) => [n, of(R.missing[i], R.plans), 0, `${of(R.missing[i], R.plans)}%`, `${ASKED_SAYS[q]}\nMissing from ${R.missing[i]} of the ${R.plans} plans read.`]).sort((a, b) => b[1] - a[1]) : null, where = [['Yes, written first', 'A ticket, issue, spec or early description that was first written before the first commit.'], ['Yes, but nobody could open it', 'The pull request names a plan nobody could read here. Its description stands in for the plan, and has to answer all five questions.'],
         ['No, only described afterwards', 'The only thing written down was the description on the finished pull request. It says what was built, so it can\u2019t show what was decided first.'], ['No, nothing found', 'No plan was found, and the pull request had no description. A plan kept where your agent couldn\u2019t look lands here too, unless the pull request names it.']];

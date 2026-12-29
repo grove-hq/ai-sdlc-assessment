@@ -6,7 +6,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path';
 import { args, fail, isDocs, isGenerated, need, pool, readJson, runDir, sh } from './lib.mjs';
 import { clickupIn, linkedPlan, pagesIn, readSaved } from './links.mjs';
-import { LEAST, PLAN_LINES, readPlans } from './stages.mjs';
+import { isRecord, recordFor, recordsIn } from './records.mjs';
+import { LEAST, PLAN_LINES, RECORD, readPlans } from './stages.mjs';
 
 const o = args({ sample: 60 });
 const dir = runDir(o);
@@ -14,6 +15,11 @@ const P = readJson(need(join(dir, 'prepared.json'), 'Run prepare.mjs first.'));
 const N = readJson(need(join(dir, 'numbers.json'), 'Run numbers.mjs first: it says which work is new.'));
 const cfg = P.config, multi = cfg.repos.length > 1;
 const raw = new Map(readFileSync(join(dir, 'prs.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).map((p) => [multi ? `${cfg.repos.indexOf(p.repo) + 1}-${p.number}` : String(p.number), p]));
+
+// Comments, the code of an embedded page, and what a review bot adds to a description, are not the author's words.
+const clean = (s) => (s || '').replace(/<!doctype html[\s\S]*?<\/html>/gi, '[a page drawn in HTML]').replace(/<!--[\s\S]*?-->/g, '').replace(/^#+ Summary by CodeRabbit[\s\S]*$/m, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+// The whole description. Teams often name the ticket on its last line, past the start the other scripts use.
+const full = new Map(), wholeOf = (p) => { if (!full.has(p)) full.set(p, clean(`${p.body || ''}${p.tail || ''}`)); return full.get(p); };
 
 // ---- Pieces of new work: the pull requests that share a plan, or else the group prepare.mjs put them in.
 const { plans } = o.github ? { plans: [] } : readPlans(join(dir, 'plans.tsv'));
@@ -28,8 +34,7 @@ const LINKED = /(?:\b(?:part of|clos(?:e|es|ed|ing)|fix(?:es|ed)?|resolv(?:e|es|
 const address = new Map(), ignore = new Set(P.ignored || []);
 // Plans the founder pointed to after the first look, matched by hand: pull request<tab>NAME, with each plan saved in tracker-plans.
 const toldAt = join(dir, 'plans-named.tsv'), told = new Map(existsSync(toldAt) ? readFileSync(toldAt, 'utf8').split('\n').filter((l) => l.trim()).map((l) => l.split('\t').map((s) => s.trim())) : []);
-// The body kept from the download is only its start, so a fuller one can be passed in.
-const named = (p, body = p.body || '') => {
+const named = (p, body = wholeOf(p)) => {
   for (const m of p.title.matchAll(KEY)) if (known(m[1].split('-')[0])) return m[1];
   for (const m of p.head.matchAll(IN_BRANCH)) if (known(m[1].toUpperCase())) return `${m[1].toUpperCase()}-${m[2].padStart(plans.length ? plans[0].id.split('-')[1].length : 1, '0')}`;
   for (const m of body.matchAll(LINKED)) if (known(m[1].split('-')[0].toUpperCase())) return m[1].toUpperCase();
@@ -46,8 +51,8 @@ const began = (p) => p.commits.filter((c) => !/^Merge /.test(c[1])).map((c) => c
 const ISSUE = /(?<![\w/&])#(\d{1,6})\b|https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/issues\/(\d{1,6})\b/g;
 const issuesIn = (r, text) => [...new Set([...text.matchAll(ISSUE)].filter((m) => m[1] || m[2] === r.repo).map((m) => +(m[1] || m[3])))].filter((n) => !raw.has(multi ? `${cfg.repos.indexOf(r.repo) + 1}-${n}` : String(n)));
 const shared = new Map();
-for (const p of Object.values(P.prs)) if (kind.get(p.key) === 'new') { const r = raw.get(p.key); for (const n of issuesIn(r, `${r.title} ${r.body || ''}`).slice(0, 1)) shared.set(`${r.repo}#${n}`, (shared.get(`${r.repo}#${n}`) || 0) + 1); }
-const together = (r) => { const n = issuesIn(r, `${r.title} ${r.body || ''}`)[0]; return n && shared.get(`${r.repo}#${n}`) > 1 ? `${r.repo}#${n}` : null; };
+for (const p of Object.values(P.prs)) if (kind.get(p.key) === 'new') { const r = raw.get(p.key); for (const n of issuesIn(r, `${r.title} ${wholeOf(r)}`).slice(0, 1)) shared.set(`${r.repo}#${n}`, (shared.get(`${r.repo}#${n}`) || 0) + 1); }
+const together = (r) => { const n = issuesIn(r, `${r.title} ${wholeOf(r)}`)[0]; return n && shared.get(`${r.repo}#${n}`) > 1 ? `${r.repo}#${n}` : null; };
 const pieces = new Map();
 for (const p of Object.values(P.prs)) {
   if (kind.get(p.key) !== 'new') continue;
@@ -81,8 +86,6 @@ const asOf = (x, at) => {
   return then ? then.diff : x.createdAt <= at ? x.body : null;
 };
 const SPEC = /(^|\/)(?!.*\/?(readme|index|changelog)\.\w+$)\.?(concepts?|specs?|plans?|decisions?|adrs?|prds?|rfcs?|proposals?|designs?|design-docs|requirements)\/.*\.(md|mdx|txt|rst|adoc)$|(^|\/)(prd|spec|plan|rfc|proposal|requirements)([-_.][^/]*)?\.(md|mdx|txt|rst|adoc)$/i;
-// Comments, the code of an embedded page, and what a review bot adds to a description, are not the author's words.
-const clean = (s) => (s || '').replace(/<!doctype html[\s\S]*?<\/html>/gi, '[a page drawn in HTML]').replace(/<!--[\s\S]*?-->/g, '').replace(/^#+ Summary by CodeRabbit[\s\S]*$/m, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
 // Each text has room of its own, so a long plan can't push out what sits above it. The limit is far past most plans, and the run says so when one goes over.
 const ROOM = 60000, long = [], cut = (s, n) => (s.length > ROOM ? (long.push(n), `${s.slice(0, ROOM)}\n[cut here]`) : s);
 
@@ -104,10 +107,21 @@ const climb = (i, at, texts, skip = () => false) => {
 const issueText = (n, i, at) => { const t = asOf(i, at); return t === null ? { from: 'issue', late: true, head: `GitHub issue ${n}, opened after the build began`, text: '' } : { from: 'issue', head: `GitHub issue ${n}, as it read when the build began`, text: `${i.title}\n\n${clean(t)}` }; };
 const saved = (name) => { const f = join(dir, 'tracker-plans', `${name}.md`); return existsSync(f) ? readSaved(readFileSync(f, 'utf8')) : null; };
 
+// Every path on a repository's main branch, asked for once and only when a decision record is named. A very large repository's list comes cut short, and then a record may not be found.
+const listed = new Map(), pathsOf = (r) => { if (!listed.has(r.repo)) listed.set(r.repo, gh(['api', `repos/${r.repo}/git/trees/${encodeURIComponent(r.main || 'HEAD')}?recursive=1`], false).then((t) => (t?.tree || []).filter((f) => f.type === 'blob').map((f) => f.path))); return listed.get(r.repo); };
+// A file as it stood at a moment, or null when it was not there yet.
+async function fileAt(repo, path, sha, when) {
+  const hist = (await gh(['api', `repos/${repo}/commits?path=${encodeURIComponent(path)}&sha=${encodeURIComponent(sha)}&per_page=100`], false)) || [];
+  const at = [...(Array.isArray(hist) ? hist : [])].reverse().map((c) => ({ sha: c.sha, d: new Date(c.commit.author.date).toISOString() })).filter((c) => c.d <= when).at(-1);
+  if (!at) return null;
+  const f = await gh(['api', `repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${at.sha}`], false);
+  return { text: f?.content ? clean(Buffer.from(f.content, 'base64').toString('utf8')) : '' };
+}
+
 async function gather(x) {
   const [owner, name] = x.prs[0].r.repo.split('/'), firsts = x.prs.slice(0, 3), texts = [];
   const issueQ = (nums) => nums.map((n) => `i${n}:issueOrPullRequest(number:${n}){__typename ...on Issue{title ${EDITS}}}`).join(' '), ask = (inner) => gh(['api', 'graphql', '-f', `query={repository(owner:"${owner}",name:"${name}"){${inner}}}`]);
-  const nums = [...new Set([...x.prs.flatMap((p) => p.r.issues.filter((i) => !i[4] || i[4] === p.r.repo).map((i) => i[0])), ...firsts.flatMap((p) => issuesIn(p.r, `${p.r.title} ${p.r.body}`))])].slice(0, 8);
+  const nums = [...new Set([...x.prs.flatMap((p) => p.r.issues.filter((i) => !i[4] || i[4] === p.r.repo).map((i) => i[0])), ...firsts.flatMap((p) => issuesIn(p.r, `${p.r.title} ${wholeOf(p.r)}`))])].slice(0, 8);
   const d = await ask(`${firsts.map((p) => `p${p.r.number}:pullRequest(number:${p.r.number}){${EDITS}} c${p.r.number}:object(oid:"${p.r.commits[0]?.[0] || p.r.headOid}"){...on Commit{additions deletions}}`).join(' ')} ${issueQ(nums)}`);
   const R = d.repository || {};
   // The rest of each description, past the start the download kept, can name the plan too.
@@ -129,13 +143,11 @@ async function gather(x) {
   }
   const seen = new Set();
   for (const p of x.prs) for (const [path] of p.r.files) {
-    if (!SPEC.test(path) || seen.has(path) || seen.size >= 3) continue;
+    if (!SPEC.test(path) || isRecord(path) || seen.has(path) || seen.size >= 3) continue;
     seen.add(path);
-    const hist = (await gh(['api', `repos/${p.r.repo}/commits?path=${encodeURIComponent(path)}&sha=${p.r.headOid}&per_page=100`], false)) || [];
-    const at = [...hist].reverse().map((c) => ({ sha: c.sha, d: new Date(c.commit.author.date).toISOString() })).filter((c) => c.d <= x.began).at(-1);
-    if (!at) { texts.push({ from: 'file', late: true, head: `${path}, added after the build began`, text: '' }); continue; }
-    const f = await gh(['api', `repos/${p.r.repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${at.sha}`], false);
-    if (f?.content) texts.push({ from: 'file', head: `${path}, as it read when the build began`, text: clean(Buffer.from(f.content, 'base64').toString('utf8')) });
+    const f = await fileAt(p.r.repo, path, p.r.headOid, x.began);
+    if (!f) texts.push({ from: 'file', late: true, head: `${path}, added after the build began`, text: '' });
+    else if (f.text) texts.push({ from: 'file', head: `${path}, as it read when the build began`, text: f.text });
   }
   for (const p of firsts) {
     const q = R[`p${p.r.number}`]; if (!q) continue;
@@ -167,6 +179,15 @@ async function gather(x) {
       if (s?.text && !s.closed && !s.other && !late) texts.push({ from: from === 'above' ? 'above' : 'tracker', head: `A page ${from === 'above' ? 'linked from what this belongs to' : 'the plan links to'}${s.edited && s.edited > x.began.slice(0, 10) ? ', edited since the build began' : ''}`, text: clean(s.text) });
     }
   }
+  // ---- Decision records its pull requests change, or that they or the plan name by number. They add to a plan, and never stand in for one.
+  const r0 = x.prs[0].r, records = new Map(x.prs.flatMap((p) => p.r.files.filter(([f]) => isRecord(f)).map(([f]) => [f, p.r])));
+  const said = recordsIn([...x.prs.map((p) => p.r.title), ...x.prs.map((p) => wholeOf(p.r)), ...texts.filter((t) => ['tracker', 'issue', 'file'].includes(t.from)).map((t) => t.text)].join('\n'));
+  if (said.length) { const paths = await pathsOf(r0); for (const n of said) { const f = recordFor(n, paths); if (f && !records.has(f)) records.set(f, null); } }
+  for (const [path, r] of [...records].slice(0, 6)) {
+    if (texts.filter((t) => t.from === 'record').length === 3) break;
+    const f = await fileAt((r || r0).repo, path, r ? r.headOid : r0.main || 'HEAD', x.began);
+    if (f?.text) texts.push({ from: 'record', head: `${RECORD}${path}, as it read when the build began`, text: f.text });
+  }
   x.texts = texts;
 }
 await pool(picked, 6, gather);
@@ -182,11 +203,11 @@ const index = picked.map((x, i) => {
   // What was written before the build is what gets judged. Failing that, a pull request that names a plan nobody here can open shows there was one, and its description is the best record of what it said.
   // A description that names no plan was written about finished work, so it can't show that anything was settled first, and it isn't read.
   const before = x.texts.filter((t) => RANK.includes(t.from) && t.text.length > 40), after = x.texts.filter((t) => t.from === 'after' && t.text);
-  const above = x.texts.filter((t) => t.from === 'above' && t.text), show = (before.length ? before : x.plan && !x.late ? after : []).slice(0, 6), from = before.length ? RANK.find((f) => before.some((t) => t.from === f)) : show.length ? 'named' : 'none';
+  const records = x.texts.filter((t) => t.from === 'record'), above = x.texts.filter((t) => t.from === 'above' && t.text), show = (before.length ? before : x.plan && !x.late ? after : []).slice(0, 6), from = before.length ? RANK.find((f) => before.some((t) => t.from === f)) : show.length ? 'named' : 'none';
   // The plan is somewhere nobody here could open: the ticket itself, or a page it hands the spec to. Counting that as missing would blame the team for the report's own blind spot.
   const shut = x.unopened && !before.length ? 'plan' : x.pages.some((p) => p.closed && p.from === 'plan') ? 'page' : x.plan && !x.late && !before.length && after.every((t) => t.text.length <= 40) ? 'plan' : null;
-  if (show.length) writeFileSync(join(out, `${String(x.n).padStart(3, '0')}.md`), [`=== The work, by its pull requests' titles ===\n\n${x.prs.slice(0, 8).map((p) => p.r.title).join('\n')}`, ...[...above.slice(0, 6), ...show].map((t) => `=== ${t.head} ===\n\n${cut(t.text, x.n)}`)].join('\n\n') + '\n');
-  return { n: x.n, plan: x.plan, from, ...(shut && { shut }), above: above.length > 0, after: from === 'none' && (x.late || after.length > 0), edited: !!x.edited, began: x.began.slice(0, 10), at: x.began, day: x.day, lines: x.lines, prs: x.prs.map((p) => p.key) };
+  if (show.length) writeFileSync(join(out, `${String(x.n).padStart(3, '0')}.md`), [`=== The work, by its pull requests' titles ===\n\n${x.prs.slice(0, 8).map((p) => p.r.title).join('\n')}`, ...[...above.slice(0, 6), ...show, ...records].map((t) => `=== ${t.head} ===\n\n${cut(t.text, x.n)}`)].join('\n\n') + '\n');
+  return { n: x.n, plan: x.plan, from, ...(shut && { shut }), above: above.length > 0, ...(records.length && { records: records.length }), after: from === 'none' && (x.late || after.length > 0), edited: !!x.edited, began: x.began.slice(0, 10), at: x.began, day: x.day, lines: x.lines, prs: x.prs.map((p) => p.key) };
 });
 // Leave those out, unless so few would be left that there is no score at all. Then a description stands in for a ticket nobody could open, as it does with no tracker connected.
 const stays = index.filter((x) => !x.shut).length >= LEAST.read;
@@ -197,6 +218,7 @@ writeFileSync(join(dir, 'plans-sample.json'), JSON.stringify({ end: cfg.end, pie
 const by = Object.fromEntries(RANK.concat('named', 'none').map((f) => [f, index.filter((x) => !x.shut && x.from === f).length]).filter(([, n]) => n));
 console.log(`${all.length} pieces of new work, ${all.length - big.length} of them under ${PLAN_LINES} lines and left out. ${picked.length} of the other ${big.length} were checked for a plan: ${Object.entries(by).map(([k, n]) => `${n} ${k}`).join(', ')}.`);
 if (long.length) console.log(`NOTE: a text ran past ${ROOM} characters and was cut in ${[...new Set(long)].map((n) => `${String(n).padStart(3, '0')}.md`).join(', ')}.`);
+{ const l = index.filter((x) => x.records && !x.shut), only = l.filter((x) => x.from === 'none').length; if (l.length) console.log(`RECORDS: ${l.length} pieces have a decision record from before the build.${only ? ` ${only} of them ${only === 1 ? 'has' : 'have'} nothing else, so ${only === 1 ? 'it counts' : 'they count'} as having no plan: a record says how, not who it's for.` : ''}`); }
 if (lookup.length) console.log(`LOOKUP: ${lookup.length} plans are named in a tracker. Save each as tracker-plans/<NAME>.md the way guide/run.md says, then run this again:\n  ${lookup.join('\n  ')}`);
 if (climbs.length) console.log(`ABOVE: ${climbs.length} saved plans don't say what they belong to. Go up from each one to the top, and save all of it as tracker-plans/<NAME>.above.md. When nothing sits above one, put "Above: none" on the first line of its own file. Then run this again: ${climbs.join(', ')}`);
 if (pages.length) console.log(`PAGES: ${pages.length} pages are linked from plans. Save each as tracker-plans/<NAME>.md the way guide/run.md says, then run this again:\n  ${pages.join('\n  ')}`);

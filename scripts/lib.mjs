@@ -376,8 +376,10 @@ export function loadRun(dir) {
         if (bet !== 'NONE' && !bets.has(bet)) return errs.push(`${at}: bet "${c[2]}" is not in areas.json (use NONE when no bet fits)`);
         if (!(kind in LABEL_KINDS)) return errs.push(`${at}: kind "${c[3]}" must be new, fix, keep or invest`);
         if (!areas.get(area).has(piece)) return errs.push(`${at}: piece "${c[4]}" is not a piece of ${area} (use OTHER when none fits)`);
+        const half = kind === 'new' ? (c[5] || '').toLowerCase() : '';
+        if (half && !['use', 'base'].includes(half)) return errs.push(`${at}: part "${c[5]}" must be USE or BASE`);
         // A piece that areas.json ties to a bet counts toward it; the labeller's bet decides only for the other pieces.
-        labels.set(key, { area, bet: areas.get(area).get(piece) || (bet === 'NONE' ? null : bet), kind, piece });
+        labels.set(key, { area, bet: areas.get(area).get(piece) || (bet === 'NONE' ? null : bet), kind, piece, half });
       });
     }
     return labels;
