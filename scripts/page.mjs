@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { FORGOTTEN } from './waits.mjs';
 import { evidence, ranked, subjectOf } from './causes.mjs';
 import { clearPlans, valueOf } from './value.mjs';
-import { PROJECT, SIZES, saysTime, saysWork, LINE, levelsOf, lineFor, plansLost, readClear, readRepairs, saysStart, stageFindings, shownStages } from './stages.mjs';
+import { PROJECT, SIZES, saysTime, saysWork, LINE, levelsOf, lineFor, plansLost, readClear, readRepairs, reviewAction, saysStart, slipped, stageFindings, shownStages } from './stages.mjs';
 import { COUNTED, HOLDS, kindShares, against, judged, ideals, RESERVED, REVIEWED, STEADY, args, benchmarks, changes, diffDays, failAll, mainPage, need, nice, pct, readJson, rewrittenIs, rewrittenState, addDays, JUDGED_LINES, JUDGED_TIME, kindIs, saysHours, runDir, show, strategyCheck, teammates, said } from './lib.mjs';
 
 const o = args();
@@ -89,7 +89,7 @@ const PICTURES = ['noplan', 'holes', 'nobody', 'customer', 'first', 'swap', 'pil
 // Every action is one of the kit's own: its title, steps and "Done when" are in advice.json, with blanks for what differs between teams.
 const ACTIONS = ADVICE.cards, LIMIT = ACTIONS.limits;
 const wordCount = (t) => String(t).trim().split(/\s+/).filter(Boolean).length;
-const DIG = N.line.all.behind || {}, aiReviews = DIG.review?.byAi >= 40, someAi = !aiReviews && DIG.review?.byAi >= 5;
+const DIG = N.line.all.behind || {}, aiReviews = DIG.review?.byAi >= 40;
 const BM = benchmarks(dir, M.repos), AT = said(dir).stage, LEVELS = BM.stages?.some((x) => x.id === AT) ? levelsOf(BM, AT) : null, REDONE = BM.kinds?.rewritten?.limits?.[AT];
 // The level a stage has to reach next: where Room to grow starts, or Exceptional for one that is there already.
 const LEVEL_OF = { ready: 'fresh', plan: 'plan', stock: 'stock', par: 'par', build: 'build', test: 'back' };
@@ -140,7 +140,7 @@ const actionFor = (f, c) => {
   if (f.id === 'stage.ready') return readyKey();
   if (f.id === 'stage.stock') return scored.stock.over ? 'waiting' : 'runout';
   // A team with an AI reviewer already is not told to get one.
-  if (t === 'review' && (aiReviews || someAi)) return aiReviews ? 'approach' : 'firstai';
+  if (t === 'review' && reviewAction({ byAi: DIG.review?.byAi })) return reviewAction({ byAi: DIG.review.byAi });
   // Smaller builds only where size is what makes them slow, and testing sooner only where trying the change would have caught enough of the fixes.
   if (t === 'slow' && EV['stage.build']?.bigbuild) return 'slowbig';
   if (t === 'untested' && DIG.test?.soon && DIG.test.soon[0] < 33) return 'late';
@@ -320,14 +320,16 @@ for (const x of line[0].stages) { if (x.id === 'out' || !(x.k === 'bad' || x.k =
   const f = finding[cardOf[x.id][0]]; if (f) extra.push({ finding: f.id, kit: 1, ...(x.id === 'ready' && readySays()), why: (x.id === 'ready' ? readySays().why : x.id === 'plan' ? planSays() : '') || f.why || { review: 'Finished work helps nobody until it merges.', approve: 'Each round of review holds up work that is already built.', merge: 'This work is already approved, so the wait buys nothing.' }[f.subject] }); }
 // Review can score well over the whole window and have slipped in the last period. Then it gets one action, which says so.
 { const now = line.at(-1).stages.find((x) => x.id === 'review'), id = now.way === 'ai' ? 'stage.review' : `wait.${now.slow}`, F = finding[id], d = N.line.p?.[2]?.behind?.review;
-  if (F && !['bad', 'near'].includes(scored.review.k) && ['bad', 'near'].includes(now.k) && start?.id !== 'review' && !written.has(id) && !extra.some((c) => c.finding === id)) extra.push({ finding: id, kit: 1, recent: 1, last: [now.big, `${now.unit}, in the last ${M.span} days`, now.k, now.label], why: `Reviews are slowing down. Over all ${M.days} days it was ${scored.review.big.replace(' ', '\u00a0')}.`,
-    ...(id === 'wait.review' && aiReviews && d?.ai && { fact: { pic: ['pair', [['AI', d.ai.slow, 0, saysTime(d.ai.slow)], ['A person', d.slow, 1, saysWork(d.slow)]], `Until 3 in 4 get a first review, in the last ${M.span} days`] } }) }); }
+  if (F && slipped(scored.review, now) && start?.id !== 'review' && !written.has(id) && !extra.some((c) => c.finding === id)) extra.push({ finding: id, kit: 1, recent: 1, last: [now.big, `${now.unit}, in the last ${M.span} days`, now.k, now.label], why: `Reviews are slowing down. Over all ${M.days} days it was ${scored.review.big.replace(' ', '\u00a0')}.`,
+    ...(id === 'wait.review' && reviewAction({ slip: 1, unasked: d?.unasked }) === 'ask' ? { auto: 'ask', why: `Reviews are slowing down. Over all ${M.days} days it was ${scored.review.big.replace(' ', '\u00a0')}. Now ${d.unasked}% of the wait comes before anyone is asked.`, fact: { bold: `${d.unasked}%`, under: `of the wait is before anyone is asked, in the last ${M.span} days`, pic: ['part100', d.unasked] } } : id === 'wait.review' && aiReviews && d?.ai && { fact: { pic: ['pair', [['AI', d.ai.slow, 0, saysTime(d.ai.slow)], ['A person', d.slow, 1, saysWork(d.slow)]], `Until 3 in 4 get a first review, in the last ${M.span} days`] } }) }); }
 // More than one thing can hold up a first review. Each that shows in the team's own figures gets an action of its own, with the figure that points to it.
 { const R = DIG.review, F = finding['wait.review'], size = (R?.size || []).map((v, i) => [SIZES[i][0], v]).filter(([, v]) => v != null), [small, large] = [size[0], size.at(-1)];
   if (F && R && scored.review.slow === 'review' && (scored.review.k === 'bad' || scored.review.k === 'near' || start?.id === 'review')) {
     if (aiReviews) extra.filter((c) => c.finding === F.id).forEach((c) => { c.why = `AI reviews ${R.byAi > 50 ? 'most' : 'many'} pull requests within minutes. The wait is for a person.`; c.fact = { pic: ['pair', [['AI', R.ai.slow, 0, saysTime(R.ai.slow)], ['A person', R.slow, 1, saysWork(R.slow)]], 'Until 3 in 4 get a first review'] }; });
     if (R.unasked >= 20) extra.push({ finding: F.id, kit: 1, auto: 'ask', why: 'Nobody can start a review they haven\u2019t been asked for.', fact: { bold: `${R.unasked}%`, under: 'of the wait is before anyone is asked', pic: ['part100', R.unasked] } });
     if (!EV['stage.build']?.bigbuild && size.length > 1 && large[0] !== SIZES[1][0] && large[1] >= 2 * small[1] && large[1] >= 1) extra.push({ finding: F.id, kit: 1, auto: 'smaller', why: 'The bigger a pull request, the longer it waits for someone to start.', fact: { pic: ['pair', [[small[0].replace(/ lines$/, ''), small[1], 0, saysTime(small[1])], [large[0], large[1], 1, saysTime(large[1])]], 'Working hours until a person\u2019s review, by lines changed'] } });
+    // Where the figures name what holds it up, the action that only goes looking for it is left out.
+    if (aiReviews && extra.some((c) => c.finding === F.id && c.auto)) extra.splice(extra.findIndex((c) => c.finding === F.id && !c.auto), extra.some((c) => c.finding === F.id && !c.auto) ? 1 : 0);
   } }
 // Work that comes back far more often when it is big, and a part of the product over the rework target both get an action too, from the figure that shows it.
 { const T = DIG.test?.half, B0 = benchmarks(dir, M.repos), lim = B0.kinds?.rewritten?.limits?.[said(dir).stage], has = (id) => written.has(id) || extra.some((c) => c.finding === id);

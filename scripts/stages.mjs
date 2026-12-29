@@ -522,6 +522,11 @@ export function lineFor(line, { B, stage, on: may, bets, goal, names }) {
  * A finding for each stage a card can be about. The wait for a review and the number merged have findings of their own, so Review speed uses those.
  * One is there for every stage the page scores under Exceptional, and `why` is what its card says when the story brings no words of its own.
  */
+// Review can score well over the whole window and have slipped in the last period.
+export const slipped = (all, last) => !['bad', 'near'].includes(all.k) && ['bad', 'near'].includes(last.k);
+// The action for a slow first review. Part of the wait coming before anyone was asked is something the figures show, so that comes first in a slip. What people comment on is not, so no action assumes it.
+export const reviewAction = ({ slip, unasked, byAi }) => (slip && unasked >= 20 ? 'ask' : byAi >= 40 ? 'approach' : byAi >= 5 ? 'firstai' : null);
+
 export function stageFindings(stages) {
   const WHY = { stock: (x) => (x.over ? 'A plan that waits describes a product that has moved on.' : 'When a build ends with no plan ready, the builder waits or starts on something nobody planned.'), plan: () => 'What a plan leaves out gets decided during the build, by the builder or the agent.', ready: () => 'New work waits while builders are on fixes, upkeep or platform work.',
     review: () => 'Only AI reviews here, and the work still waits before it merges.', par: () => 'One builder can run several agents at once, as long as reviews keep up.', build: () => 'The longer a build runs, the more changes under it.', test: () => 'Every fix takes time from new work.' };

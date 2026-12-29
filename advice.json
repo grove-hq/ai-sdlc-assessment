@@ -45,20 +45,12 @@
   "approach": {
     "causes": [
       [
-        "People repeat what AI already said",
-        "Their comments cover the same bugs.",
-        "loop",
-        null,
-        "Tell people to leave bugs to the AI review, and brief them on the approach.",
-        "compare people’s comments with the AI review’s on the last 20 pull requests that had both. It’s ruled out if few overlap."
-      ],
-      [
-        "People catch what AI misses",
-        "Their comments find bugs the AI review said nothing about.",
-        "unchecked",
-        null,
-        "Add those rules to the AI review first, so people can stop looking for them.",
-        "list the bugs only a person found, and whether a rule could have found each one."
+        "Nobody gets asked",
+        "The wait starts before anyone is named as the reviewer.",
+        "nobody",
+        "unasked",
+        "Ask a reviewer automatically the moment a pull request is ready.",
+        "for each slow one, time from ready for review to the first review request. It’s ruled out if most were asked within an hour."
       ],
       [
         "They are too big to start",
@@ -69,19 +61,27 @@
         "compare the lines changed in the 20 slowest with 20 that were reviewed quickly. It’s ruled out if the sizes are alike."
       ],
       [
-        "Nobody gets asked",
-        "The wait starts before anyone is named as the reviewer.",
+        "Reviews go on small mistakes",
+        "Most comments are about bugs or style, not the approach.",
+        "lines",
+        null,
+        "Leave bugs to the AI review, and ask people only about the approach.",
+        "sort the comments people left on the last 20 reviewed pull requests into bugs, style and approach. It’s ruled out if most are about the approach."
+      ],
+      [
+        "Reviews fall to one or two people",
+        "The same person gives most first reviews.",
         "nobody",
-        "unasked",
-        "Ask a reviewer automatically the moment a pull request is ready.",
-        "for each slow one, time from ready for review to the first review request. It’s ruled out if most were asked within an hour."
+        null,
+        "Share reviews out by part of the product.",
+        "count first reviews for each reviewer, without naming anyone. It’s ruled out if no one gives over half."
       ]
     ],
-    "look": "Read the last 20 pull requests a person reviewed. Sort each comment into: AI had caught it, AI could be told to catch it, only a person could judge it.",
+    "look": "Read the pull requests that waited longest for a person’s first review. For each, note when it was ready, when someone was asked and when they answered.",
     "diy": {
-      "text": "Your agent sorts what people’s reviews catch that AI missed, then proposes what people should stop checking.",
-      "ask": "Name the rules to add to the AI review, or what a short brief to the reviewer should say. Pick the one that saves people the most time.",
-      "yes": "read “Combine human and automated reviews” on https://grovehq.com/blog/software-factory.md, then show me the rules or the brief before you add them."
+      "text": "Your agent finds what holds first reviews up, then proposes one change to how reviews work here.",
+      "ask": "Say which part of the wait your change removes, and what already covers the rest.",
+      "yes": "show me the exact settings and files before you change them."
     }
   },
   "ask": {
@@ -1390,7 +1390,7 @@
     "start": "Start with a diagnosis. Only read for now. Don’t write, plan, build or change anything, anywhere, until I’ve said yes to your proposal in step 3.",
     "causes": "Check each possible cause. For each, say if it holds, partly holds, doesn’t, or can’t be told, and link the pull requests that show it.",
     "lead": "What the report shows for a cause is a lead, not proof.",
-    "sources": "Look for a plan, project or open pull request that already covers this, and say what is left in it. The report stops at the date above and sees only those repositories, so check for newer work, and that it reached the main branch. If you can’t open a tracker, go by issues, spec files and the pull requests, and say what you couldn’t check. Don’t name people.",
+    "sources": "Look for a plan, project or open pull request that already covers this, and say what is left in it. If this asks for something the team already does, by its written rules and its recent pull requests, say so and look for another cause. The report stops at the date above and sees only those repositories, so check for newer work, and that it reached the main branch. If you can’t open a tracker, go by issues, spec files and the pull requests, and say what you couldn’t check. Don’t name people.",
     "report": "Tell me what you found, in plain words anyone on the team would follow, and with counts. If it’s none of these causes, say what it is. If the report is wrong, or nothing needs to change, say so and stop there.",
     "propose": "Then stop and wait for my yes.",
     "shape": "Make one proposal: what would change, where, and how we’d know it worked. If a plan already covers it, propose finishing that, not a new one.",
@@ -1723,15 +1723,15 @@
       ]
     },
     "approach": {
-      "when": "The wait for a person's first review needs action, and an AI reviewer already looks at 40% or more.",
-      "title": "Ask people to review the approach, not every line",
-      "ask": "Let AI look for bugs line by line. Ask people to check only whether it’s built the right way.",
-      "decide": "Leave bugs and line-by-line comments to the AI reviewer. A person checks the structure, and whether the approach will last.",
-      "build": "Add the bugs people still catch to the AI review’s rules. Then have an agent brief each reviewer: what changed, why, and how it’s built.",
+      "when": "The wait for a person's first review needs action, AI already looks at 40% or more, and the team's figures don't show what holds it up.",
+      "title": "Find what a first review waits for",
+      "ask": "Look at the ten pull requests that waited longest for a person, and remove the most common cause.",
+      "decide": "Check what the slowest ones waited on: someone to be asked, a reviewer with time, or a change too big to start.",
+      "build": "Fix the most common one first.",
       "done": "3 in 4 pull requests get a person’s review within {target}",
       "post": [
-        "AI reviews the code first, then people review the structure",
-        "https://grovehq.com/blog/software-factory#combine-human-and-automated-reviews"
+        "An agent brings each reviewer what needs them, with a summary",
+        "https://grovehq.com/blog/software-factory#automate-and-optimize-for-developer-attention"
       ]
     },
     "ask": {

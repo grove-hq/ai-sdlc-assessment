@@ -68,7 +68,7 @@ Every report gives the same advice for the same finding. The title, the ask unde
 | `stage.build` | Find what the slowest builds waited on. When at least 10% of pull requests are over 400 lines and take twice as long: Split the builds that take longest | none |
 | `stage.review` | Find what holds work up once it’s ready. Only where AI is the only reviewer | none |
 | `stage.test` | Have agents use each change before review. When under a third of the fixes came within a day: Find what would have caught the late fixes | none |
-| `wait.review` | Let AI review the code before a person does. When AI already reviews 5% or more: Have AI review every pull request first. When it reviews 40% or more: Ask people to review the approach, not every line | none |
+| `wait.review` | Let AI review the code before a person does. When AI already reviews 5% or more: Have AI review every pull request first. When it reviews 40% or more: Find what a first review waits for | none |
 | `wait.…` or `stage.review`, when review scores well over the whole window and Poor or Fair in the last 30 days | The page writes this card itself, with the action for what is slowest there | none |
 | `wait.approve` | Settle what reviews keep coming back to | none |
 | `wait.merge` | Clear what approved work waits on | none |
