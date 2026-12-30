@@ -20,7 +20,7 @@ A card is one finding and what to do about it. Closed, it shows its title, your 
 - **A kind of work off its target** (`invest`, `lights`): the page marks it as close, too low or too high for this company's stage. Each one marked needs a card, and `page.mjs` stops without it. New work has a range to be in, and more is not better, so never write that a team should do as much of it as it can. New work outside its range gets one card under `stage.ready`, which the page writes: below the range it is about the kind of work furthest over its own target, and above it about what may be waiting. That card also covers that kind, so never write a `lights` or `invest` card beside it for the same kind.
 - **Rework** (`rework`): scored from the code, `{{rewritten.share}}`: of all the code the team wrote, the share that replaced or fixed code merged in the three weeks before. The page writes this card when rework needs action (see “The cards the page writes”), and names the parts to start with. Write it yourself only to say more in `why`: what was being built there and why the rewriting matters, never the list of parts. Use the plain `rework` finding, so the card's figure is the one the score uses. The card asks why the biggest replacements happened, because some were planned steps and the numbers can't tell which. Never say that planning would have prevented them. `digest.md` lists what replaced what. Give a reason only where a title, a description or the founder gives one. Say it as the page does, "replaced recent code", and never "changed code rewrote recent code".
 - **Keeping the lights on** (`lights`), also when it is taking time the bets, or new work, need. A `repeat` card already answers it, because that part is where the fixing goes, so write one or the other. Use `lights` when no part keeps being fixed. Say whether it is mostly fixing bugs or routine upkeep; `digest.md` has both.
-- **Where pull requests wait** (`wait.review`, `wait.approve`, `wait.merge`): a card for the slowest when Review speed is Poor, Fair or the lowest score. The page writes a plain one if you don't. Where only AI reviews, use `stage.review` instead. Say how long and where, not why: the numbers show that a pull request waited and not what caused it.
+- **How long finished work takes to merge** (`stage.review`): a card when Review speed is Poor, Fair or the lowest score. The page writes a plain one if you don't, and picks its title from the part of the wait that took the most. Say how long and where, not why: the numbers show that a pull request waited and not what caused it.
 - **More could merge** (`room`): the team merges far fewer pull requests per builder than the highest teams do. It is how much further the team could go, not a problem. Look for work the strategy names that nobody has started and that could run beside what is open, and write one card for each bet it belongs to, with the bet's id in `about`. Name the work in `fill`. It counts what merged, so never say the team delivers that many times less, and never say a lack of plans is the cause unless the data shows it.
 - **More open, no more merged** (`pile`): each builder has more pull requests open at once than before, and merges no more of them.
 - **Too big to review well** (`size`): the median pull request is over 400 lines, more than people review well at a time.
@@ -35,10 +35,10 @@ When `why` on a `repeat` card names a fault, give the day it was last fixed, as 
 
 `digest.md` lists the stages with a score for each: Poor, Fair, Room to grow or Exceptional. The page writes a plain card for each of these, and yours takes its place when you write one for the same finding:
 
-- **Every stage that is Poor or Fair, and the stage marked "Lowest score" or "Next"**: `stage.ready` (too little of the time goes on new work, or too much), `stage.plan` (new work without a clear plan), `stage.par` (little going at once), `stage.build` (slow builds), `stage.test` (new work that needed a fix) and the slowest `wait.…`. Write one when you can say what was being built there or what the founder should look at first. Otherwise leave it.
+- **Every stage that is Poor or Fair, and the stage marked "Lowest score" or "Next"**: `stage.ready` (too little of the time goes on new work, or too much), `stage.plan` (new work without a clear plan), `stage.par` (little going at once), `stage.build` (slow builds), `stage.test` (new work that needed a fix) and `stage.review` (finished work slow to merge). Write one when you can say what was being built there or what the founder should look at first. Otherwise leave it.
 - **Size**, when work over 400 lines waits at least twice as long for a first review, or needs at least half as many fixes again for the same number of lines.
 - **Each builder getting more merged**, when that is part of what the headline adds and no other action covers it. When builders have at least a quarter fewer things going in a typical recent week than in the weeks before, it says so instead. It is sized by its share of what the headline adds.
-- **Review that is slowing down**, when one step took at least a quarter longer in the last 30 days than in the first 30, even if it is still on target. A slower approval or merge shows only once it is past its target.
+- **Review that is slowing down**, when merging took at least a quarter longer in the last 30 days than in the first 30, even if it is still on target. Not while it is Exceptional.
 - **Rework**, when a part of the product is over the target in the last 30 days even without its one biggest replacement, and the team as a whole is over it then too.
 
 ### How the page orders them
@@ -77,10 +77,11 @@ Every report gives the same advice for the same finding. The title, the ask unde
 | `stage.par`, `room` without `about` | Little is in progress at once. Review is Poor, or Fair and getting slower: Reviews are slow, and little is in progress at once |
 | `stage.build` | A quarter of builds take over {hours} hours to be ready. Big ones take twice as long: Big changes take far longer to build |
 | `stage.test` | New work often needs a fix after it merges |
-| `stage.review`, only where AI is the only reviewer | Finished work is slow to merge |
-| `wait.review` | First reviews are slower than the target. It got slower during the period: First reviews have slowed down |
-| `wait.approve` | Reviews take a while to reach approval |
-| `wait.merge` | Approved work waits to merge |
+| `stage.review`, when most of the wait was for a person's first review | Finished work waits for a first review |
+| `stage.review`, when most of it was between the first review and approval | Reviews take a while to reach approval |
+| `stage.review`, when most of it was after approval | Approved work waits to merge |
+| `stage.review`, when most of it was AI's review or work nobody approved | Finished work is slow to merge |
+| `stage.review`, on target and at least a quarter slower than it was | Finished work takes longer to merge |
 | `pile` | More pull requests are sitting open |
 | `size` | Half of pull requests are over {median} lines |
 | a `claim` | The work on {part} may not match your strategy |
@@ -113,7 +114,7 @@ The headline says how much value the same team could ship, as "up to" a multiple
 
 What you say has to agree with it. Read "The stages" in `digest.md` before you write, and never call something good for balance. A bet's figures by period can't go on a card when `digest.md` marks its change "rests on your sorting": the move shows only in pieces you placed by judgement, and another run could place them differently. Use the bet's share over the whole time there, and put the change in `look`.
 
-The page gives no figure per builder when fewer than three people each built a third or more of full time, because it is then one or two people's own. It scores no review time when someone else approved under half of what merged, or too few to read. `digest.md` says what it leaves out. Keep that out of the cards and `look` too.
+The page gives no figure per builder when fewer than three people each built a third or more of full time, because it is then one or two people's own. `digest.md` says what it leaves out. Keep that out of the cards and `look` too.
 
 A count on its own tells the founder nothing, so a card leads with a share or a rate: `{{piece.AREA.PIECE.fixes.share}}` of a piece's pull requests were fixes, where a bare count of fixes would mean nothing to them.
 

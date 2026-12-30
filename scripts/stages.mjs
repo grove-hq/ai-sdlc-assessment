@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { addDays, diffDays, nice, kindShares, RECENT_DAYS } from './lib.mjs';
-import { firstOf, spent, stagesOf, usualOffset, wholeOf, workHours } from './waits.mjs';
+import { PARTS, firstOf, spent, usualOffset, waitOf, workHours } from './waits.mjs';
 
 /** The stages in the order work passes through them. New work belongs to Strategy, because it says what the time went on. Planning and Delivery hold the rest. `reads` is a stage that reads the quality of the work and never holds back how much gets through. */
 export const LINE = [
@@ -175,37 +175,31 @@ export function measure({ sized = null, rows, contrib, raw, all, R, W, rework, r
   const clock = usualOffset(rows.map((r) => r.key), new Map(rows.map((r) => [r.key, (raw.get(r.key)?.commits || []).flatMap((c) => c[2].map((a) => a[3]))])));
   const timed = R ? rows.filter((r) => R.prs[r.key] && raw.get(r.key)).map((r) => { const p = raw.get(r.key), dates = ownOf(p).flatMap((c) => c[2].slice(0, 1).map((a) => Date.parse(a[3])));
     const { from, ready, hours: build } = buildHours(R.prs[r.key], p.mergedAt, dates.length ? Math.min(...dates) : null);
-    return { r, from, ready, build, buildWork: workHours(from, ready, clock), once: dates.filter((t) => t <= ready).length <= 1, wait: stagesOf(R.prs[r.key], p.mergedAt, clock, p.commits.flatMap((c) => (c[2] || []).slice(0, 1).map((a) => Date.parse(a[3]))).filter(Boolean)), who: firstOf(R.prs[r.key], p.mergedAt), ...wholeOf(R.prs[r.key], p.mergedAt) }; }) : [];
+    return { r, from, ready, build, buildWork: workHours(from, ready, clock), once: dates.filter((t) => t <= ready).length <= 1, wait: waitOf(R.prs[r.key], p.mergedAt, clock, p.commits.flatMap((c) => (c[2] || []).slice(0, 1).map((a) => Date.parse(a[3]))).filter(Boolean)), who: firstOf(R.prs[r.key], p.mergedAt) }; }) : [];
 
-  // When each pull request became ready, by that clock.
-  const readyAt = (t) => { const d = new Date(t + clock * 6e4), day = d.getUTCDay(), h = d.getUTCHours(); return day === 0 || day === 6 || (day === 5 && h >= 15) ? 2 : h >= 15 ? 1 : 0; };
   // The most pull requests a builder had between first commit and ready at the same moment of a day. Only those they committed to that day count.
   const spans = new Map(timed.map((x) => [x.r.key, [x.from, x.ready]]));
   const atOnce = (d) => {
     const a = Date.parse(d.day) - clock * 6e4, b = a + 864e5, ends = [...d.prs].flatMap((k) => { const s = spans.get(k); return s && s[0] < b && s[1] >= a ? [[Math.max(a, s[0]), 1], [Math.min(b, s[1]) + 6e4, -1]] : []; }).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
     let n = 0, most = 1; for (const [, by] of ends) { n += by; most = Math.max(most, n); } return most;
   };
-  // The steps from first commit to merged, by how the team reviews. Each pull request's steps add up to its whole time.
-  const byAiFirst = timed.some((x) => x.wait?.fix > 0), STEPS_OF = { people: ['build', ...(byAiFirst ? ['fix'] : []), 'review', 'approve', 'merge'], ai: ['build', 'ai', 'after'], none: ['build', 'whole'] };
-  const stepsIn = { people: (x) => [x.build, ...(byAiFirst ? [x.wait.fix] : []), x.wait.review, x.wait.approve, x.wait.merge], ai: (x) => [x.build, x.ai ?? 0, x.whole - (x.ai ?? 0)], none: (x) => [x.build, x.whole] }, addUp = (l) => l.reduce((a, b) => a + b, 0);
-  const wayIn = (list, how) => { const l = list.filter((x) => how !== 'people' || x.wait).map(stepsIn[how]), all = addUp(l.map(addUp)); return l.length < LEAST.reviewed || !all ? null : { n: l.length, through: r1(at(l.map(addUp), 0.75)), half: r1(at(l.map(addUp), 0.5)), hours: STEPS_OF[how].map((k, i) => Math.round((100 * addUp(l.map((s) => s[i]))) / all)), slow: STEPS_OF[how].map((k, i) => at((how === 'ai' && k === 'ai' ? list.filter((x) => x.ai != null).map((x) => x.ai) : l.map((s) => s[i])), 0.75)) }; };
-  // The same by week: as tall as 3 in 4 took from first commit to merged, split by each step's share of that week's hours.
-  const wayWeeks = (how, wk) => { const l = timed.filter((x) => (how !== 'people' || x.wait) && x.r.merged >= wk && x.r.merged <= addDays(wk, 6)).map(stepsIn[how]), all = addUp(l.map(addUp)), top = at(l.map(addUp), 0.75); return l.length < 5 || !all ? null : STEPS_OF[how].map((k, i) => r1((top * addUp(l.map((s) => s[i]))) / all)); };
+  const addUp = (l) => l.reduce((a, b) => a + b, 0);
+  // What the wait went on, as shares of all its working hours, and how much of it was a merge that no person had approved.
+  const spentOn = (T) => { const all = addUp(T.map((x) => x.wait.total)); return !all ? null : Object.fromEntries(Object.keys(PARTS).map((k) => [k, Math.round((100 * addUp(T.map((x) => x.wait.parts[k]))) / all)])); };
+  const unsignedOf = (T) => { const all = addUp(T.map((x) => x.wait.total)); return all ? Math.round((100 * addUp(T.filter((x) => !x.wait.approved).map((x) => x.wait.parts.merge))) / all) : 0; };
   // What sits behind each score, one step further in. Each is left out when too few would be counted to say anything steady.
   const parts = (list, cuts) => cuts.map((f) => Math.round((100 * list.filter(f).length) / list.length));
   const bySize = (list, of) => SIZES.map(([, lo, hi]) => { const l = list.filter((x) => x.r.lines > lo && x.r.lines <= hi).map(of); return l.length < LEAST.some ? null : r1(at(l, 0.75)); });
   const behind = ({ list, wd, T, V, J, PL }) => {
     const REST = ['lights', 'invest', 'rework'], sumOf = (k) => list.filter((r) => r.kind === k).reduce((s, r) => s + r.days, 0), timeAll = list.reduce((s, r) => s + r.days, 0), offAll = REST.reduce((s, k) => s + sumOf(k), 0), came = J.filter((r) => back.has(r.key)).map((r) => soonest.get(r.key)), gaps = PL.map((p) => Math.max(0, diffDays(p.written, p.began)));
-    const ai = V.map((x) => x.wait.ai).filter((v) => v != null), wait = V.reduce((s, x) => s + x.wait.work.review, 0), areas = [...new Set(J.map((r) => r.area))].map((id) => { const l = J.filter((r) => r.area === id); const k = l.filter((r) => back.has(r.key)).length; return [id, l.length, Math.round((100 * k) / l.length), k]; }).filter(([, n]) => n >= LEAST.area).sort((a, b) => b[2] - a[2] || b[1] - a[1]);
+    const wait = V.reduce((s, x) => s + x.wait.parts.review, 0), areas = [...new Set(J.map((r) => r.area))].map((id) => { const l = J.filter((r) => r.area === id); const k = l.filter((r) => back.has(r.key)).length; return [id, l.length, Math.round((100 * k) / l.length), k]; }).filter(([, n]) => n >= LEAST.area).sort((a, b) => b[2] - a[2] || b[1] - a[1]);
     const newWork = fresh.filter((r) => list.includes(r));
-    // Who reviewed first, over every pull request that merged, approved by someone else or not.
-    const seen = T.map((x) => x.who), reviewedBy = seen.filter((w) => w.person != null), of = (l, f) => Math.round((100 * l.filter(f).length) / (l.length || 1));
-    // All the hours from first commit to merged, added up, and what share of them each step took.
-    const steps = ['build', 'fix', 'review', 'approve', 'merge'].map((k) => V.reduce((t, x) => t + (k === 'build' ? x.build : x.wait[k]), 0)), hoursAll = steps.reduce((a, b) => a + b, 0);
+    // Who reviewed, over every pull request that merged.
+    const seen = T.map((x) => x.who), of = (l, f) => Math.round((100 * l.filter(f).length) / (l.length || 1));
     const backBy = SIZES.map(([, lo, hi]) => { const l = J.filter((r) => r.lines > lo && r.lines <= hi); return l.length < LEAST.area ? null : Math.round((100 * l.filter((r) => back.has(r.key)).length) / l.length); });
     // The same new work either side of 400 lines, by everything size could change, and fixes counted line for line too, since a bigger one has more to fix.
-    const each = new Map(T.map((x) => [x.r.key, x])), sideOf = (l) => { const t = l.map((r) => each.get(r.key)).filter(Boolean), w = t.filter((x) => x.wait), k = l.filter((r) => back.has(r.key)).length, lines = l.reduce((s, r) => s + r.lines, 0);
-      return { n: l.length, fixed: k, share: Math.round((100 * k) / l.length), per: lines ? r1((1e4 * k) / lines) : null, sent: w.length >= LEAST.area ? Math.round((100 * w.filter((x) => x.who.changes).length) / w.length) : null, build: t.length >= LEAST.area ? at(t.map((x) => x.build), 0.75) : null, wait: w.length >= LEAST.area ? at(w.map((x) => x.wait.work.review), 0.75) : null }; };
+    const each = new Map(T.map((x) => [x.r.key, x])), sideOf = (l) => { const t = l.map((r) => each.get(r.key)).filter(Boolean), w = t.filter((x) => x.wait.person), k = l.filter((r) => back.has(r.key)).length, lines = l.reduce((s, r) => s + r.lines, 0);
+      return { n: l.length, fixed: k, share: Math.round((100 * k) / l.length), per: lines ? r1((1e4 * k) / lines) : null, sent: w.length >= LEAST.area ? Math.round((100 * w.filter((x) => x.who.changes).length) / w.length) : null, build: t.length >= LEAST.area ? at(t.map((x) => x.build), 0.75) : null, wait: w.length >= LEAST.area ? at(w.map((x) => x.wait.parts.review), 0.75) : null }; };
     const sides = [J.filter((r) => r.lines <= 400), J.filter((r) => r.lines > 400)], split = sides.every((l) => l.length >= LEAST.back) ? sides.map(sideOf) : null;
     // Where the biggest new work is, by piece of the product.
     const bigAt = [...new Set(newWork.map((r) => `${r.area}.${r.piece}`))].map((id) => { const l = newWork.filter((r) => `${r.area}.${r.piece}` === id); return [id, l.filter((r) => r.lines > 1000).length, l.length]; }).filter(([, k]) => k >= 3).sort((a, b) => b[1] - a[1] || a[2] - b[2]).slice(0, 5);
@@ -217,15 +211,12 @@ export function measure({ sized = null, rows, contrib, raw, all, R, W, rework, r
       par: wd.length >= LEAST.days ? { days: wd.length, once: spans.size ? parts(wd.map(atOnce), [(n) => n <= 1, (n) => n === 2, (n) => n > 2 && n <= 4, (n) => n > 4]) : null, took: parts(list.map((r) => daysOn.get(r.key)?.size || 1), [(n) => n === 1, (n) => n === 2, (n) => n > 2 && n <= 5, (n) => n > 5]), on: parts(wd.map((x) => x.prs.size), [(n) => n < 2, (n) => n >= 2 && n < 4, (n) => n >= 4 && n < 7, (n) => n >= 7]), spread: parts(wd.map((x) => x.prs.size), [(n) => n <= 2, (n) => n > 2 && n <= 4, (n) => n > 4 && n <= 7, (n) => n > 7]) } : null,
       build: T.length >= LEAST.built ? { n: T.length, once: Math.round((100 * T.filter((x) => x.once).length) / T.length), kinds: ['new', 'invest', 'lights', 'rework'].map((k) => { const l = T.filter((x) => x.r.kind === k).map((x) => x.build); return [k, l.length < LEAST.area ? null : r1(at(l, 0.75))]; }).filter(([, v]) => v != null), took: parts(T.map((x) => x.build), [(h) => h < 1, (h) => h >= 1 && h < 4, (h) => h >= 4 && h < 24, (h) => h >= 24]), size: bySize(T, (x) => x.build), sizes: parts(T.map((x) => x.r.lines), SIZES.map(([, lo, hi]) => (n) => n > lo && n <= hi)), median: Math.round(at(T.map((x) => x.r.lines), 0.5)) } : null,
       test: J.length >= LEAST.back ? { n: J.length, came: came.length, read: repairs.size > 0, touched: J.filter((r) => touched.has(r.key)).length, soon: came.length >= LEAST.some ? parts(came, [(d) => d <= 1, (d) => d > 1 && d <= 7, (d) => d > 7]) : null, areas: areas.length > 2 ? areas : null, size: backBy.filter((v) => v != null).length > 1 ? backBy : null, half, split, bigAt, tested: newWork.length >= LEAST.back ? Math.round((100 * newWork.filter((r) => raw.get(r.key).files.some(([f]) => TEST.test(f))).length) / newWork.length) : null } : null,
-      // Who looks at the work before it merges, and the way from first commit to merged for each way of reviewing.
-      seen: seen.length >= LEAST.reviewed ? ((ai, person) => ({ n: seen.length, ai: of(seen, ai), person: of(seen, person), who: [of(seen, (w) => ai(w) && person(w)), of(seen, (w) => !ai(w) && person(w)), of(seen, (w) => ai(w) && !person(w)), of(seen, (w) => !ai(w) && !person(w))], when: [0, 1, 2].map((k) => { const l = T.filter((x) => readyAt(x.ready) === k).map((x) => x.whole); return l.length < LEAST.area ? null : r1(at(l, 0.75)); }), size: bySize(T, (x) => x.whole), found: seen.some((w) => w.clean != null) ? ((a, b) => [a, b, 100 - a - b])(of(seen, (w) => w.ai != null), of(seen, (w) => w.ai == null && w.clean)) : null, way: { people: wayIn(T, 'people'), ai: wayIn(T, 'ai'), none: wayIn(T, 'none') } }))((w) => w.ai != null || !!w.clean, (w) => w.person != null) : null,
-      review: V.length >= LEAST.reviewed && wait ? { n: V.length, unasked: Math.round((100 * V.reduce((s, x) => s + x.wait.work.unasked, 0)) / wait), size: bySize(V, (x) => x.wait.work.review), slow: at(V.map((x) => x.wait.work.review), 0.75), off: ((all, on) => (all ? Math.round((100 * (all - on)) / all) : 0))(V.reduce((s, x) => s + x.wait.review + x.wait.approve + x.wait.merge, 0), V.reduce((s, x) => s + x.wait.work.review + x.wait.work.approve + x.wait.work.merge, 0)), ai: ai.length >= LEAST.reviewed ? { share: Math.round((100 * ai.length) / V.length), n: ai.length, slow: Math.round(at(ai, 0.75) * 100) / 100 } : null, through: r1(at(V.map((x) => x.build + x.wait.fix + x.wait.review + x.wait.approve + x.wait.merge), 0.75)), half: r1(at(V.map((x) => x.build + x.wait.fix + x.wait.review + x.wait.approve + x.wait.merge), 0.5)),
-        all: seen.length, both: seen.filter((w) => w.ai != null && w.person != null).length, first: ((l) => (l.length < LEAST.reviewed ? null : [of(l, (w) => w.first === 'ai'), 100 - of(l, (w) => w.first === 'ai')]))(seen.filter((w) => w.ai != null && w.person != null)),
+      // Who looks at the work before it merges. It explains Review speed and never changes it.
+      seen: seen.length >= LEAST.reviewed ? ((ai, person) => ({ n: seen.length, ai: of(seen, ai), person: of(seen, person), who: [of(seen, (w) => ai(w) && person(w)), of(seen, (w) => !ai(w) && person(w)), of(seen, (w) => ai(w) && !person(w)), of(seen, (w) => !ai(w) && !person(w))], size: bySize(T, (x) => x.wait.total) }))((w) => w.ai != null || !!w.clean, (w) => w.person != null) : null,
+      // The wait for a person, on the pull requests that one reviewed.
+      review: V.length >= LEAST.reviewed && wait ? { n: V.length, unasked: Math.round((100 * V.reduce((s, x) => s + x.wait.unasked, 0)) / wait), size: bySize(V, (x) => x.wait.parts.review),
         // What the AI review came to: something to say, nothing to say, or no review. Known only where the comments were read.
-        found: seen.some((w) => w.clean != null) ? ((a, b) => [a, b, 100 - a - b])(of(seen, (w) => w.ai != null), of(seen, (w) => w.ai == null && w.clean)) : null, byAi: of(seen, (w) => w.ai != null || w.clean), byPerson: of(seen, (w) => w.person != null),
-        said: reviewedBy.length >= LEAST.reviewed ? [of(reviewedBy, (w) => w.said === 'APPROVED'), of(reviewedBy, (w) => w.said === 'CHANGES_REQUESTED'), of(reviewedBy, (w) => w.said !== 'APPROVED' && w.said !== 'CHANGES_REQUESTED')] : null, changes: of(reviewedBy, (w) => w.changes),
-        when: [0, 1, 2].map((k) => { const l = V.filter((x) => readyAt(x.wait.at) === k).map((x) => x.wait.review); return l.length < LEAST.area ? null : r1(at(l, 0.75)); }),
-        hours: hoursAll ? steps.map((h) => Math.round((100 * h) / hoursAll)) : null } : null,
+        found: seen.some((w) => w.clean != null) ? ((a, b) => [a, b, 100 - a - b])(of(seen, (w) => w.ai != null), of(seen, (w) => w.ai == null && w.clean)) : null, byAi: of(seen, (w) => w.ai != null || w.clean) } : null,
     };
   };
   // New work that began from a clear plan, out of the pieces that were read, or that had no plan to read.
@@ -241,7 +232,7 @@ export function measure({ sized = null, rows, contrib, raw, all, R, W, rework, r
   const outOf = (J) => (sized && J.length ? Math.max(sized(J), J.filter((r) => back.has(r.key)).length) : J.length), backOf = (J) => share(J.filter((r) => back.has(r.key)).length, outOf(J));
   const window = (a, b, period) => {
     const mine = (r) => period == null || r.period === period, inside = (d) => d >= a && d <= b;
-    const list = rows.filter(mine), wd = worked.filter((x) => inside(x.day)), time = list.reduce((s, r) => s + r.days, 0), T = timed.filter((x) => mine(x.r)), V = T.filter((x) => x.wait), J = judged.filter(mine), PL = started.filter((p) => inside(p.began));
+    const list = rows.filter(mine), wd = worked.filter((x) => inside(x.day)), time = list.reduce((s, r) => s + r.days, 0), T = timed.filter((x) => mine(x.r)), V = T.filter((x) => x.wait.person), J = judged.filter(mine), PL = started.filter((p) => inside(p.began));
     const count = (f) => share(list.filter(f).length, list.length);
     return {
       days: wd.length,
@@ -251,13 +242,12 @@ export function measure({ sized = null, rows, contrib, raw, all, R, W, rework, r
       // The same builds in working hours. It has no score, as the levels it would be held to count every hour.
       buildWork: T.length ? at(T.map((x) => x.buildWork), 0.75) : null,
       judged: J.length, waitingOn: fresh.filter(mine).length - J.length, back: backOf(J),
-      whole: T.length ? at(T.map((x) => x.whole), 0.75) : null,
-      // What a person is waited on for, in working hours. `ready` is every hour.
-      reviewed: V.length, waits: V.length ? Object.fromEntries(['review', 'approve', 'merge'].map((k) => [k, at(V.map((x) => x.wait.work[k]), 0.75)])) : null, ready: V.length ? at(V.map((x) => x.wait.fix + x.wait.review + x.wait.approve + x.wait.merge), 0.75) : null,
+      // From ready to merged in working hours, whoever reviewed, and what that time went on.
+      wait: T.length ? at(T.map((x) => x.wait.total), 0.75) : null, spent: spentOn(T), unsigned: unsignedOf(T),
       // What the stream and what comes out of it are split into: time for the stream, pull requests for what comes out.
       time: time ? r1((100 * list.filter((r) => betIds.has(r.col)).reduce((s, r) => s + r.days, 0)) / time) : 0, prs: count((r) => betIds.has(r.col)),
       // What goes into the figures, so the page can show each sum.
-      sums: { par: [moved(wd, inside), wd.length], test: [J.filter((r) => back.has(r.key)).length, Math.round(outOf(J)), repairs.size > 0, Math.round(outOf(J)) < J.length ? J.length : 0], build: [T.length], review: [V.length, T.length] },
+      sums: { par: [moved(wd, inside), wd.length], test: [J.filter((r) => back.has(r.key)).length, Math.round(outOf(J)), repairs.size > 0, Math.round(outOf(J)) < J.length ? J.length : 0], build: [T.length], review: [T.length] },
       from: { plan: count((r) => linked.has(r.key)), ticket: count((r) => !linked.has(r.key) && r.planned) },
       behind: behind({ list, wd, T, V, J, PL }),
       fresh: time ? (100 * list.filter((r) => r.kind === 'new').reduce((s, r) => s + r.days, 0)) / time : 0, freshPrs: count((r) => r.kind === 'new'),
@@ -269,15 +259,15 @@ export function measure({ sized = null, rows, contrib, raw, all, R, W, rework, r
   const settled = new Set(judged.map((r) => r.key));
   const queue = readyPlans({ plans, begun, started, weeks, start, end, built: all_.plans });
   if (queue) for (const [m, a, b] of [[all_, start, end], ...p.map((m, i) => [m, periods[i].start, periods[i].end])]) { const l = weeks.slice(queue.from).flatMap((wk, i) => (wk >= a && addDays(wk, 4) <= b ? [queue.waiting[i]] : [])); if (l.length >= LEAST.weeks) { const plans = r1(l.reduce((n, x) => n + x, 0) / l.length); m.stock = { plans, pace: queue.pace, weeks: r1(plans / queue.pace), since: queue.since }; } }
-  const ways = Object.fromEntries(Object.keys(STEPS_OF).map((how) => [how, weeks.map((wk) => wayWeeks(how, wk))]));
   const parWeeks = weeks.map((wk) => { const l = worked.filter((x) => inWeek(wk)(x.day)); return l.length < 3 ? null : r1(moved(l, inWeek(wk)) / l.length); });
   // Read from work done at least four weeks before the end, so that all of it has had time to merge.
   const lags = contrib.flatMap(([key, , day]) => (byKey.has(key) && day <= addDays(end, -28) ? [(Date.parse(byKey.get(key).merged.slice(0, 10)) - Date.parse(day)) / 864e5] : []));
   return { all: all_, p, queue, pace: pace(parWeeks, unsettled(lags)), plans: started.length, lastJudged, unread: pairs.filter(([a, b]) => settled.has(a) && !repairs.has(`${a}|${b}`)),
-    weeks: { ways, par: parWeeks,
+    weeks: { par: parWeeks,
       fresh: weeks.map((wk) => { const l = worked.filter((x) => inWeek(wk)(x.day)), all = l.reduce((s, x) => s + x.all, 0); return l.length < 3 || !all ? null : Math.round((100 * l.reduce((s, x) => s + x.fresh, 0)) / all); }),
       back: weeks.map((wk) => { const l = judged.filter((r) => inWeek(wk)(r.merged)); return l.length < LEAST.some ? null : Math.round(backOf(l)); }),
-      build: weeks.map((wk) => { const l = timed.filter((x) => inWeek(wk)(x.r.merged)); return l.length < 5 ? null : r1(at(l.map((x) => x.build), 0.75)); }) } };
+      build: weeks.map((wk) => { const l = timed.filter((x) => inWeek(wk)(x.r.merged)); return l.length < 5 ? null : r1(at(l.map((x) => x.build), 0.75)); }),
+      review: weeks.map((wk) => { const l = timed.filter((x) => inWeek(wk)(x.r.merged)); return l.length < 5 ? null : r1(at(l.map((x) => x.wait.total), 0.75)); }) } };
 }
 
 /**
@@ -312,26 +302,28 @@ const newWork = (v, [most, least, low]) => (v > most ? { k: 'near', over: true, 
 const readyStock = (v, [most, least, low, stale]) => (v > most ? { k: v > stale ? 'bad' : 'near', over: true, near: v / most } : { k: v >= least ? 'good' : v >= low ? 'near' : 'bad', near: least / Math.max(0.1, v) });
 /** The stages this report shows. Ready plans are one only where the tracker keeps the day each plan was ready, so a team without that isn't marked down or told it has no score. */
 export const shownStages = (line) => LINE.filter((x) => x.id !== 'stock' || line.all.stock);
+/** The part of the wait that took the most of it: 'fix', 'review', 'approve' or 'merge', or 'open' when it was mostly work that merged with no person's approval. */
+export function stuckAt({ spent: l, unsigned = 0 }) {
+  if (!l) return null;
+  const [id, share] = Object.entries(l).sort((a, b) => b[1] - a[1])[0];
+  return id === 'merge' && unsigned * 2 > share ? 'open' : id;
+}
 export function score(m, L, on) {
   const s = {};
-  const reviewIs = () => { if (!m.waits) return null; const each = Object.entries(m.waits).map(([k, v]) => [k, upTo(hours(v), L.review[k])]); return each.sort((a, b) => STEPS.indexOf(a[1]) - STEPS.indexOf(b[1]))[0]; };
-  // With only AI reviewing, the whole wait from ready to merged is what gets scored, because AI's own answer comes in minutes and says nothing about when the work moves on.
-  const slowest = on.way === 'ai' ? (m.built >= LEAST.reviewed ? ['whole', upTo(hours(m.whole), L.whole)] : null) : on.review && m.reviewed >= LEAST.reviewed ? reviewIs() : null;
   s.ready = m.days < LEAST.days ? { k: 'none', why: 'few' } : newWork(Math.round(m.fresh), L.fresh);
   s.plan = !m.read ? { k: 'none', why: 'unread' } : m.read.n < LEAST.read ? { k: 'none', why: 'few' } : { k: from(Math.round(m.read.share), L.plan), near: L.plan[1] / Math.max(1, m.read.share), lost: plansLost(m.read) };
   s.stock = !m.stock ? { k: 'none', why: 'none' } : readyStock(m.stock.weeks, L.stock);
   s.par = !on.merges ? { k: 'none', why: 'small' } : m.days < LEAST.days ? { k: 'none', why: 'few' } : { k: from(m.perDay, L.par), near: L.par[1] / m.perDay };
   s.build = !on.times ? { k: 'none', why: 'unread' } : m.built < LEAST.built ? { k: 'none', why: 'few' } : m.build < UNSEEN ? { k: 'none', why: 'late' } : { k: upTo(hours(m.build), L.build), near: hours(m.build) / L.build[1] };
   s.test = !on.rework ? { k: 'none', why: 'unread' } : m.waitingOn > m.judged ? { k: 'none', why: 'early' } : m.judged < LEAST.back ? { k: 'none', why: 'few' } : { k: upTo(Math.round(m.back), L.back), near: Math.round(m.back) / L.back[1] };
-  // Review: scored by the step furthest behind its target, which need not be the longest one.
-  s.review = !on.times ? { k: 'none', why: 'unread' } : !slowest ? { k: 'none', why: on.way === 'none' ? 'nobody' : on.review ? 'few' : 'alone' } : on.way === 'ai' ? { k: slowest[1], slow: null, way: 'ai', near: hours(m.whole) / L.whole[1] } : { k: slowest[1], slow: slowest[0], near: hours(m.waits[slowest[0]]) / L.review[slowest[0]][1] };
-  s.review.way = on.way || null;
+  // Review: the working hours from ready to merged, by one scale whoever reviews. `slow` is the part that took the most of it, for the words and the action, and has no score of its own.
+  s.review = !on.times ? { k: 'none', why: 'unread' } : m.built < LEAST.reviewed ? { k: 'none', why: 'few' } : { k: upTo(hours(m.wait), L.review), near: hours(m.wait) / L.review[1], slow: stuckAt(m) };
   s.out = !on.merges ? { k: 'none', why: 'small' } : { k: from(m.out, L.out), near: 0 };
   return s;
 }
 
 /** What each stage's score is read from, and its three levels. */
-const READ = { plan: (m, L) => [m.read.share, L.plan, 0, 100], par: (m, L) => [m.perDay, L.par], build: (m, L) => [m.build, L.build, 1], test: (m, L) => [m.back, L.back], review: (m, L, s) => (s.review.way === 'ai' ? [m.whole, L.whole, 1] : [m.waits[s.review.slow], L.review[s.review.slow], 1]), out: (m, L) => [m.out, L.out] };
+const READ = { plan: (m, L) => [m.read.share, L.plan, 0, 100], par: (m, L) => [m.perDay, L.par], build: (m, L) => [m.build, L.build, 1], test: (m, L) => [m.back, L.back], review: (m, L) => [m.wait, L.review, 1], out: (m, L) => [m.out, L.out] };
 /** Figures this close to a line, as a share of the line, are said to be on it: a small change would move the label. */
 const ON_LINE = 0.05;
 /**
@@ -345,15 +337,7 @@ export function placeOn(k, v, levels, inHours, most) {
   const beside = [zone > 0 && [lines[zone - 1], STEPS[zone - 1]], zone < 3 && [lines[zone], STEPS[zone]]].filter(Boolean).map(([l, n]) => [Math.abs(v - l) / l, l, n === k ? STEPS[zone + 1] : n]).filter(([d]) => d <= ON_LINE).sort((x, y) => x[0] - y[0])[0];
   return { pos: Math.round(100 * (beside ? (beside[2] === STEPS[zone - 1] ? zone : zone + 1) : zone + part)) / 100, edge: beside ? SAYS[beside[2]] : null };
 }
-const place = (id, m, s, L) => { if (s[id].k === 'none') return {}; if (id === 'ready' || id === 'stock') return { pos: null, edge: null }; return READ[id] ? placeOn(s[id].k, ...READ[id](m, L, s)) : { pos: STEPS.indexOf(s[id].k) + 0.5, edge: null }; };
-
-/** How the team reviews, from the whole window, so it doesn't change with the dates: 'both' AI and people, 'people' only, 'ai' only, 'none', or null for a mix the report can't score. */
-export function wayOf(m, on) {
-  const w = m.behind?.seen;
-  if (!on.times || !w) return null;
-  if (on.review) return w.ai >= 10 ? 'both' : 'people';
-  return w.who[3] >= 90 ? 'none' : w.ai >= 50 && w.person < 20 ? 'ai' : null;
-}
+const place = (id, m, s, L) => { if (s[id].k === 'none') return {}; if (id === 'ready' || id === 'stock') return { pos: null, edge: null }; return READ[id] ? placeOn(s[id].k, ...READ[id](m, L)) : { pos: STEPS.indexOf(s[id].k) + 0.5, edge: null }; };
 
 /** A plan was found and opened for under one in ten pieces of new work. One that is only named doesn't count. That says more about where the report could look than about how the team works. */
 export const plansLost = (read) => !!read && read.n > 0 && read.from[0] * 10 < read.n;
@@ -372,15 +356,13 @@ export function startWith(s) {
 
 // ---- What the page says about each stage. Everything here comes from the figures above, so no two reports word the same score differently.
 
-/** Ready plans' levels, for a run held to a benchmarks file of its own from before they were a measure. */
-const STOCK = [2, 0.5, 0.2, 4];
+/** The levels of ready plans and of reviews, for a run held to a benchmarks file of its own from before they were measured this way. */
+const STOCK = [2, 0.5, 0.2, 4], REVIEW = [7, 14, 27];
 /** The levels for one company stage, in the order Exceptional, Room to grow, Fair. */
-export const levelsOf = (B, stage) => ({ fresh: B.line.ready.limits[stage], plan: B.line.plan.limits[stage], stock: B.line.stock?.limits[stage] || STOCK, par: B.line.par.limits[stage], build: B.line.build.limits[stage], back: B.line.test.limits[stage], review: B.line.review.people, whole: B.line.review.limits[stage].review, out: [B.merged.exceptional, ...B.merged.limits[stage]] });
+export const levelsOf = (B, stage) => ({ fresh: B.line.ready.limits[stage], plan: B.line.plan.limits[stage], stock: B.line.stock?.limits[stage] || STOCK, par: B.line.par.limits[stage], build: B.line.build.limits[stage], back: B.line.test.limits[stage], review: ((l) => (Array.isArray(l) ? l : REVIEW))(B.line.review?.limits?.[stage]), out: [B.merged.exceptional, ...B.merged.limits[stage]] });
 const saysH = (h) => (hours(h) < 1 ? 'Under 1' : String(hours(h))), unitH = (h) => (hours(h) <= 1 ? 'hour' : 'hours'), saysHour = (h) => `${saysH(h)} ${unitH(h)}`;
 const within = ([a, b, c], unit = '') => [`Up to ${a}${unit}`, `Up to ${b}${unit}`, `Up to ${c}${unit}`, `Over ${c}${unit}`], atLeast = ([a, b, c], unit = '') => [`${a}${unit} or more`, `${b}${unit} or more`, `${c}${unit} or more`, `Under ${c}${unit}`];
-const inHours = ([a, b, c], of = '') => [a ? `Up to ${a} ${of}${a === 1 ? 'hour' : 'hours'}` : `Under 1 ${of}hour`, `Up to ${b} ${of}hours`, `Up to ${c} ${of}hours`, `Over ${c} ${of}hours`];
-const WAITS = { review: ['Ready to a person\u2019s first review', 'until 3 in 4 get a person\u2019s review'], approve: ['First review to approval', 'more until 3 in 4 are approved'], merge: ['Approval to merged', 'more until 3 in 4 are merged'] };
-const inside = (h) => (hours(h) < 1 ? 'in under an hour' : `within ${hours(h) === 1 ? 'an hour' : `${hours(h)} hours`}`);
+const inHours = ([a, b, c]) => [a ? `Up to ${a} ${a === 1 ? 'hour' : 'hours'}` : 'Under 1 hour', `Up to ${b} hours`, `Up to ${c} hours`, `Over ${c} hours`];
 const out1 = (v) => (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, '');
 
 /**
@@ -421,11 +403,8 @@ export function tell(id, m, s, L) {
     return has(`${Math.round(m.back)}%`, 'of new work needed a fix within 3 weeks', [['New pull requests over 3 weeks old', String(m.judged)], ['Needed a fix within 3 weeks', `${Math.round(m.back)}%`]], within(L.back, '%'), { by: 'By new work that needed a fix' });
   }
   if (id === 'review') {
-    if (k === 'none' && why === 'nobody') return none('No review', 'nothing reviews the work before it merges', `There is no review here to time, so there is no score.${m.whole == null ? '' : ` Work merges ${inside(m.whole)} of being ready, for 3 in 4 pull requests.`} Test quality shows whether it holds up.`);
-    if (s.review.way === 'ai' && k !== 'none') return has(saysTime(m.whole), 'until 3 in 4 are merged, with only AI reviewing', [['Ready to merged, for 3 in 4', saysHour(m.whole)]], inHours(L.whole), { by: 'By ready to merged, because only AI reviews here' });
-    if (k === 'none') return why === 'unread' ? none('Not read', 'no review times', 'It needs the times of each review.') : none('Not scored', 'too few reviewed by someone else', 'Too few pull requests were approved by someone other than their author.');
-    const x = s.review.slow, W = m.waits;
-    return has(saysWork(W[x]), WAITS[x][1], Object.keys(WAITS).map((w) => [WAITS[w][0], saysWork(W[w])]), inHours(L.review[x], 'working '), { slow: x, by: `By the step furthest behind its target: ${{ review: 'the first review', approve: 'approval', merge: 'merging' }[x]}` });
+    if (k === 'none') return why === 'unread' ? none('Not read', 'no review times', 'It needs the time each pull request was ready and when it merged.') : none('Too few to say', 'too few pull requests', few(LEAST.reviewed, 'pull requests'));
+    return has(saysWork(m.wait), 'from ready to merged, for 3 in 4', [['Ready to merged, for 3 in 4', saysWork(m.wait)]], inHours(L.review), { by: 'By working hours from ready to merged', slow: s.review.slow });
   }
   return k === 'none' ? none('Not scored', 'too few builders', small) : has(out1(m.out), 'pull requests merged per builder a week', [['Merged per builder a week', out1(m.out)]], atLeast(L.out), { by: 'By pull requests merged per builder a week' });
 }
@@ -440,6 +419,7 @@ export const saysWork = (h) => saysTime(h).replace(/ (hours?)$/, ' working $1');
  */
 const WEEKLY = { time: 1, title: 'Builder time on new work, each week', tip: 'New work is anything a customer can use for the first time, or use better. The rest is fixes, upkeep and platform work.\nThe report can\u2019t see why a week was low: a run of fixes looks the same as nothing planned to start on.' };
 export function digs(id, m, x, { areaName = String, kindName = String } = {}) {
+  if (id === 'review') return reviewDigs(m);
   const d = m.behind?.[id], pc = (list, lit) => list.map(([n, v], i) => [n, v, i === lit ? 1 : 0, `${v}%`]), top = (l) => l.indexOf(Math.max(...l));
   const sizes = (list) => { const had = SIZES.map(([n], i) => [n, list[i]]).filter(([, v]) => v != null), hi = top(had.map((x) => x[1])); return had.length < 2 ? null : had.map(([n, v], i) => [n, v, i === hi ? 1 : 0, saysTime(v)]); };
   if (id === 'stock') return [{ week: 1, title: 'Weeks of planned work ready to start', tip: `Plans marked ready to build and not started, divided by the ${m.stock.pace} builds this team starts in a week. Each bar is the average of that week\u2019s working days.\nThe record of ready plans starts on ${nice(m.stock.since)}.` }];
@@ -469,36 +449,21 @@ export function digs(id, m, x, { areaName = String, kindName = String } = {}) {
   }[id]?.() || []).filter((y) => y && (y.bars || y.week || y.time));
 }
 
-const WHEN = ['Before 3 pm', 'After 3 pm', 'Friday after 3, weekend'], CLOCK = 'by the clock most of the team\u2019s commits were made on';
-/** The steps from first commit to merged, for each way a team can review: [what it is called, the stage or wait that scores it]. */
-const STEP_NAMES = { people: [['Building', 'build'], ['Waiting for a person', 'review'], ['In review', 'approve'], ['Approved, not merged', 'merge']], ai: [['Building', 'build'], ['Waiting for AI', null], ['After AI\u2019s review', 'whole']], none: [['Building', 'build'], ['Ready, not merged', null]] };
-/**
- * What is behind Review speed. The main graph is the whole way from first commit to merged, split into its steps, whoever reviews. What sits beside it depends on the way the team reviews.
- * s: every stage's score in this window. L: the levels.
- */
-function reviewDigs(m, s, L, way) {
-  const d = m.behind?.review, w = m.behind?.seen, how = way === 'both' || way === 'people' ? 'people' : way, W = how && w?.way[how];
-  // A step that waits on a person is said and scored in working hours, and every other in all of them.
-  const byHand = (step) => how === 'people' && step in L.review && m.waits, took = (step, h) => (byHand(step) ? m.waits[step] : h);
-  if (!w) return [];
-  const lit = (l, say = saysTime) => { const hi = Math.max(...l.map((x) => x[1])); return l.map(([n, v]) => [n, v, v === hi ? 1 : 0, say(v)]); }, few = (names, list) => names.map((n, i) => [n, list?.[i]]).filter(([, v]) => v != null), sized = (list) => few(SIZES.map(([n]) => n), list), pc = (l) => { const hi = Math.max(...l.map((x) => x[1])); return l.map(([n, v]) => [n, v, v === hi ? 1 : 0, `${v}%`]); };
-  const kOf = (step, h) => (step === 'build' ? s.build.k : step === 'whole' ? s.review.k : step && how === 'people' ? upTo(hours(took(step, h)), L.review[step]) : null), started = how === 'people' ? s.review.slow : how === 'ai' ? 'whole' : null;
-  const whose = { at: W ? 'side' : 'main', title: 'Who reviews before it merges, by share of pull requests', tip: `Of ${w.n.toLocaleString('en-US')} merged pull requests.${d?.ai ? ` AI gives its first review ${d.ai.slow < 0.95 ? `within ${saysTime(d.ai.slow)}` : inside(d.ai.slow)}, for 3 in 4 of those where it left one.` : ''}`, bars: pc([['AI and a person', w.who[0]], ['Only a person', w.who[1]], ['Only AI', w.who[2]], ['Nobody', w.who[3]]]) };
-  const timed = how === 'people' ? [d?.when, d?.size, 'Time until 3 in 4 get a person\u2019s review'] : [w.when, w.size, 'Time until 3 in 4 are merged'], when = few(WHEN, timed[0]), size = sized(timed[1]), bigger = size.length > 1 && size.at(-1)[1] >= 2 * size[0][1];
+const CLOCK = 'by the clock most of the team\u2019s commits were made on';
+/** What is behind Review speed: what the wait went on, and who reviewed. A row with nothing in it is left out, so a team that works another way sees only its own. */
+function reviewDigs(m) {
+  const d = m.behind?.review, w = m.behind?.seen, sizes = SIZES.map(([n], i) => [n, w?.size?.[i]]).filter(([, v]) => v != null);
+  const lit = (l, say) => { const some = l.filter(([, v]) => v > 0), hi = Math.max(...some.map(([, v]) => v)); return some.map(([n, v]) => [n, v, v === hi ? 1 : 0, say(v)]); }, pc = (l) => lit(l, (v) => `${v}%`);
   return [
-    W && { at: 'main', title: 'Where the time goes from first commit to merged, each week, nights and weekends included', tip: `Each bar is how long 3 in 4 took that week, split by the share of the hours each step took.${how === 'people' && d ? ` ${d.off}% of the time after building was nights and weekends, so each wait for a person is given below in working hours, 9 to 5 on weekdays.` : ''} The figures below cover the dates you picked. The times don\u2019t add up, because a different quarter of the work is slowest at each step.${how === 'ai' ? ' AI is timed where it left a review with a time.' : ''}`, way: { how, within: saysTime(W.through), steps: (how === 'people' && W.hours.length > 4 ? [STEP_NAMES.people[0], ['AI review and fixes', null], ...STEP_NAMES.people.slice(1)] : STEP_NAMES[how]).map(([n, step], i) => [n, W.hours[i] < 1 ? 'Under 1%' : `${W.hours[i]}%`, W.slow[i] == null ? '\u2013' : byHand(step) ? saysWork(took(step, W.slow[i])) : saysTime(W.slow[i]), kOf(step, W.slow[i]), step != null && step === started ? 1 : 0]) } },
-    when.length > 1 && { at: 'side', title: `${timed[2]}, nights and weekends included, by when it was ready`, tip: `${CLOCK[0].toUpperCase()}${CLOCK.slice(1)}.`, bars: lit(when) },
-    whose,
-    how !== 'people' && bigger && { at: 'more', title: `${timed[2]}, by lines changed`, tip: 'From ready to merged.', bars: lit(size) },
-    how === 'people' && d?.unasked >= 5 && { at: 'more', title: 'The wait for a person, before and after anyone was asked', tip: 'The share of all the working hours spent waiting for a person\u2019s first review.', bars: pc([['Nobody asked yet', d.unasked], ['Asked, still waiting', 100 - d.unasked]]) },
-    how === 'people' && bigger && { at: 'more', title: 'Working hours until 3 in 4 get a person\u2019s review, by lines changed', tip: `${START(d)} It counts 9 to 5 on weekdays.`, bars: lit(size) },
-  ].filter(Boolean);
+    m.spent && { at: 'side', title: 'Where that time went', tip: 'Shares of the working hours from ready to merged.\nA wait for a person starts once the author has finished with AI\u2019s first review.', bars: pc(Object.entries(PARTS).map(([k, n]) => [n, m.spent[k]])) },
+    w && { at: 'side', title: 'Who reviewed it', tip: `Of ${w.n.toLocaleString('en-US')} merged pull requests. It doesn\u2019t change the score.`, bars: pc([['AI and a person', w.who[0]], ['Only a person', w.who[1]], ['Only AI', w.who[2]], ['Nobody', w.who[3]]]) },
+    sizes.length > 1 && { at: 'more', title: 'Working hours until 3 in 4 are merged, by lines changed', tip: 'From ready to merged.', bars: lit(sizes, saysTime) },
+    d?.unasked >= 5 && { at: 'more', title: 'The wait for a person, before and after anyone was asked', tip: 'The share of all the working hours spent waiting for a person\u2019s first review.', bars: pc([['Nobody asked yet', d.unasked], ['Asked, still waiting', 100 - d.unasked]]) },
+  ].filter((x) => x && x.bars.length);
 }
-
-const START = (d) => (d?.ai ? 'The wait starts once the author has finished with AI\u2019s first review: at their last change before a person is asked.' : 'The wait starts when a pull request is ready, and time as a draft is left out.');
 /** What a stage's figure cannot show, in this team's own numbers. */
-function blindTo(id, m, s, i = 0) {
-  const d = m.behind?.[id], w = s.review;
+function blindTo(id, m, i = 0) {
+  const d = m.behind?.[id];
   return {
     ready: 'Why it happened. A week spent on fixes looks the same as having nothing planned to start on. An agent sorted each pull request by kind of work, so a few could belong elsewhere.',
     plan: m.read ? `Whether it was the right thing to build. ${m.read.of > m.read.n && i === 0 ? `An agent read ${m.read.n} of the ${m.read.of} projects of new work, so the true figure could be up to ${m.read.off} points higher or lower. ` : ''}Plans kept in a chat, a call or someone\u2019s head can\u2019t be seen, so they count as no plan. So does a plan written after its build began, but only where the tracker kept that day, so recent weeks can look worse than older ones.` : '',
@@ -506,7 +471,7 @@ function blindTo(id, m, s, i = 0) {
     par: 'How many were being built at once. Small ones done one after another count the same.',
     build: d ? `Work before the first commit. ${d.once}% of these had one commit or none before they were ready, so little of their building shows.` : '',
     test: d ? `${d.read ? `An agent judged which fixes count. Counting every one, it would be ${Math.round((100 * d.touched) / d.n)}%.` : 'Nobody has read these fixes, so some may have repaired nothing.'} It can\u2019t say whether testing, review or the plan missed the problem.` : '',
-    review: w.way === 'ai' ? 'Whether AI caught the problems. No person checks this work, so read it beside Test quality.' : w.slow ? `Whether a review was careful. Working hours are 9 to 5 on weekdays ${CLOCK}, so evening work and other time zones aren\u2019t seen. ${START(d)}${d?.off ? ` The whole wait is longer: ${d.off}% of it was nights and weekends.` : ''}` : '',
+    review: `Whether a review was careful, or caught the problems. Read it beside Test quality. Working hours are 9 to 5 on weekdays ${CLOCK}, so evening work and other time zones aren\u2019t seen.`,
     out: m.real > m.out ? 'How useful each one was. Lines stand in for size here, and a small fix can be as much work as a big change.' : 'How big or how useful each one was. Each counts as one.',
   }[id] || '';
 }
@@ -535,15 +500,13 @@ export const saysBets = (share, goal) => {
  * What the top of the page draws, for the whole window and then each period.
  * bets: the share of time on the bets in each of the four, or null with none named. goal: the share the founder expected.
  */
-export function lineFor(line, { B, stage, on: may, bets, goal, names }) {
-  const way = wayOf(line.all, may), on = { ...may, way }, notes = B.line.review;
+export function lineFor(line, { B, stage, on, bets, goal, names }) {
   const L = levelsOf(B, stage), r = Math.round, linked = line.all.from.plan + line.all.from.ticket >= 5;
   return [line.all, ...line.p].map((m, i) => {
-    const s = score(m, L, i && on.mergesBy?.[i - 1] === false ? { ...on, merges: false } : on), start = startWith(s), three = (id) => { if (i) return {}; const p = line.p.map((x) => { const y = score(x, L, on); if (id === 'review' && y.review.k !== 'none' && way !== 'ai') y.review.slow = s.review.slow || y.review.slow; return exact(id, x, y, L); }); return p.filter((v) => v != null).length < 2 ? {} : { p: p.map((v) => (v == null ? null : +v.toFixed(2))), to: id === 'par' ? line.pace?.to ?? null : id === 'out' ? outTo(line.p, p) : heading(id, p) }; }, plan = r(m.from.plan), ticket = r(m.from.ticket);
+    const s = score(m, L, i && on.mergesBy?.[i - 1] === false ? { ...on, merges: false } : on), start = startWith(s), three = (id) => { if (i) return {}; const p = line.p.map((x) => { return exact(id, x, score(x, L, on), L); }); return p.filter((v) => v != null).length < 2 ? {} : { p: p.map((v) => (v == null ? null : +v.toFixed(2))), to: id === 'par' ? line.pace?.to ?? null : id === 'out' ? outTo(line.p, p) : heading(id, p) }; }, plan = r(m.from.plan), ticket = r(m.from.ticket);
     return {
-      // Review shows where the time goes even when nothing scores it, since that is all a team with no review has to go by.
-      stages: shownStages(line).map((x) => ({ ...tell(x.id, m, s, L), ...(s[x.id].near && { near: +s[x.id].near.toFixed(2) }), ...(s[x.id].k !== 'none' && three(x.id)), ...(s[x.id].k !== 'none' && { sum: x.id === 'stock' ? [m.stock.plans, m.stock.pace] : x.id === 'plan' ? [m.read.good, m.read.n, m.read.of, m.read.off] : m.sums?.[x.id] }), ...(x.id === 'review' ? { way, digs: reviewDigs(m, s, L, way), ...(way === 'ai' && { note: notes.aiOnly }) } : (s[x.id].k !== 'none' || (x.id === 'plan' && s.plan.why === 'unread' && m.behind?.plan)) && { digs: digs(x.id, m, tell(x.id, m, s, L), names) }), ...(s[x.id].k !== 'none' && { ...place(x.id, m, s, L), blind: blindTo(x.id, m, s, i) }) })),
-      ...((W) => ({ through: W ? r(W.through) : null, half: W ? r(W.half) : null }))(way && m.behind?.seen?.way[['both', 'people'].includes(way) ? 'people' : way]), start, out: s.out.k === 'none' ? null : Math.round(m.out * 10) / 10,
+      stages: shownStages(line).map((x) => ({ ...tell(x.id, m, s, L), ...(s[x.id].near && { near: +s[x.id].near.toFixed(2) }), ...(s[x.id].k !== 'none' && three(x.id)), ...(s[x.id].k !== 'none' && { sum: x.id === 'stock' ? [m.stock.plans, m.stock.pace] : x.id === 'plan' ? [m.read.good, m.read.n, m.read.of, m.read.off] : m.sums?.[x.id] }), ...((s[x.id].k !== 'none' || (x.id === 'plan' && s.plan.why === 'unread' && m.behind?.plan)) && { digs: digs(x.id, m, tell(x.id, m, s, L), names) }), ...(s[x.id].k !== 'none' && { ...place(x.id, m, s, L), blind: blindTo(x.id, m, i) }) })),
+      start, out: s.out.k === 'none' ? null : Math.round(m.out * 10) / 10,
       say: [bets ? saysBets(bets[i], goal) : `${r(m.fresh)}% of builder time went on new work.`, saysStart(start, s)].filter(Boolean),
       by: { ...(bets ? { bet: [r(bets[i]), 100 - r(bets[i])] } : { kind: [r(m.fresh), 100 - r(m.fresh)] }), ...(linked && { plan: [plan, ticket, Math.max(0, 100 - plan - ticket)] }) },
     };
@@ -551,11 +514,11 @@ export function lineFor(line, { B, stage, on: may, bets, goal, names }) {
 }
 
 /**
- * A finding for each stage a card can be about. The wait for a review and the number merged have findings of their own, so Review speed uses those.
+ * A finding for each stage a card can be about. The number merged has findings of its own.
  * One is there for every stage the page scores under Exceptional, and `why` is what its card says when the story brings no words of its own.
  */
 /** The exact figure behind a stage's score in one period, or null where that period has too little to score. */
-const exact = (id, m, s, L) => (s[id].k === 'none' ? null : id === 'ready' ? m.fresh : id === 'stock' ? m.stock.weeks : READ[id](m, L, s)[0]);
+const exact = (id, m, s, L) => (s[id].k === 'none' ? null : id === 'ready' ? m.fresh : id === 'stock' ? m.stock.weeks : READ[id](m, L)[0]);
 /** The stages where more is better, and those where less is. New work and ready plans have a range, so a change in them is neither. */
 const BETTER = { plan: 1, par: 1, out: 1, build: -1, test: -1, review: -1, rework: -1 };
 /**
@@ -587,13 +550,12 @@ export function pace(weeks, left) {
   return { before: a, now: b, to: b <= 0.75 * a ? 'down' : b >= 1.25 * a ? 'up' : null, left };
 }
 
-/** Is one step of review getting slower? p: what 3 in 4 took in each period. levels: that step's own. first: the wait for a first review, which is worth a look even while it is on target. n: how many pull requests each period holds. */
-export const slipped = ({ p, levels, first, n = [] }) => { const [a, , b] = p; if (a == null || b == null || n.length && Math.min(n[0], n[2]) < LEAST.reviewed) return false;
-  // Printed to one place, so a card never says a step went up from a figure to the same one.
-  return a >= 0.5 && b >= 1.25 * a && upTo(hours(b), levels) !== 'great' && (first || hours(b) > levels[1]); };
+/** Is review getting slower? p: the wait in each period. levels: its lines. n: how many pull requests each period holds. It is worth a look even while it is on target. */
+export const slipped = ({ p, levels, n = [] }) => { const [a, , b] = p; if (a == null || b == null || n.length && Math.min(n[0], n[2]) < LEAST.reviewed) return false;
+  return a >= 0.5 && b >= 1.25 * a && upTo(hours(b), levels) !== 'great'; };
 
 export function stageFindings(stages) {
   const WHY = { stock: (x) => (x.over ? 'A plan that waits describes a product that has moved on.' : 'When a build ends with no plan ready, the builder waits or starts on something nobody planned.'), plan: () => 'What a plan leaves out gets decided during the build, by the builder or the agent.', ready: () => 'New work waits while builders are on fixes, upkeep or platform work.',
-    review: () => 'Only AI reviews here, and the work still waits before it merges.', par: () => 'One builder can run several agents at once, as long as reviews keep up.', build: () => 'The longer a build runs, the more changes under it.', test: () => 'Every fix takes time from new work.' };
-  return stages.filter((x) => WHY[x.id] && (x.id !== 'review' || x.way === 'ai') && !['none', 'great'].includes(x.k)).map((x) => ({ id: `stage.${x.id}`, type: { ready: 'mixcheck', stock: x.over ? 'waiting' : 'runout', plan: 'planless', par: 'room', build: 'slow', test: 'untested', review: 'aiwait' }[x.id], on: 'line', subject: x.id, confidence: 'count', big: null, text: `${LINE.find((y) => y.id === x.id).name} is ${x.label}: ${x.big} ${x.unit}.`, why: WHY[x.id](x), stage: x, prs: [] }));
+    review: (x) => ({ approve: 'Each round of review holds up work that is already built.', merge: 'This work is already approved, so the wait buys nothing.' })[x.slow] || 'Finished work helps nobody until it merges.', par: () => 'One builder can run several agents at once, as long as reviews keep up.', build: () => 'The longer a build runs, the more changes under it.', test: () => 'Every fix takes time from new work.' };
+  return stages.filter((x) => WHY[x.id] && !['none', 'great'].includes(x.k)).map((x) => ({ id: `stage.${x.id}`, type: { ready: 'mixcheck', stock: x.over ? 'waiting' : 'runout', plan: 'planless', par: 'room', build: 'slow', test: 'untested', review: { review: 'review', approve: 'approve', merge: 'merge' }[x.slow] || 'aiwait' }[x.id], on: 'line', subject: x.id, confidence: 'count', big: null, text: `${LINE.find((y) => y.id === x.id).name} is ${x.label}: ${x.big} ${x.unit}.`, why: WHY[x.id](x), stage: x, prs: [] }));
 }

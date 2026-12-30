@@ -1629,7 +1629,7 @@
    ]
   ],
   "most": 4,
-  "look": "Take the 20 slowest first reviews from the last {span} days and 20 from the first {span}. For each, note when it was ready, when AI finished, the author’s last change, when a person was asked and when they answered. Say which step grew.",
+  "look": "Take the 20 pull requests slowest to merge from the last {span} days and 20 from the first {span}. For each, note when it was ready, when AI finished, the author’s last change, when a person was asked and answered, and when it was approved and merged. Say which step grew.",
   "helps": {
    "text": "If the big changes waited longest, Grove splits a feature into small projects that ship on their own.",
    "page": "https://grovehq.com/spec-driven-development"
@@ -1817,7 +1817,7 @@
     "read the comments for a reason to wait, and see if the wait was only overnight."
    ]
   ],
-  "look": "Take the 20 pull requests that took longest from ready to merged. No person reviews here, so look at the AI review, the checks, the commits and the merge.",
+  "look": "Take the 20 pull requests that took longest from ready to merged. For each, look at the AI review, the checks, the commits and the merge, and say what it waited on.",
   "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
    "yes": "tell me each setting to change and where. Change only the ones I agree to."
@@ -2533,7 +2533,7 @@
    "some": "Each builder had {open} open at once in the last {span} days."
   },
   "reviews": {
-   "some": "1 in 4 pull requests waits over {hours} working hours {what}."
+   "some": "1 in 4 pull requests takes over {hours} working hours to merge once it’s ready."
   },
   "byhand": {
    "some": "{share}% of pull requests name an agent in their commits."
@@ -2575,7 +2575,7 @@
    "some": "Only {share}% of recent pull requests show a running copy."
   },
   "slowed": {
-   "some": "3 in 4 pull requests now get a first review within {to} working hours, up from {from}."
+   "some": "3 in 4 pull requests now merge within {to} working hours of being ready, up from {from}."
   }
  },
  "cards": {
@@ -3563,11 +3563,11 @@
    ]
   },
   "slower": {
-   "when": "The wait for a first review is at least a quarter longer in the last period than in the first.",
+   "when": "The time from ready to merged is at least a quarter longer in the last period than in the first.",
    "sees": "problem",
-   "title": "First reviews have slowed down",
-   "ask": "3 in 4 got a person’s first review within {now} working hours in the last {span} days, up from {before}. Have your agent find out what changed.",
-   "done": "you know which step grew, and 3 in 4 get a person’s review within {target}",
+   "title": "Finished work takes longer to merge",
+   "ask": "3 in 4 merged within {now} of being ready in the last {span} days, up from {before}. Have your agent find out what changed.",
+   "done": "you know which step grew, and 3 in 4 merge within {before} again",
    "who": "engineering",
    "read": [
     [
@@ -3588,11 +3588,11 @@
    ]
   },
   "slowfirst": {
-   "when": "The wait for a first review is over its target.",
+   "when": "The time from ready to merged is over its target, and most of it went on waiting for a person.",
    "sees": "problem",
-   "title": "First reviews are slower than the target",
-   "ask": "3 in 4 got a person’s first review within {hours} working hours, and the target is {target}. Have your agent find out where the time goes.",
-   "done": "3 in 4 pull requests get a person’s review within {target}",
+   "title": "Finished work waits for a first review",
+   "ask": "3 in 4 merged within {hours} of being ready, and the target is {target}. Waiting for a person took longest, at {share}%. Have your agent find out why.",
+   "done": "3 in 4 pull requests merge within {target} of being ready",
    "who": "engineering",
    "read": [
     [
@@ -3613,11 +3613,11 @@
    ]
   },
   "approve": {
-   "when": "The wait from first review to approval needs action.",
+   "when": "The time from ready to merged is over its target, and most of it went between the first review and approval.",
    "sees": "problem",
    "title": "Reviews take a while to reach approval",
-   "ask": "3 in 4 were approved within {hours} working hours of their first review{when}, and the target is {target}. Have your agent find out what fills that time.",
-   "done": "3 in 4 pull requests are approved within {target} of their first review",
+   "ask": "3 in 4 merged within {hours} of being ready, and the target is {target}. Approval after review took longest, at {share}%. Have your agent find out why.",
+   "done": "3 in 4 pull requests merge within {target} of being ready",
    "who": "engineering",
    "read": [
     [
@@ -3638,11 +3638,11 @@
    ]
   },
   "merge": {
-   "when": "The wait from approval, or the last change after it, to merging needs action.",
+   "when": "The time from ready to merged is over its target, and most of it went after approval.",
    "sees": "problem",
    "title": "Approved work waits to merge",
-   "ask": "3 in 4 merged within {hours} working hours of approval and the last change{when}, and the target is {target}. Have your agent find out what they waited on.",
-   "done": "3 in 4 approved pull requests merge within {target}",
+   "ask": "3 in 4 merged within {hours} of being ready, and the target is {target}. Merging once approved took longest, at {share}%. Have your agent find out why.",
+   "done": "3 in 4 pull requests merge within {target} of being ready",
    "who": "engineering",
    "read": [
     [
@@ -3663,10 +3663,10 @@
    ]
   },
   "aiwait": {
-   "when": "Only AI reviews, and the time from ready to merged needs action.",
+   "when": "The time from ready to merged is over its target, and most of it went on AI’s review or on work no person approved.",
    "sees": "problem",
    "title": "Finished work is slow to merge",
-   "ask": "3 in 4 merged within {hours} hours of being ready{when}, with no person reviewing. Have your agent find out what the slowest ones waited on.",
+   "ask": "3 in 4 merged within {hours} of being ready, and the target is {target}. Have your agent find out what the slowest ones waited on.",
    "done": "3 in 4 pull requests merge within {target} of being ready",
    "who": "engineering",
    "read": [

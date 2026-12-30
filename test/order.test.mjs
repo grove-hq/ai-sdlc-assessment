@@ -32,8 +32,7 @@ test('of equal scores the stage closest to merged goes first, and nothing outsid
   assert.equal(finishFirst(['build', 'strategy', 'par', 'review'], { lead: 'build', rank: rank(s), holds: 'review' })[0], 'build');
 });
 test('a Fair review is as big as any other Fair stage of delivery', () => {
-  const near = Number(/steps = \{ bad: \d+, near: (\d+) \}/.exec(page)[1]), wait = /\[0, (\d+), (\d+)\]\[waitOff\(s\)\]/.exec(page);
-  assert.equal(Number(wait[1]), near);
+  for (const id of ['par', 'build', 'review']) assert.match(page, new RegExp(`if \\(id === '${id}' && off\\) return \\[steps\\[k\\], 'line'`), id);
 });
 test('the headline says to speed up reviews only while they are over their target', () => {
   const rules = JSON.parse(readFileSync(new URL('../benchmarks.json', import.meta.url), 'utf8')).value, says = (over) => valueOf({ bets: [{ share: 60, want: 60, fresh: 160 }], merged: 647, weeks: 90 / 7, fresh: 60, freshGoal: 60, back: 5, judged: 200, rate: 9.3, shown: true, clear: null, rules, ...over }), text = (o) => says(o).parts.at(-1)[2];
@@ -46,5 +45,5 @@ test('the headline says to speed up reviews only while they are over their targe
 test('the line at the top of Delivery talks about reviews in working hours, like the score', () => {
   const report = readFileSync(new URL('../templates/report.html', import.meta.url), 'utf8');
   assert.doesNotMatch(report, /late on a Friday or at the weekend/);
-  assert.match(report, /of the wait for a first review came /);
+  assert.match(report, /of that time was spent waiting for a person to review/);
 });

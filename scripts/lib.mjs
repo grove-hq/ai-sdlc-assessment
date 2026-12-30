@@ -265,8 +265,6 @@ export const against = (share, ideal) => { const d = Math.round(share) - ideal, 
 // Whether the two sections on speed are about the team. Headcount is no test: a small team that reviews all its work has waits worth reading.
 /** A figure per builder is one person's number until this many people each built this much of what counts as full time here. */
 export const STEADY = { people: 3, of: 1 / 3 };
-/** Where pull requests wait says little about a team's work until someone else approves this share of what it merges. */
-export const REVIEWED = 50;
 /**
  * Finds the pull request a commit was copied from, by the first line GitHub gives a squashed one: its title and number, "Fix the date (#12)".
  * A long line comes cut short with its number gone, and is then matched by its start when only one title fits. The title is checked beside a number too, by its first three words
@@ -282,8 +280,8 @@ export function copiesIn(prs) {
   };
 }
 
-/** Whether the figures per builder, and the waits, are about the team, so the page can score them. mergesBy: the same for each period, since a quiet month can have one or two people building. */
-export const mainPage = (M, W) => { const before = M.steady == null, merges = before || M.steady >= STEADY.people, waits = !!W?.stages?.length && (M.reviewed == null || M.reviewed >= REVIEWED); return { merges, waits, mergesBy: M.steadyBy ? M.steadyBy.map((n) => merges && n >= STEADY.people) : [merges, merges, merges] }; };
+/** Whether the figures per builder are about the team, so the page can score them. mergesBy: the same for each period, since a quiet month can have one or two people building. */
+export const mainPage = (M) => { const before = M.steady == null, merges = before || M.steady >= STEADY.people; return { merges, mergesBy: M.steadyBy ? M.steadyBy.map((n) => merges && n >= STEADY.people) : [merges, merges, merges] }; };
 
 /** A number as the report shows it. The last part of its name says what kind of number it is. */
 export function show(name, v) {
@@ -293,7 +291,7 @@ export function show(name, v) {
   if (last === 'change') return `${Math.abs(Math.round(v))} points`;
   if (last === 'builderDays') { const n = v < 10 ? Math.round(v * 10) / 10 : Math.round(v); return `${n.toLocaleString('en-US')} builder-day${n === 1 ? '' : 's'}`; }
   if (last === 'hours') return `${Math.round(v).toLocaleString('en-US')} hours`;
-  if (last === 'waited') return saysHours(v, name.startsWith('wait.') ? 'working ' : '');
+  if (last === 'waited') return saysHours(v, 'working ');
   if (/^(perBuilderWeek|openPerBuilder)$/.test(last)) return v.toFixed(1);
   if (last === 'builders') return Number.isInteger(v) ? String(v) : v.toFixed(1);
   return Math.round(v).toLocaleString('en-US');

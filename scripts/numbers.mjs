@@ -3,11 +3,11 @@
 //   node scripts/numbers.mjs --run DIR
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { AGENT_OWNED, against, ideals, COUNTED, DAY_HOURS, HOLDS, HTML, KINDS, KIND_SAYS, LABEL_KINDS, RECENT_DAYS, RESERVED, REVIEWED, REWORK_COUNTS, REWROTE, STEADY, addDays, args, benchmarks, diffDays, fail, failAll, loadRun, mainPage, need, nice, pct, readJson, rewrittenIn, rewrittenIs, rewrittenWhere, rewroteAs, rng, runDir, said, saysHours, show, teammates, writeJson } from './lib.mjs';
+import { AGENT_OWNED, against, ideals, COUNTED, DAY_HOURS, HOLDS, HTML, KINDS, KIND_SAYS, LABEL_KINDS, RECENT_DAYS, RESERVED, REWORK_COUNTS, REWROTE, STEADY, addDays, args, benchmarks, diffDays, fail, failAll, loadRun, mainPage, need, nice, pct, readJson, rewrittenIn, rewrittenIs, rewrittenWhere, rewroteAs, rng, runDir, said, show, teammates, writeJson } from './lib.mjs';
 import { toRead } from './fixes.mjs';
-import { saysSlow, waitHealth, waits } from './waits.mjs';
+import { PARTS, waits } from './waits.mjs';
 import { EASING, evidence, sentence } from './causes.mjs';
-import { isJudged, readClear, readRepairs, LINE, lineFor, measure, readPlans } from './stages.mjs';
+import { levelsOf, isJudged, readClear, readRepairs, LINE, lineFor, measure, readPlans } from './stages.mjs';
 import { APART, SIZE_V, counted as countAt, linesOf, sameRepos, sizeOf, unitOf } from './size.mjs';
 
 const o = args();
@@ -263,10 +263,8 @@ let waiting = null;
 if (existsSync(join(dir, 'reviews.json'))) {
   const raw = new Map(readFileSync(need(join(dir, 'prs.jsonl'), 'Run fetch.mjs first.'), 'utf8').split('\n').filter(Boolean).map((l) => { const p = JSON.parse(l); return [`${p.repo}#${p.number}`, p]; }));
   const of = (key) => raw.get(`${cfg.repos[P.prs[key].repo]}#${P.prs[key].number}`);
-  waiting = waits({ rows, R: readJson(join(dir, 'reviews.json')), cfg, periods: P.periods, builders: shipped.periods.map((p) => p.builders), weeks: fullWeeks.map((x) => x.start),
+  waiting = waits({ rows, R: readJson(join(dir, 'reviews.json')), cfg, periods: P.periods, builders: shipped.periods.map((p) => p.builders),
     merged: new Map(rows.map((r) => [r.key, of(r.key).mergedAt])), dates: new Map(rows.map((r) => [r.key, of(r.key).commits.flatMap((c) => c[2].slice(0, 1).map((a) => a[3]))])) });
-  for (const s of waiting.stages) { values[`wait.${s.id}.share`] = s.share; values[`wait.${s.id}.waited`] = s.slow; }
-  if (waiting.stages.length) values['ready.waited'] = waiting.total.slow;
   values.openPerBuilder = waiting.open.perBuilder;
   waiting.open.p.forEach((v, i) => { values[`open.p${i + 1}.openPerBuilder`] = v; });
   // The same weeks as the other measures of what shipped.
@@ -293,6 +291,7 @@ if (B.line) {
   if (line.unread.length) writeFileSync(join(dir, 'fixes-to-read.txt'), await toRead({ pairs: line.unread, prs: P.prs, repos: cfg.repos, from: cfg.from, dir,
     words: (k) => ({ title: raw.get(k)?.title || '', body: String(raw.get(k)?.body || '').replace(/<!--[\s\S]*?(-->|$)/g, ' ').replace(HTML, ' ').replace(/\s+/g, ' ').trim() }) }));
   unread = line.unread.length; delete line.unread;
+  if (line.all.wait != null) { values['ready.waited'] = line.all.wait; for (const [id, share] of Object.entries(line.all.spent || {})) values[`wait.${id}.share`] = share; }
 }
 const atSome = (levels, off) => Object.values(levels || {}).some((l) => l && off(l)); // whether any company stage would mark it
 
@@ -385,10 +384,6 @@ if (reworkOn) { const k = kind('rework'); add({ id: 'rework', type: 'rework', co
   add({ id: 'shipped', type: 'shipped', confidence: 'count', big: 'shipped.perBuilderWeek', trend: shipped.periods.map((p) => p.perBuilderWeek), lead: 'pull requests per builder per week',
     text: `${shipped.overall.builders === people ? `${people} builders` : `${people} people, counting as ${show('builders', shipped.overall.builders)} full-time builders by the days they built,`} merged ${show('prs', shipped.overall.prs)} pull requests in ${cfg.days} days: ${show('perBuilderWeek', shipped.overall.perBuilderWeek)} a week for each builder${size.smaller ? ', counted at the size they had in the first report' : ''}, ${Math.abs(move) < 0.1 ? 'steady across the window' : `${move > 0 ? 'up' : 'down'} from ${show('perBuilderWeek', a.perBuilderWeek)} in ${firstN} days to ${show('perBuilderWeek', c.perBuilderWeek)} in the last`}.`, prs: [] }); }
 
-// A stage of the wait is a finding whatever its length. The digest says at which company stages it is healthy.
-const WAITED = { review: 'waiting for a first review', approve: 'in review, before anyone approved it', merge: 'approved and not merged yet' };
-for (const s of waiting?.stages || []) if (s.share >= 10 || atSome(B.waits?.limits, (l) => Math.round(s.slow) > l[s.id][1])) add({ id: `wait.${s.id}`, type: s.id, on: 'wait', subject: s.id, confidence: 'count', big: `wait.${s.id}.share`, lead: `of the time from ready to merged was spent ${WAITED[s.id]}. ${saysSlow(s.slow)}`,
-  text: `${show('share', s.share)} of the time from ready to merged, nights and weekends included, was spent ${WAITED[s.id]}. ${saysSlow(s.slow)}.`, prs: s.prs });
 { const [a, , c] = waiting?.open.p || [0, 0, 0]; const [m, n] = [shipped.periods[0].perBuilderWeek, shipped.periods[2].perBuilderWeek];
   // More open and no more merged: work is piling up and not moving faster.
   // What is open is not split by who wrote it, so with much of it by agents alone the two can't be compared.
@@ -452,7 +447,7 @@ const parts = before?.areas ? (() => { const now = new Set(partsOf(A).map(([id])
 // The big moves and rebuilds settled as a whole, with what each came to.
 const settled = [...jobs].map(([id, j]) => { const mine = rows.filter((r) => labels.get(r.key).job === id); return { name: j.name, kind: LABEL_KINDS[j.kind], because: j.because, prs: mine.length, share: pct((100 * sum(mine)) / total) }; });
 const saysJob = (j) => `${j.name}: ${j.prs} pull request${j.prs === 1 ? '' : 's'}, ${Math.round(j.share)}% of builder time, all counted as ${KINDS[j.kind].toLowerCase()}`;
-const meta = { ...(settled.length && { jobs: settled }), parts, agreement, judged, repos: cfg.repos, madeUp: cfg.madeUp || undefined, start: cfg.start, end: cfg.end, days: cfg.days, span, lookback: RECENT_DAYS, periods: P.periods.map((p) => p.label), prs: rows.length, builders: shipped.overall.builders, people, steady: regulars, steadyBy: regularsIn, reviewed: waiting ? pct((100 * waiting.reviewed) / rows.length) : null, onBets, builderDays: pct(total), rework: reworkOn, byProject, tickets: Math.round((100 * rows.filter((r) => r.planned).length) / rows.length), ignored: P.ignored, left: { depBots: P.counts.depBots, rollups: P.counts.rollups, noPerson: P.counts.noPerson }, byAgent: P.counts.byAgent, answered: answered.size };
+const meta = { ...(settled.length && { jobs: settled }), parts, agreement, judged, repos: cfg.repos, madeUp: cfg.madeUp || undefined, start: cfg.start, end: cfg.end, days: cfg.days, span, lookback: RECENT_DAYS, periods: P.periods.map((p) => p.label), prs: rows.length, builders: shipped.overall.builders, people, steady: regulars, steadyBy: regularsIn, onBets, builderDays: pct(total), rework: reworkOn, byProject, tickets: Math.round((100 * rows.filter((r) => r.planned).length) / rows.length), ignored: P.ignored, left: { depBots: P.counts.depBots, rollups: P.counts.rollups, noPerson: P.counts.noPerson }, byAgent: P.counts.byAgent, answered: answered.size };
 // What replaced what: for the rework that counts, whose recent lines went, biggest first. Work the tracker ties to a project goes by the
 // project's name, and the rest by the pull request's title, so the list reads the same with a tracker or without one.
 if (rewritten) {
@@ -474,7 +469,7 @@ const N = { meta, size, bets: A.bets, cols, areas, columns, nobet, kinds, rewrit
   rows: rows.map((r) => [r.key, r.area, r.piece, r.col, r.kind, +r.days.toFixed(4), r.fix ? 1 : 0, ...(R.prs?.[r.key] || [0, 0, 0, 0]).slice(0, 4), r.part || '', r.half]) };
 // Which causes the team's own data points to, for the cards and for whoever writes them. causes.mjs has the rules.
 const stage = said(dir).stage;
-N.evidence = evidence(N, P.prs, { ideal, against: verdict, waitLimits: B.waits?.limits?.[stage] || null });
+N.evidence = evidence(N, P.prs, { ideal, against: verdict, waitMost: B.line && B.stages?.some((x) => x.id === stage) ? levelsOf(B, stage).review[1] : null });
 writeJson(join(dir, 'numbers.json'), N);
 const ADVICE = readJson(new URL('../advice.json', import.meta.url));
 const causeName = Object.fromEntries(Object.values(ADVICE).flatMap((a) => [...(a?.causes || []), ...Object.values(a || {}).flatMap((x) => x?.causes || [])]).filter((c) => c[3]).map((c) => [c[3], c[0]]));
@@ -482,13 +477,12 @@ const live = new Set([...findings.map((f) => f.id), ...findings.filter((f) => ['
 const seen = Object.entries(N.evidence).filter(([key]) => live.has(key)).flatMap(([key, tests]) => Object.entries(tests).filter(([, v]) => v).map(([t, v]) => `- \`${key}\` ${EASING.has(t) ? 'may need less than it looks' : 'more likely'}: ${causeName[t] || t}. ${sentence(ADVICE.tests, t, v)}`));
 
 // ---- The same, as a page an agent reads before writing the story.
-const limits = B.waits?.limits;
 // What the main page cannot score for this team.
-const MAIN = mainPage(meta, waiting), some = (n, one, many) => (n === 1 ? `one ${one}` : `${n} ${many}`);
+const MAIN = mainPage(meta), some = (n, one, many) => (n === 1 ? `one ${one}` : `${n} ${many}`);
 const row = (x, name) => `| ${x.id} | ${x.name} | ${show('share', x.share)} (${show('lo', x.lo)}–${show('hi', x.hi)}) | ${x.p.map((v) => show('p1', v)).join(' → ')} | ${Math.abs(x.p[2] - x.p[0]) < 5 ? 'under 5 points' : x.confidence === 'noise' ? 'too noisy to call' : x.confidence}${name === 'col' && sorted.includes(x.id) ? ', rests on your sorting' : ''} | {{${name}.${x.id}.share}} |`;
 // The stages as the page will score them, with the finding to name on a card about each.
-const LINED = !N.line || !B.stages?.some((x) => x.id === stage) ? ['- Not scored yet: the company\'s stage is missing from ideal.json.'] : (() => { const at = lineFor(N.line, { B, stage, on: { merges: MAIN.merges, mergesBy: MAIN.mergesBy, review: MAIN.waits, times: Boolean(waiting), rework: Boolean(reworkOn) }, bets: null, goal: null })[0];
-  return at.stages.map((x) => `- ${LINE.find((y) => y.id === x.id).name}: ${x.label}. ${x.big === '\u2013' ? x.why : `${x.big} ${x.unit}.`}${at.start?.id === x.id ? ` **${at.start.mark === 'Next' ? 'Next' : 'Lowest score'}.**` : ''}${x.id === 'out' ? ' Finding: `room`.' : x.id === 'review' ? (x.slow ? ` Finding: \`wait.${x.slow}\`.` : x.way === 'ai' && x.k !== 'great' ? ' Finding: `stage.review`.' : '') : ['none', 'great'].includes(x.k) ? '' : ` Finding: \`stage.${x.id}\`.`}`); })();
+const LINED = !N.line || !B.stages?.some((x) => x.id === stage) ? ['- Not scored yet: the company\'s stage is missing from ideal.json.'] : (() => { const at = lineFor(N.line, { B, stage, on: { merges: MAIN.merges, mergesBy: MAIN.mergesBy, times: Boolean(waiting), rework: Boolean(reworkOn) }, bets: null, goal: null })[0];
+  return at.stages.map((x) => `- ${LINE.find((y) => y.id === x.id).name}: ${x.label}. ${x.big === '\u2013' ? x.why : `${x.big} ${x.unit}.`}${at.start?.id === x.id ? ` **${at.start.mark === 'Next' ? 'Next' : 'Lowest score'}.**` : ''}${x.id === 'out' ? ' Finding: `room`.' : ['none', 'great'].includes(x.k) ? '' : ` Finding: \`stage.${x.id}\`.`}`); })();
 const md = [
   `# Numbers: ${cfg.repos.length > 3 ? `${cfg.repos.length} repositories` : cfg.repos.join(', ')}, ${cfg.start} to ${cfg.end}`,
   `${rows.length} merged pull requests by ${people} people, about ${show('builderDays', total)}: each clock hour in which a person committed is an eighth of a builder-day, up to one day, shared across the pull requests they committed to that day. By those days the ${people} count as ${show('builders', meta.builders)} full-time builders. Three periods: ${meta.periods.join('; ')}.`,
@@ -520,9 +514,7 @@ const md = [
   ...(size.smaller ? [`Pull requests are smaller than in the first report (${size.first.from} to ${size.first.to}): ${size.lines} changed lines on average, against ${size.first.lines}. Every figure per builder here counts them at that first size, so ${shipped.overall.real} a week merged for each builder is about the same work as ${shipped.overall.perBuilderWeek}. Say that output rose only if the counted figure did. Never say the team did less: a small fix can be as much work as a big change.`] : []),
   '| period | pull requests | builders | per builder per week | new-work pull requests | median lines changed |', '|---|---|---|---|---|---|', ...shipped.periods.map((p) => `| ${p.label} | ${p.prs} | ${show('builders', p.builders)} | ${show('perBuilderWeek', p.perBuilderWeek)} | ${p.newPrs} | ${p.medianLines} |`),
   ...(MAIN.merges ? [] : ['', `The main page leaves out how much each builder merges: ${some(regulars, 'person', 'people')} built a third or more of full time, and a figure per builder is about a team only from ${STEADY.people}. Keep it out of \`look\`. Write a \`room\` or \`pile\` card only if merges per builder are Poor at the company's stage.`]),
-  ...(waiting ? ['', '## Where pull requests wait', ...(waiting.stages.length ? [`From the ${waiting.reviewed} pull requests someone else approved. The shares count nights and weekends. The hours are working hours, 9 to 5 on weekdays.`, ...waiting.stages.map((s) => `- ${s.name}: ${show('share', s.share)} of the wait. ${saysSlow(s.slow)} (by period: ${s.p.map((h) => saysHours(h, 'working ')).join(', ')}).${limits ? ` For a company at the stage: ${Object.entries(limits).map(([k, l]) => `${k}, ${waitHealth(l[s.id], s.slow)}`).join('; ')}.` : ''}`), `- ${show('share', waiting.unasked)} of the wait for a first review was before anyone was asked for one.`,
-      ...(MAIN.waits ? [] : [`The main page leaves this out: someone else approved ${show('share', meta.reviewed)} of what merged, and the waits are about a team's work only from ${REVIEWED}%. Keep them out of \`look\`. Write a wait card only for a step that is Poor at the company's stage.`])]
-    : [`Only ${waiting.reviewed} pull requests were approved by someone else, too few to say, so the report leaves this out.`]),
+  ...(waiting ? ['', '## Where pull requests wait', ...(line?.all.wait != null ? [`From ready to merged, 3 in 4 took ${show('ready.waited', line.all.wait)} or less (by period: ${line.p.map((x) => (x.wait == null ? 'too few to say' : show('ready.waited', x.wait))).join(', ')}). Working hours are 9 to 5 on weekdays, and every pull request counts, whoever reviewed it.`, ...(line.all.spent ? [`What that time went on: ${Object.entries(PARTS).filter(([id]) => line.all.spent[id] > 0).map(([id, name]) => `${name} ${line.all.spent[id]}%`).join(', ')}.`] : []), `- ${show('share', waiting.unasked)} of the wait for a person was before anyone was asked.`] : []),
     `Open at once: ${show('openPerBuilder', waiting.open.perBuilder)} per builder (by period: ${waiting.open.p.map((v) => show('openPerBuilder', v)).join(', ')}).`] : ['', 'Review times were not downloaded, so the report leaves out where pull requests wait.']),
   '', '## The stages', 'The page writes its own headline and scores these from the numbers. The stage with the lowest score always gets a card, and so does any that is Poor or Fair. The page marks "Start here" on the action that would change the most, which may be another one. Write its `why` when you can say what was being built there; the page writes a plain one when you leave it out.', ...LINED,
   '', '## Biggest pieces', ...pieces.slice(0, 20).map((p) => `- ${p.area}.${p.id} ${areaName[p.area]}: ${p.name}: ${show('share', p.share)}, ${p.prs} pull requests, ${p.fixes} fixes${p.fixes ? ` (${p.fixesBy.join(', ')} by period)` : ''}`),
@@ -536,7 +528,7 @@ const md = [
   '', '## Placeholders', ['Write numbers in story.json as placeholders so they cannot drift: `{{area.ID.share}}`, `.p1` `.p2` `.p3` (the three periods), `.change`, `.builderDays`, `.lo`, `.hi`',
     `the same for ${hasBets ? '`col.ID` and ' : ''}\`kind.ID\` (\`new\`, \`invest\`, \`lights\`, \`rework\`)`, `\`{{cell.AREA.COL.share}}\`${hasBets ? '' : ', where COL is `NONE` (new work), `PLATFORM`, `LIGHTS` or `REWORK`'}`,
     '`{{piece.AREA.PIECE.share}}`, `.builderDays`, `.prs`, `.fixes`, `.fixes.share`, `.fixes.recent` (fixes in the last period)', ...(hasBets ? ['`{{bets.share}}`, `{{nobet.share}}`'] : []), '`{{people}}`; `{{prs}}`, `{{builders}}`, `{{days}}`, `{{builderDays}}`', ...(rewritten ? ['`{{rewritten.share}}` and `.p1` `.p2` `.p3`: the share of changed lines that replaced or fixed recent code; `{{rewritten.all}}` for every change to recent code, and `{{rewritten.cleanup}}`, `{{rewritten.built}}`, `{{rewritten.replaced}}`, `{{rewritten.fix}}` for its four parts; `{{rewritten.area.ID.share}}` and `{{rewritten.col.ID.share}}` for one part or bet, with `.p3` for its last period'] : []),
-    ...(waiting ? ['`{{openPerBuilder}}`', ...(waiting.stages.length ? ['`{{wait.STAGE.share}}` and `{{wait.STAGE.waited}}` (working hours the slowest quarter goes over), where STAGE is `review`, `approve` or `merge`', '`{{ready.waited}}` (hours within which 3 in 4 merge once ready)'] : [])] : []),
+    ...(waiting ? ['`{{openPerBuilder}}`', ...(line?.all.wait != null ? ['`{{ready.waited}}` (working hours within which 3 in 4 merge once ready)', '`{{wait.PART.share}}` (the share of that time each part took), where PART is `fix`, `review`, `approve` or `merge`'] : [])] : []),
     '`{{shipped.prs}}`, `{{shipped.builders}}`, `{{shipped.perBuilderWeek}}`, `{{shipped.newPrs}}`, `{{shipped.medianLines}}` and each per period as `{{shipped.p1.prs}}`.'].join('; '),
 ].join('\n') + '\n';
 writeFileSync(join(dir, 'digest.md'), md);

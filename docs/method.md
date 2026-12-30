@@ -80,7 +80,7 @@ Each stage is scored **Poor, Fair, Room to grow or Exceptional**. Anything past 
 | Pull requests in a day | Pull requests each builder works on in a day | 7 or more | 4 | 2 | This report's own |
 | Build speed | First commit to ready for review | Under 1 hour | 4 hours | 23 hours | LinearB |
 | Test quality | New work that needed a fix within 3 weeks | 5% or less | 10% | 20% | This report's own |
-| Review speed | The slowest of a person's first review, approval and merging | 2 working hours for a first review | 4 | 8 | Targets from GitKraken and Google |
+| Review speed | Working hours from ready to merged, whoever reviews | Up to 7 | 14 | 27 | This report's own, added up from GitKraken's targets |
 | Output | Everything merged in a week, for each builder | 20 or more | 2.4 | 1.5 | GitLab, DX |
 | Rework, a row under Output | Code written that replaced or fixed code under 3 weeks old | Up to 2% | 5% | 7% | LinearB |
 
@@ -183,26 +183,32 @@ Your agent reads each of those fixes, with the lines it replaced, and leaves out
 
 ### Review speed
 
-It depends on who reviews your team's work:
+The working hours from ready to merged, and 3 in 4 pull requests came in under it. The rule is the same for every team and every pull request, whether a person, AI, both or nobody reviewed it. Working hours are 9 to 5 on weekdays, since nobody is expected to review at night.
 
-| Who reviews | What is scored |
-|---|---|
-| **AI and people, or people only** | The step for a person that is furthest behind its target: first review, approval or merging. In working hours, 9 to 5 on weekdays, since nobody is expected to review at night |
-| **AI only** | The time from ready to merged, counting every hour, held to LinearB's levels for a first review. No person checks the work, so read it beside Test quality |
-| **Nobody** | Nothing. The page still shows how long work takes to merge |
-| **A mix,** such as people reviewing a third of the work | Nothing. The page shows who reviews what |
+Two panels under it explain the figure, and neither changes the score:
 
-The page always shows the whole way from first commit to merged, split into its steps. That picture counts nights and weekends.
+- **Where that time went:** AI review and fixes, waiting for a person, in review, or waiting to merge. The biggest part decides which action the report suggests.
+- **Who reviewed it:** AI and a person, only a person, only AI, or nobody.
+
+The score says nothing about how careful a review was, so a team that merges with little review can score well here. Read it beside Test quality. When code that is hard to get right merges with no approval, the report has a separate action for it.
 
 <details>
-<summary>When each wait starts, and where the levels come from</summary>
+<summary>When each part starts, and where the levels come from</summary>
 
-- **The wait for a person** starts at the author's last change after AI's first review and before a person was asked. With no AI review, it starts when the pull request is ready.
-- **The wait to merge** starts at the last change after approval.
-- **An AI reviewer's own time is shown and not scored,** and neither is the time the author spends answering it. AI's answer comes in minutes, and says nothing about when the work moves on.
-- **The levels are recommended targets,** because we found no source that measures many companies in working hours.
+- **The clock starts** when the pull request is opened, or last taken out of draft before its first review. Any later time in draft is taken off.
+- **AI review and fixes** run until the author's last change after AI's first review and before a person was asked. With no AI review there is no such part.
+- **Waiting for a person** runs from there to the first review by someone other than the author.
+- **In review** runs from that review to the first approval, or to the last review when nobody approved.
+- **Waiting to merge** starts at the last change after that. When no person reviewed, it is all the time after AI finished.
+- **The levels are this report's own,** because we found no published ones for the whole wait in working hours. They add up targets for its steps. [GitKraken](https://www.gitkraken.com/blog/healthy-pr-lifecycle-time-benchmarks-targets-2026) aims for a first review within 4 working hours, ideally 2, approval within a working day of that, and merging within 2 hours, ideally 1. [Google](https://google.github.io/eng-practices/review/reviewer/speed.html) asks for a first answer within a working day. The rest are ours: 4 and 16 hours for approval, 8 for a first review that is only Fair.
+
+| | First review | Approval | Merging | In all |
+|---|---|---|---|---|
+| Exceptional | 2 | 4 | 1 | 7 |
+| Room to grow | 4 | 8 | 2 | 14 |
+| Fair | 8 | 16 | 3 | 27 |
+
 - **Working hours go by the clock most of the team's commits were made on,** so evening work and other time zones aren't seen. Public holidays count as working days.
-- **Which reviews count:** those by a person other than the author, on pull requests that person approved.
 
 </details>
 

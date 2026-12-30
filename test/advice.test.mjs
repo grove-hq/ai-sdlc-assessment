@@ -14,7 +14,7 @@ test('every action opens with a plain ask of its own', () => {
   }
 });
 test('the page has a figure for every blank a card uses', () => {
-  const page = readFileSync(new URL('../scripts/page.mjs', import.meta.url), 'utf8'), figures = page.slice(page.indexOf('const figures ='), page.indexOf('// The names a bet, a part'));
+  const page = readFileSync(new URL('../scripts/page.mjs', import.meta.url), 'utf8'), figures = page.slice(page.indexOf('const recentIf ='), page.indexOf('// The names a bet, a part'));
   for (const [id, c] of cards) for (const b of blanks(JSON.stringify(c))) assert.ok(b === 'part' || b === 'span' || new RegExp(`\\b${b}\\b\\s*[,:}]`).test(figures), `${id} needs {${b}}`);
 });
 test('a card names a problem unless the numbers show its cause', () => {

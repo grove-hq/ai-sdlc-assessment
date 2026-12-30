@@ -102,7 +102,7 @@ The report has buttons for this, and the founder can also just say it. Settle th
 | How a big move or rebuild counts | Its `kind` under `jobs` in `areas.json`, and the reason in `because`. No label changes |
 | The kind of some work | The fourth column of those rows in `labels/`. Look for other pull requests doing the same job, and offer to move them as well |
 
-After a change to the stage or a target, read every card again before you show the report. A number that was too high may now be on target, and its card no longer has a reason. `page.mjs` stops when a card rests on a kind of work or a wait that is now on target: move that card to `look` or drop it, then check each `why` still says what the numbers say. A number that is now off needs a card, and `page.mjs` stops for that too.
+After a change to the stage or a target, read every card again before you show the report. A number that was too high may now be on target, and its card no longer has a reason. `page.mjs` stops when a card rests on a kind of work that is now on target: move that card to `look` or drop it, then check each `why` still says what the numbers say. A number that is now off needs a card, and `page.mjs` stops for that too.
 
 To show what sits where, use the shares in `digest.md` and the rows in `labels/`, a line for each piece or project. Never paste a long list of pull requests.
 

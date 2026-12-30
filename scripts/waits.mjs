@@ -1,12 +1,11 @@
 // Where pull requests wait between ready and merged, and how many are open at once. numbers.mjs calls it.
-// What a person is waited on for is scored in working hours, 9 to 5 on weekdays, since nobody reviews at night. Where the time went is shown in every hour, because the work waits through the nights too.
-import { addDays, saysHours } from './lib.mjs';
+// One rule for every team: the working hours from ready to merged, 9 to 5 on weekdays, whoever reviews. Which reviewer it had, a person, AI or nobody, never changes how the wait is counted.
+import { addDays } from './lib.mjs';
 
 /** Days after which an open pull request counts as forgotten and not as work in progress. */
 export const FORGOTTEN = 30;
-/** Fewer reviewed pull requests than this say nothing steady about a team. */
-const ENOUGH = 30;
-export const STAGES = [['review', 'Waiting for a person\u2019s first review'], ['approve', 'In review, not yet approved'], ['merge', 'Approved, not merged']];
+/** The parts of the wait from ready to merged, in the order they come. */
+export const PARTS = { fix: 'AI review and fixes', review: 'Waiting for a person', approve: 'In review', merge: 'Waiting to merge' };
 
 const HOUR = 36e5;
 const DAY = 864e5;
@@ -38,29 +37,32 @@ function clockOf(x, merged, first) {
   return { events, net, ready: Math.max(opened, ...drafts.filter(([, e]) => e <= first).map(([, e]) => e)) };
 }
 
-/** The whole wait of one pull request, ready to merged, whoever reviewed it, and how much of it came before the AI reviewer's first review (null where none has a time). */
-export function wholeOf(x, mergedAt) {
-  const merged = Date.parse(mergedAt), first = Math.min(merged, ...x.reviews.map(([, t]) => Date.parse(t))), { net, ready } = clockOf(x, merged, first), ai = x.ai && Date.parse(x.ai) <= merged ? Date.parse(x.ai) : null;
-  return { whole: net(ready, merged), ai: ai == null ? null : net(ready, Math.max(ready, ai)) };
-}
-
 /**
- * The three stages of one pull request in every hour, and under `work` in working hours on a clock `offset` minutes from UTC. Null when nobody else approved it.
- * A person can only be waited on once the author is done, so the wait starts after the AI reviewer's first review and the author's last change to answer it. `fix` is the time before that.
+ * The steps a person's review adds to one pull request, in working hours on a clock `offset` minutes from UTC, or null when nobody else reviewed it. Where a person looked and nobody approved, the last look stands in for the approval.
+ * A person can only be waited on once the author is done, so the wait starts after the AI reviewer's first review and the author's last change to answer it. The time before that is the AI review and its fixes.
  * In the same way, what the author changes after approval is still review, and the wait to merge starts at the last change. commits: when each commit was made.
  */
 export function stagesOf(x, mergedAt, offset, commits = []) {
   const merged = Date.parse(mergedAt);
   const reviews = x.reviews.map(([state, t]) => [state, Date.parse(t)]).filter(([, t]) => t <= merged).sort((a, b) => a[1] - b[1]);
-  const approved = reviews.find(([state]) => state === 'APPROVED')?.[1];
-  if (!approved) return null;
+  if (!reviews.length) return null;
+  const approved = (reviews.find(([state]) => state === 'APPROVED') || reviews.at(-1))[1];
   const first = reviews[0][1], { events, net, ready } = clockOf(x, merged, first);
   const asked = events.find(([k, t]) => k === 'asked' && t <= first)?.[1];
   const working = (a, b) => workHours(a, b, offset), last = (a, b) => Math.max(0, ...commits.filter((t) => t > a && t <= b));
   const ai = x.ai && Date.parse(x.ai) <= first ? Date.parse(x.ai) : null, start = ai === null ? ready : Math.max(ready, ai, last(ai, asked ?? first)), done = Math.max(approved, last(approved, merged));
-  return { at: start, fix: net(ready, start), work: { review: net(start, first, working), approve: net(first, done, working), merge: net(done, merged, working), unasked: asked ? net(start, Math.max(start, asked), working) : 0 }, review: net(start, first), approve: net(first, done), merge: net(done, merged),
-    // The AI reviewer's own first review, where one left it before this merged. It is never part of the waits above.
-    ai: x.ai && Date.parse(x.ai) <= merged ? net(ready, Math.max(ready, Date.parse(x.ai))) : null };
+  return { review: net(start, first, working), approve: net(first, done, working), merge: net(done, merged, working), unasked: asked ? net(start, Math.max(start, asked), working) : 0 };
+}
+
+/**
+ * The wait of one pull request from ready to merged in working hours, and what it was spent on. The parts add up to the total.
+ * With nobody but AI, what comes after the author's last change to answer it is the wait to merge. approved: whether a person approved it.
+ */
+export function waitOf(x, mergedAt, offset, commits = []) {
+  const merged = Date.parse(mergedAt), first = Math.min(merged, ...x.reviews.map(([, t]) => Date.parse(t))), { net, ready } = clockOf(x, merged, first), working = (a, b) => workHours(a, b, offset);
+  const total = net(ready, merged, working), s = stagesOf(x, mergedAt, offset, commits), ai = x.ai && Date.parse(x.ai) <= merged ? Date.parse(x.ai) : null;
+  const fix = s ? Math.max(0, total - s.review - s.approve - s.merge) : ai === null ? 0 : net(ready, Math.max(ready, ai, ...commits.filter((t) => t > ai && t <= merged)), working);
+  return { total, parts: { fix, review: s?.review || 0, approve: s?.approve || 0, merge: s ? s.merge : total - fix }, unasked: s?.unasked || 0, person: !!s, approved: x.reviews.some(([state, t]) => state === 'APPROVED' && Date.parse(t) <= merged) };
 }
 
 /** The AI reviewers whose plain comments are read. One that finds nothing often leaves only a comment, with no review and no time it finished. */
@@ -92,34 +94,15 @@ const PART = 10;
 
 /**
  * rows: the report's pull requests, each with a key and a period. merged: key -> when it merged. dates: key -> its commit
- * dates, with the author's own offset. R: reviews.json. builders: full-time builders in each period. weeks: the first day of each full week.
+ * dates, with the author's own offset. R: reviews.json. builders: full-time builders in each period.
  */
-export function waits({ rows, merged, dates, R, cfg, periods, builders, weeks }) {
+export function waits({ rows, merged, dates, R, cfg, periods, builders }) {
   const usual = usualOffset(rows.map((r) => r.key), dates);
 
-  const longest = (l, id) => [...l].sort((a, b) => b.s.work[id] - a.s.work[id]).slice(0, 8).filter(({ s }) => s.work[id] > 0).map(({ r }) => r.key);
-  const list = rows.filter((r) => R.prs[r.key]).map((r) => ({ r, s: stagesOf(R.prs[r.key], merged.get(r.key), usual, (dates.get(r.key) || []).map((d) => Date.parse(d)).filter(Boolean)) })).filter((x) => x.s);
-  const all = sum(list.map(({ s }) => s.fix + s.review + s.approve + s.merge));
-  const stages = list.length < ENOUGH || !all ? [] : STAGES.map(([id, name]) => ({
-    id, name,
-    share: (100 * sum(list.map(({ s }) => s[id]))) / all,
-    // What the slowest quarter goes over in working hours, and the same in each period, null where too few merged to say.
-    slow: at(list.map(({ s }) => s.work[id]), 0.75),
-    p: [0, 1, 2].map((p) => { const l = list.filter(({ r }) => r.period === p); return l.length < 3 ? null : at(l.map(({ s }) => s.work[id]), 0.75); }),
-    n: [0, 1, 2].map((p) => list.filter(({ r }) => r.period === p).length),
-    // And in each week, left empty where too few merged to say.
-    weeks: weeks.map((start) => { const l = list.filter(({ r }) => r.merged >= start && r.merged <= addDays(start, 6)); return l.length < 3 ? null : at(l.map(({ s }) => s.work[id]), 0.75); }),
-    prs: longest(list, id),
-    late: longest(list.filter(({ r }) => r.period === 2), id), // the same, among those merged in the last period
-    // And by part of the product, over the whole window and in the last period: its id, how many merged there and what the slowest quarter goes over. A part with only a few says nothing steady, so it is left out.
-    areas: [list, list.filter(({ r }) => r.period === 2)].map((of) => [...new Set(of.map(({ r }) => r.area))].map((a) => { const l = of.filter(({ r }) => r.area === a); return [a, l.length, at(l.map(({ s }) => s.work[id]), 0.75)]; }).filter(([, n]) => n >= PART).sort((x, y) => y[2] - x[2])),
-  }));
-  // The three together: how long the slowest quarter takes from ready to merged, and how each week's hours split between them.
-  const whole = ({ s }) => s.fix + s.review + s.approve + s.merge;
-  const total = !stages.length ? null : { slow: at(list.map(whole), 0.75), weeks: weeks.map((start) => {
-    const l = list.filter(({ r }) => r.merged >= start && r.merged <= addDays(start, 6)); const hours = sum(l.map(whole)); const slow = at(l.map(whole), 0.75);
-    return l.length < 3 ? null : STAGES.map(([id]) => (hours ? (slow * sum(l.map(({ s }) => s[id]))) / hours : 0)); }) };
-  const waited = sum(list.map(({ s }) => s.work.review));
+  const list = rows.filter((r) => R.prs[r.key]).map((r) => ({ r, w: waitOf(R.prs[r.key], merged.get(r.key), usual, (dates.get(r.key) || []).map((d) => Date.parse(d)).filter(Boolean)) }));
+  // By part of the product, over the whole window and in the last period: its id, how many merged there and what the slowest quarter goes over. A part with only a few says nothing steady, so it is left out.
+  const areas = (of) => [...new Set(of.map(({ r }) => r.area))].map((a) => { const l = of.filter(({ r }) => r.area === a); return [a, l.length, at(l.map(({ w }) => w.total), 0.75)]; }).filter(([, n]) => n >= PART).sort((x, y) => y[2] - x[2]);
+  const byPerson = list.filter(({ w }) => w.person), waited = sum(byPerson.map(({ w }) => w.parts.review));
 
   // Counted at noon on each weekday, for the team's usual clock.
   const spans = R.open.map(([a, b]) => [Date.parse(a), Math.min(b ? Date.parse(b) : Infinity, Date.parse(a) + FORGOTTEN * DAY)]);
@@ -132,14 +115,9 @@ export function waits({ rows, merged, dates, R, cfg, periods, builders, weeks })
   }
   const mean = (l) => (l.length ? sum(l.map((x) => x.open)) / l.length : 0);
   // For the causes: are the pull requests that wait longest for a first review also the largest, and how old are the ones still open?
-  const bySlow = [...list].sort((x, y) => y.s.work.review - x.s.work.review), cut = Math.floor(list.length / 4), mid = (l) => at(l.map(({ r }) => r.lines || 0), 0.5);
+  const bySlow = [...byPerson].sort((x, y) => y.w.parts.review - x.w.parts.review), cut = Math.floor(bySlow.length / 4), mid = (l) => at(l.map(({ r }) => r.lines || 0), 0.5);
   const big = cut ? { n: cut, slow: mid(bySlow.slice(0, cut)), rest: mid(bySlow.slice(cut)) } : null;
   const last = Date.parse(`${cfg.end}T23:59:59Z`), ages = R.open.map(([a, b]) => [Date.parse(a), b ? Date.parse(b) : Infinity]).filter(([a, b]) => a <= last && b > last && last - a <= FORGOTTEN * DAY).map(([a]) => (last - a) / DAY);
-  return { reviewed: list.length, stages, total, unasked: waited ? (100 * sum(list.map(({ s }) => s.work.unasked))) / waited : 0, big,
+  return { times: list.map(({ r, w }) => [r.key, Math.round(w.total * 100) / 100]).sort((a, b) => b[1] - a[1]), areas: [areas(list), areas(list.filter(({ r }) => r.period === 2))], unasked: waited ? (100 * sum(byPerson.map(({ w }) => w.unasked))) / waited : 0, big,
     open: { days, perBuilder: mean(days), p: [0, 1, 2].map((p) => mean(days.filter((x) => x.period === p))), now: { n: ages.length, old: ages.filter((d) => d > 14).length, half: Math.round(at(ages, 0.5)) } } };
 }
-
-/** How a wait stands against its stage's two limits, [Room to grow up to, Fair up to], in the whole working hours it is shown in. */
-export const waitHealth = ([healthy, near], hours) => (Math.round(hours) <= healthy ? 'Room to grow or better' : Math.round(hours) <= near ? 'Fair' : 'Poor');
-/** What the slowest quarter went over, as the end of a sentence. */
-export const saysSlow = (h) => (Math.round(h) < 1 ? '3 in 4 pull requests spent under an hour there' : `1 in 4 pull requests spent over ${saysHours(h, 'working ')} there`);

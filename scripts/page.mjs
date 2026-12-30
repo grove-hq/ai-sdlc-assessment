@@ -9,7 +9,7 @@ import { evidence, ranked, subjectOf } from './causes.mjs';
 import { clearPlans, valueOf } from './value.mjs';
 import { APART } from './size.mjs';
 import { heading, onlySmaller, PROJECT, SIZES, saysTime, saysWork, LINE, SPARE, levelsOf, lineFor, plansLost, readClear, readRepairs, saysStart, slipped, stageFindings, shownStages } from './stages.mjs';
-import { COUNTED, HOLDS, KINDS, kindShares, against, ideals, RESERVED, REVIEWED, STEADY, args, benchmarks, changes, diffDays, failAll, mainPage, need, nice, pct, readJson, rewrittenIs, rewrittenState, addDays, JUDGED_LINES, JUDGED_TIME, kindIs, saysHours, runDir, show, strategyCheck, teammates, said } from './lib.mjs';
+import { COUNTED, HOLDS, KINDS, kindShares, against, ideals, RESERVED, STEADY, args, benchmarks, changes, diffDays, failAll, mainPage, need, nice, pct, readJson, rewrittenIs, rewrittenState, addDays, JUDGED_LINES, JUDGED_TIME, kindIs, runDir, show, strategyCheck, teammates, said } from './lib.mjs';
 import { finishFirst, holdsMore, reviewsAre } from './order.mjs';
 import { impactOf, saysMore, saysRange } from './impact.mjs';
 
@@ -29,15 +29,15 @@ const wanted = (id) => ideal?.bets[id] ?? null;
 // A bet, or the work on no bet, against what the founder expected. `i` is the period, 0 for the whole window.
 const judgeIt = (c, want, i = 0) => against([c.share, ...c.p][i], want);
 const finding = Object.fromEntries(N.findings.map((f) => [f.id, f]));
-// The two sections on speed are on the main page only where they are about the team: enough people for a figure per builder, and enough of the work approved by someone else.
-const MAIN = mainPage(M, N.waiting);
+// The figures per builder are on the main page only where they are about the team, so enough people have to be building.
+const MAIN = mainPage(M);
 const column = Object.fromEntries(N.columns.map((c) => [c.id, c]));
 // The stages work passes through, scored over the whole window and in each period, and the one to start with.
 if (!N.line) failAll(['numbers.json was made by an older kit, which did not score the stages. Run numbers.mjs again, then this. Nothing is downloaded or labelled again'], 'numbers.json');
-if (N.line.all.behind?.build && !N.line.all.behind.build.took) failAll(['numbers.json was made by an older kit, which measured less of what is behind each stage. Run numbers.mjs again, then this. Nothing is downloaded or labelled again'], 'numbers.json');
+if (N.line.all.wait === undefined || (N.line.all.behind?.build && !N.line.all.behind.build.took)) failAll(['numbers.json was made by an older kit, which measured less of what is behind each stage. Run numbers.mjs again, then this. Nothing is downloaded or labelled again'], 'numbers.json');
 const PERIODS = [0, 1, 2, 3]; // the whole window, then its three parts
 const goal = !hasBets || !ideal ? null : ideal.none != null ? 100 - ideal.none : ((l) => (l.length && l.every((c) => wanted(c.id) !== null) ? l.reduce((t, c) => t + wanted(c.id), 0) : null))(N.columns.filter((c) => !RESERVED[c.id]));
-const line = ((B0) => lineFor(N.line, { B: B0, stage: B0.stages.some((x) => x.id === said(dir).stage) ? said(dir).stage : B0.stages[0].id, on: { merges: MAIN.merges, mergesBy: MAIN.mergesBy, review: MAIN.waits, times: !!N.waiting, rework: M.rework }, bets: !hasBets ? null : [M.onBets, ...N.nobet.p.map((v) => 100 - v)], goal, names: { areaName: (id) => A.areas.find((a) => a.id === id)?.name || id, kindName: (id) => N.kinds.find((k) => k.id === id)?.name || id } }))(benchmarks(dir, M.repos));
+const line = ((B0) => lineFor(N.line, { B: B0, stage: B0.stages.some((x) => x.id === said(dir).stage) ? said(dir).stage : B0.stages[0].id, on: { merges: MAIN.merges, mergesBy: MAIN.mergesBy, times: !!N.waiting, rework: M.rework }, bets: !hasBets ? null : [M.onBets, ...N.nobet.p.map((v) => 100 - v)], goal, names: { areaName: (id) => A.areas.find((a) => a.id === id)?.name || id, kindName: (id) => N.kinds.find((k) => k.id === id)?.name || id } }))(benchmarks(dir, M.repos));
 // The lowest score, which always gets a card. Where to start is chosen from the cards further down, by what would change the most.
 let start = line[0].start; const scored = Object.fromEntries(line[0].stages.map((x) => [x.id, x]));
 for (const f of stageFindings(line[0].stages)) finding[f.id] = f;
@@ -81,7 +81,7 @@ const KIND = { new: 'new', invest: 'invest', lights: 'upkeep', rework: 'rework',
 // Platform work can also be too low for the company's stage, and then the advice is the other way round.
 const littleInvest = (() => { const at = benchmarks(dir, M.repos).kinds?.healthy?.[said(dir).stage]?.invest, k = N.kinds.find((x) => x.id === 'invest'); return !!(at && k && k.share < at[0]); })();
 // Which causes this team's data points to. A run whose numbers were made before the kit tested causes works them out here.
-const EV = N.evidence || evidence(N, P.prs, { ideal, against: judgeIt, waitLimits: benchmarks(dir, M.repos).waits?.limits?.[said(dir).stage] || null });
+const EV = N.evidence || evidence(N, P.prs, { ideal, against: judgeIt, waitMost: ((b, at) => (b.line && b.stages?.some((x) => x.id === at) ? levelsOf(b, at).review[1] : null))(benchmarks(dir, M.repos), said(dir).stage) });
 const topic = (f) => {
   if (!f || f.type === 'thin') return 'short';
   if (f.type === 'ideal') return column[f.subject].share < wanted(f.subject) ? 'short' : 'split';
@@ -101,7 +101,7 @@ const BM = benchmarks(dir, M.repos), AT = said(dir).stage, LEVELS = BM.stages?.s
 // Every level and most recommendations depend on the stage, so its absence is the one thing to report.
 { const ids = (BM.stages || []).map((x) => x.id); if (ids.length && !ids.includes(AT)) failAll([AT ? `stage "${AT}" is not one of ${ids.join(', ')}` : `needs "stage", how far along the company is: ${ids.join(', ')}. guide/bets.md says how to settle it with the founder`], 'ideal.json'); }
 // The level a stage has to reach next: where Room to grow starts, or Exceptional for one that is there already.
-const LEVEL_OF = { ready: 'fresh', plan: 'plan', stock: 'stock', par: 'par', build: 'build', test: 'back' };
+const LEVEL_OF = { ready: 'fresh', plan: 'plan', stock: 'stock', par: 'par', build: 'build', test: 'back', review: 'review' };
 const WEEK = (v) => (v === 0.5 ? 'half a week' : `${v} ${v === 1 ? 'week' : 'weeks'}`);
 const nextLevel = (id) => { const l = LEVELS?.[LEVEL_OF[id]]; return l ? l[id === 'ready' || id === 'stock' ? (scored[id]?.over ? 0 : 1) : ['bad', 'near'].includes(scored[id].k) ? 1 : 0] : null; };
 const pieceName = (id) => { const [a, p] = id.split('.'); return A.areas.find((x) => x.id === a)?.pieces?.find((x) => x.id === p)?.name || ''; };
@@ -129,10 +129,10 @@ const BIG = (() => { const fresh = N.rows.filter((r) => r[4] === 'new' && inLast
   return top && top.n >= 3 && top.n >= 1.5 * (next?.n || 0) && bigNew(top.id).length >= Math.max(...N.rows.map((r) => `${r[1]}.${r[2]}`).filter((id, i, l) => l.indexOf(id) === i).map((id) => bigNew(id).length)) && top.rate >= (1.5 * big.length) / fresh.length ? { id: top.id, name: pieceName(top.id) } : null; })();
 // What "Done when" asks for on a card about time: where Room to grow starts, the same level its row and its drawing show.
 const goalOf = (f, key) => { if (key === 'reapprove') return `${GOALS.reapprove.goal} working hours`;
-  const h = f?.id === 'stage.build' ? BM.line.build.limits[AT]?.[1] : f?.id === 'stage.review' ? BM.line.review.limits[AT]?.review[1] : f?.on === 'wait' ? BM.line.review.people[f.subject]?.[1] : null;
+  const h = f?.id === 'stage.build' ? BM.line.build.limits[AT]?.[1] : f?.id === 'stage.review' ? nextLevel('review') : null;
   if (f?.id === 'stage.plan' || f?.id === 'stage.test') return String(nextLevel(f.subject));
   if (f?.type === 'rework') return String(REDONE?.[0] ?? 5);
-  return h == null ? 'a few hours' : `${h} ${f?.on === 'wait' ? 'working ' : ''}hours`; };
+  return h == null ? 'a few hours' : `${h} ${f.id === 'stage.review' ? 'working ' : ''}hours`; };
 // The answer whose absence alone keeps the most plans from being clear, where adding it would turn at least a quarter of the unclear ones and it stands well ahead of the next. Only plans that could be opened count.
 const GAPS = ['who it\u2019s for and why', 'one result you can check', 'what\u2019s out of scope', 'what happens in the edge cases', 'what was decided', 'what new screens look like'];
 const gapOf = (() => { const l = (readClear(dir, M.end).items || []).filter((x) => x.yes && !x.clear && x.from !== 'named'), n = GAPS.map((_, i) => l.filter((x) => x.yes[i] === false && x.yes.filter((y) => y === false).length === SPARE + 1).length), i = n.indexOf(Math.max(...n)), next = Math.max(...n.filter((_, j) => j !== i));
@@ -142,9 +142,8 @@ const noneWritten = ((R) => !!R && (R.from[2] + R.from[3]) * 2 >= R.n - Math.rou
 const steps = Object.fromEntries((S.fit || []).map((x) => [x.bet, (x.steps || []).map((y) => y.state)]));
 const shortOf = (id) => { const want = wanted(id); return want === null ? 'thin' : steps[id]?.length && steps[id].every((x) => x === 'done') ? 'next' : column[id].gate ? 'mustdo' : 'less'; };
 // How reviews stand and what more work at once has to wait for. The whole page follows this one answer.
-const DELIVERY = (() => { const R = scored.review, now = line.at(-1).stages.find((x) => x.id === 'review'), late = N.line.p?.[2]?.behind?.review?.slow, eased = ['bad', 'near'].includes(R.k) && !!now?.k && !['bad', 'near'].includes(now.k) && !!now.big && late * 2 <= N.line.all.behind?.review?.slow ? now : null;
-  const p = R.way === 'ai' ? [0, 1, 2].map((i) => N.line.p[i]?.whole) : N.waiting?.stages?.find((x) => x.id === R.slow)?.p;
-  const reviews = reviewsAre({ k: R.k, eased, p: p || [], pile: !!finding.pile }); return { eased, reviews, holds: holdsMore(reviews, scored.test.k) }; })();
+const DELIVERY = (() => { const R = scored.review, now = line.at(-1).stages.find((x) => x.id === 'review'), late = N.line.p?.[2]?.wait, eased = ['bad', 'near'].includes(R.k) && !!now?.k && !['bad', 'near'].includes(now.k) && !!now.big && late != null && late * 2 <= N.line.all.wait ? now : null;
+  const reviews = reviewsAre({ k: R.k, eased, p: [0, 1, 2].map((i) => N.line.p[i]?.wait), pile: !!finding.pile }); return { eased, reviews, holds: holdsMore(reviews, scored.test.k) }; })();
 // Which card a finding gets. Most name a problem and leave its cause to be found, because the numbers show what happened and seldom why.
 const actionFor = (f, c) => {
   if (c.auto) return c.auto;
@@ -153,7 +152,8 @@ const actionFor = (f, c) => {
   if (f.id === 'stage.ready') return readyKey();
   if (f.id === 'stage.stock') return scored.stock.over ? 'waiting' : 'runout';
   const t = topic(f);
-  if (t === 'review') return c.recent ? 'slower' : 'slowfirst';
+  if (f.id === 'stage.review' && c.recent) return 'slower';
+  if (t === 'review') return 'slowfirst';
   if (t === 'slow') return EV['stage.build']?.bigbuild ? 'slowbig' : 'slow';
   if (t === 'untested') return 'late';
   if (t === 'planless') return N.line.all.read.from[0] * 2 < N.line.all.read.n ? 'findplans' : noneWritten ? 'planless' : planGap ? 'plangap' : 'gaps';
@@ -198,8 +198,7 @@ const figures = (key, f, c) => {
   if (key.startsWith('parallel')) return { n: T.perDay, target: nextLevel('par') };
   if (['slow', 'slowbig'].includes(key)) return { hours: r0(T.build), working: r0(T.buildWork) >= 1 ? `or over ${r0(T.buildWork)} in working hours` : 'nights included', target: `${nextLevel('build')} hours` };
   if (key === 'size') return { median: N.shipped.overall.medianLines };
-  if (key === 'aiwait') return { hours: r0(c.recent ? N.line.p[2].whole : T.whole), when: c.recent ? ` in the last ${M.span} days` : '', target: `${BM.line.review.limits[AT]?.review[1]} hours` };
-  if (f?.on === 'wait') { const s = N.waiting.stages.find((x) => x.id === f.subject), n = BM.line.review.people[f.subject][1]; return { hours: one(c.recent ? s.p[2] : s.slow), now: one(s.p[2] ?? s.slow), before: one(s.p[0] ?? s.slow), when: c.recent ? ` in the last ${M.span} days` : '', target: `${n} working hours` }; }
+  if (f?.id === 'stage.review') { const [a, , b] = N.line.p.map((x) => x.wait ?? T.wait); return { hours: saysWork(T.wait), now: saysWork(b), before: saysWork(a), share: T.spent?.[scored.review.slow] ?? 0, target: `${nextLevel('review')} working hours` }; }
   return {};
 };
 // The names a bet, a part of the product or a piece of it goes by in a sentence.
@@ -226,8 +225,9 @@ const buildTimes = () => { const at = join(dir, 'prs.jsonl'), rv = join(dir, 're
   return N.rows.map((r) => { const m = r[0].match(/^(\d+)-/), p = byNum.get(`${M.repos[m ? m[1] - 1 : 0]}#${num(r[0])}`), x = R[r[0]]; if (!p || !x) return null;
     const from = (p.commits || []).filter((c) => many[c[0]] === 1).map((c) => Date.parse(c[2]?.[0]?.[3])).filter(Boolean).sort((a, b) => a - b)[0], ready = Math.max(Date.parse(x.opened), ...x.events.filter(([k]) => k === 'ready').map(([, t]) => Date.parse(t))); return from && ready > from ? [r[0], ready - from] : null; }).filter(Boolean).sort((a, b) => b[1] - a[1]); };
 const slowBuilds = () => buildTimes().map(([k]) => k);
-const mergeTimes = () => { const at = join(dir, 'reviews.json'), R = existsSync(at) ? readJson(at).prs || {} : {}; return N.rows.map((r) => { const x = R[r[0]]; return x && [r[0], Date.parse(P.prs[r[0]].mergedAt || P.prs[r[0]].merged) - Math.max(Date.parse(x.opened), ...(x.events || []).filter(([k]) => k === 'ready').map(([, t]) => Date.parse(t)))]; }).filter((x) => x && x[1] > 0).sort((a, b) => b[1] - a[1]); };
-const slowMerges = () => mergeTimes().map(([k]) => k);
+// Every pull request and its working hours from ready to merged, the slowest first.
+const mergeTimes = (late) => (N.waiting?.times || []).filter(([k]) => !late || P.prs[k]?.period === 2);
+const slowMerges = (late) => mergeTimes(late).filter(([, h]) => h > 0).map(([k]) => k);
 // The fixes a `repeat` card rests on, latest first.
 const fixesOf = (f) => { const id = f.big.split('.').slice(1, 3).join('.'); return N.rows.filter((r) => `${r[1]}.${r[2]}` === id && r[6]).map((r) => r[0]).sort((a, b) => P.prs[b].merged.localeCompare(P.prs[a].merged)); };
 // The planned work that at least two of the latest 12 fixes belong to, two at most. The team may be on it already.
@@ -244,8 +244,8 @@ const readFirst = (c, cut = 0) => { const f = c.f; if (c.habit) return c.habit.h
   if (f.id === 'stage.build') { const l = slowBuilds(); return l.length ? `The slowest: ${refs(l, 10)}.` : ''; }
   if (c.key === 'rework') { const hot = new Set((reworkWhere?.hot || []).map((x) => x.id)), all = [...(N.rewritten?.latest || []).filter((x) => !hot.size || hot.has(x.area)), ...(N.rewritten?.biggest || [])].filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i).slice(0, 5); return all.length ? `The biggest${hot.size ? ', the parts over the target first' : ''}:\n${all.map((x) => `- ${ref(x.pr)} in ${A.areas.find((y) => y.id === x.area)?.name || 'the product'}: replaced ${x.lines.toLocaleString('en-US')} lines ${x.own ? 'of its own earlier work' : 'of other work'}${x.was ? `, mostly from ${ref(x.was)}` : ''}, ${x.days} day${x.days === 1 ? '' : 's'} old`).join('\n')}` : ''; }
   if (c.key === 'toonew') return '';
-  if (c.key === 'aiwait') { const l = slowMerges(); return l.length ? `The slowest: ${refs(l, 10)}.` : ''; }
-  const slow = f.on === 'wait' && ((s) => (c.recent && s?.late?.length ? s.late : s?.prs))(N.waiting.stages.find((x) => x.id === f.subject)), keys = (slow?.length ? slow : c.keys).map((x) => (Array.isArray(x) ? x[0] : x));
+  if (f.id === 'stage.review' && !c.auto) { const l = slowMerges(c.recent); return l.length ? `The slowest: ${refs(l, 10)}.` : ''; }
+  const keys = c.keys.map((x) => (Array.isArray(x) ? x[0] : x));
   return keys.length ? `Start with ${refs(keys)}.` : ''; };
 // Where in the product a card's problem is, as bars, worst first, so its reader sees which parts to look at before any pull request. Null where the finding is not about one part more than another.
 const areaName = (id) => A.areas.find((x) => x.id === id)?.name || '', rowOf = Object.fromEntries(N.rows.map((r) => [r[0], r])), PARTS = 8;
@@ -271,9 +271,8 @@ const partsOf = (c) => { const f = c.f, H = c.habit, made = (title, l, key, tip)
   if (f?.id === 'stage.test') return made('New work that needed a fix within 3 weeks, out of all of it there', (DIG.test?.areas || []).map(([a, n, share, k]) => [areaName(a), share, 0, `${share}% (${k} of ${n})`]));
   if (f?.id === 'stage.build') return even(made('How long until 3 in 4 builds are ready for review', timed(buildTimes(), saysTime)));
   // The slow ones can all be in parts too small to show. Then the parts would seem to contradict the figure above them, so the chart shows how long the pull requests took instead.
-  if (f?.id === 'stage.review') { const l = mergeTimes(), parts = timed(l, saysTime), h = l.map(([, ms]) => ms / 36e5), n = (a, b) => h.filter((x) => x > a && x <= b).length;
-    return parts.length && parts[0][1] >= 0.8 * slowest(h) ? even(made('How long until 3 in 4 merge once ready', parts)) : made('How long pull requests took to merge once ready', [['Within an hour', 0, 1], ['1 to 8 hours', 1, 8], ['8 to 24 hours', 8, 24], ['Over a day', 24, Infinity]].map(([t, a, b]) => [t, n(a, b), 0, `${n(a, b)} of ${h.length}`])); }
-  if (f?.on === 'wait') { const s = N.waiting.stages.find((x) => x.id === f.subject), l = s?.areas?.[c.recent ? 1 : 0]; return l ? even(made(`${{ review: 'How long until 3 in 4 get a person\u2019s review', approve: 'How long 3 in 4 are in review before they are approved', merge: 'How long until 3 in 4 merge once approved' }[f.subject]}${c.recent ? `, in the last ${M.span} days` : ''}`, l.map(([a, , h]) => [areaName(a), h, 0, saysWork(h)]))) : null; }
+  if (f?.id === 'stage.review') { const l = mergeTimes(c.recent).map(([k, h]) => [k, h * 36e5]), parts = timed(l, saysTime), h = l.map(([, ms]) => ms / 36e5), [a, b, d] = LEVELS.review, n = (x, y) => h.filter((v) => r0(v) > x && r0(v) <= y).length, late = c.recent ? `, in the last ${M.span} days` : '';
+    return parts.length && parts[0][1] >= 0.8 * slowest(h) ? even(made(`Working hours until 3 in 4 merge once ready${late}`, parts)) : made(`Working hours from ready to merged${late}`, [[`Up to ${a}`, -1, a], [`${a + 1} to ${b}`, a, b], [`${b + 1} to ${d}`, b, d], [`Over ${d}`, d, Infinity]].map(([t, x, y]) => [t, n(x, y), 0, `${n(x, y)} of ${h.length}`])); }
   if (c.key === 'rework' && reworkWhere) return made(`Share of code written that replaced recent code, in the last ${M.span} days`, reworkWhere.areas.filter((x) => x.p[2] != null && x.last >= JUDGED_LINES.window && x.time >= JUDGED_TIME).map((x) => [x.name, r0(x.p[2]), x.id === (f?.on === 'area' ? f.subject : reworkWhere.hot[0]?.id) ? 1 : 0, `${r0(x.p[2])}%`]).sort((a, b) => b[1] - a[1] || b[2] - a[2]));
   if (['lights', 'invest'].includes(f?.id)) return made(`Where ${KIND_WORDS[f.id].toLowerCase()} went, as a share of builder time`, time((r) => r[4] === f.id));
   if (f?.type === 'outside') { const id = f.id.split('.').slice(1).join('.'); return made('New work on no bet, as a share of builder time', time((r) => r[4] === 'new' && RESERVED[r[3]] && !(N.columns.find((x) => x.id === r[3]) || {}).gate, id)); }
@@ -293,9 +292,8 @@ const behindOf = (c) => { const f = c.f, keys = (l) => [...new Set(l.map((x) => 
   if (f?.id === 'stage.test') { const l = fixPairs(), of = Object.fromEntries(l.map(([a, b]) => [a, b])); return list('The latest fixes to new work', l, (k) => `Fixed ${ref(of[k])}`); }
   if (f?.id === 'stage.build') return list('The slowest builds', slowBuilds(), lines);
   if (c.key === 'rework') { const hot = new Set((reworkWhere?.hot || []).map((x) => x.id)), l = [...(N.rewritten?.latest || []).filter((x) => !hot.size || hot.has(x.area)), ...(N.rewritten?.biggest || [])], of = Object.fromEntries(l.map((x) => [x.pr, x.lines])); return list('The biggest replacements', [...l].sort((a, b) => b.lines - a.lines).map((x) => x.pr), (k) => `Replaced ${of[k].toLocaleString('en-US')} lines`); }
-  if (f?.on === 'wait') { const s = N.waiting.stages.find((x) => x.id === f.subject), now = c.recent && s?.late?.length; return list('The longest waits', now ? s.late : s?.prs || c.keys, when); }
   if (f?.id === 'stage.ready' && c.fills && c.fills !== 'rework') return list('What took the most of it', N.rows.filter((r) => r[4] === OVER.id).sort((x, y) => y[5] - x[5]), null, 'piece');
-  if (f?.id === 'stage.review') return list('The slowest to merge once ready', slowMerges(), when);
+  if (f?.id === 'stage.review') return list('The slowest to merge once ready', slowMerges(c.recent), when);
   if (f?.on === 'col' && column[f.subject]) return list('What took the most builder time', N.rows.filter((r) => r[3] === f.subject).sort((a, b) => b[5] - a[5]), null, 'piece');
   return list('What took the most builder time', c.keys, null, ''); };
 // What the bars beside a stage count, for a prompt, where there is no drawing to say it.
@@ -318,7 +316,7 @@ const frees = (f) => !!f && (f.on === 'kind' || ['repeat', 'rework'].includes(f.
 const themeOf = (f, c) => {
   if (!f) return 'strategy';
   if (['line', 'habit', 'more'].includes(f.on)) return f.subject;
-  if (f.on === 'wait' || f.type === 'pile') return 'review';
+  if (f.type === 'pile') return 'review';
   if (f.type === 'size') return 'build';
   if (f.type === 'room') return c.about || c.fill?.work ? 'ready' : 'par';
   // Rework has a row of its own. Fixes and upkeep are kinds of work, whose figures sit under Strategy.
@@ -349,7 +347,7 @@ const explain = (c, said, at) => {
   for (const a of A.areas) for (const p of a.pieces || []) if ([p.name, ...(p.also || [])].some((n) => inText(said, n))) cited.add(`${a.id}.${p.id}`);
 };
 // The stage to start with always has a card, and so does every stage that scores Poor or Fair. Where the story brings none, the kit writes it from the numbers.
-const cardOf = { ready: ['stage.ready'], plan: ['stage.plan'], stock: ['stage.stock'], par: ['stage.par', 'room', 'more'], build: ['stage.build'], test: ['stage.test'], review: [scored.review.way === 'ai' ? 'stage.review' : `wait.${scored.review.slow}`], out: ['room'] };
+const cardOf = { ready: ['stage.ready'], plan: ['stage.plan'], stock: ['stage.stock'], par: ['stage.par', 'room', 'more'], build: ['stage.build'], test: ['stage.test'], review: ['stage.review'], out: ['room'] };
 // A part of the product gets an action on rework only if it is still over the target without the one replacement that rewrote the most there. One big planned step is not a habit.
 const stillOver = (x) => { const top = Math.max(0, ...(N.rewritten?.latest || []).filter((y) => y.area === x.id).map((y) => y.lines)); return rewrittenState(REDONE, x) === 'bad' && rewrittenState(REDONE, { ...x, p: [x.p[0], x.p[1], x.last ? (100 * Math.max(0, x.lastRewrote - top)) / x.last : 0] }) === 'bad'; };
 const KIND_WORDS = { lights: 'Fixes and upkeep', invest: 'Platform work', rework: 'Rework' };
@@ -365,14 +363,13 @@ const written = new Set((S.cards || []).map((c) => c.finding)), extra = [];
 // Plans go over the line in an ordinary week, so it takes two of the last three weeks. And a team with two or more going on most days isn't short of work in progress.
 const quiet = (x) => (x.id === 'stock' && scored.stock.over && (N.line.queue?.v || []).slice(-3).filter((v) => v > BM.line.stock.limits[AT][0]).length < 2) || (x.id === 'par' && start?.id !== 'par' && (written.has('pile') || (DIG.par?.once ? 100 - DIG.par.once[0] >= 50 : false)));
 for (const x of line[0].stages) { if (x.id === 'out' || !(x.k === 'bad' || x.k === 'near' || x.id === start?.id) || quiet(x) || cardOf[x.id].some((id) => written.has(id))) continue;
-  const f = finding[cardOf[x.id][0]]; if (f) extra.push({ finding: f.id, kit: 1, ...(x.id === 'ready' && readySays()), why: (x.id === 'ready' ? readySays().why : x.id === 'plan' ? planSays() : '') || f.why || { review: 'Finished work helps nobody until it merges.', approve: 'Each round of review holds up work that is already built.', merge: 'This work is already approved, so the wait buys nothing.' }[f.subject] }); }
-// Review can be fine over the whole window and be getting slower. Each step is held to its own first period, and the one that slowed the most gets the card.
-{ const L = BM.line.review.people, W0 = N.waiting, ai = scored.review.way === 'ai', steps = ai ? [['stage.review', [0, 1, 2].map((i) => N.line.p[i]?.whole ?? null), LEVELS?.whole, 0, N.line.p.map((x) => x?.built || 0)]] : MAIN.waits ? (W0?.stages || []).map((s) => [`wait.${s.id}`, s.p, L[s.id], s.id === 'review', s.n || []]) : [];
-  const [id, p] = steps.filter(([id, p, levels, first, n]) => levels && finding[id] && slipped({ p, levels, first, n })).sort((a, b) => b[3] - a[3] || b[1][2] / b[1][0] - a[1][2] / a[1][0])[0] || [];
-  if (id && start?.id !== 'review' && !written.has(id) && !extra.some((c) => c.finding === id)) { const now = line.at(-1).stages.find((x) => x.id === 'review'), says = ai ? saysTime : saysWork;
-    extra.push({ finding: id, kit: 1, recent: 1, last: [now.big, `${now.unit}, in the last ${M.span} days`, now.k, now.label], why: 'Finished work helps nobody until it merges.', fact: { pic: ['pair', [[`First ${M.span} days`, p[0], 0, says(p[0])], [`Last ${M.span} days`, p[2], 1, says(p[2])]], { 'wait.review': 'Until 3 in 4 get a person\u2019s review', 'wait.approve': 'Until 3 in 4 are approved', 'wait.merge': 'Until 3 in 4 merge once approved' }[id] || 'Until 3 in 4 merge once ready'] } }); } }
+  const f = finding[cardOf[x.id][0]]; if (f) extra.push({ finding: f.id, kit: 1, ...(x.id === 'ready' && readySays()), why: (x.id === 'ready' ? readySays().why : x.id === 'plan' ? planSays() : '') || f.why }); }
+// Review can be on target over the whole window and be getting slower.
+{ const F = finding['stage.review'], p = N.line.p.map((x) => x.wait ?? null), now = line.at(-1).stages.find((x) => x.id === 'review');
+  if (F && LEVELS && slipped({ p, levels: LEVELS.review, n: N.line.p.map((x) => x.built) }) && start?.id !== 'review' && !written.has(F.id) && !extra.some((c) => c.finding === F.id)) extra.push({ finding: F.id, kit: 1, recent: 1, last: [now.big, `${now.unit}, in the last ${M.span} days`, now.k, now.label], why: F.why,
+    fact: { pic: ['pair', [[`First ${M.span} days`, p[0], 0, saysTime(p[0])], [`Last ${M.span} days`, p[2], 1, saysTime(p[2])]], 'Working hours until 3 in 4 merge once ready'] } }); }
 // Big changes that wait far longer than small ones for a person are a problem of their own.
-{ const R = DIG.review, F = finding['wait.review'], size = (R?.size || []).map((v, i) => [SIZES[i][0], v]).filter(([, v]) => v != null), [small, large] = [size[0], size.at(-1)];
+{ const R = DIG.review, F = finding['stage.review'], size = (R?.size || []).map((v, i) => [SIZES[i][0], v]).filter(([, v]) => v != null), [small, large] = [size[0], size.at(-1)];
   if (F && R && scored.review.slow === 'review' && ['bad', 'near'].includes(scored.review.k) && !finding.size && !EV['stage.build']?.bigbuild && size.length > 1 && large[0] !== SIZES[1][0] && large[1] >= 2 * small[1] && large[1] >= 1) extra.push({ finding: F.id, kit: 1, auto: 'smallwait', last: [saysWork(large[1]), `for ${large[0] === 'Over 1,000' ? 'over 1,000' : large[0]} lines, ${saysWork(small[1]).replace(/ working hours?$/, '')} for ${small[0].replace(/ lines$/, '').replace(/^Up/, 'up')}`, scored.review.k, line[0].stages.find((x) => x.id === 'review').label], why: 'The bigger a pull request, the longer it waits for someone to start.', fact: { pic: ['pair', [[small[0].replace(/ lines$/, ''), small[1], 0, saysWork(small[1])], [large[0], large[1], 1, saysWork(large[1])]], 'Working hours until a person\u2019s review, by lines changed'] } }); }
 // Work that comes back far more often when it is big, and a part of the product over the rework target both get an action too, from the figure that shows it.
 { const T = DIG.test?.half, X = DIG.test?.split, B0 = benchmarks(dir, M.repos), lim = B0.kinds?.rewritten?.limits?.[said(dir).stage], has = (id) => written.has(id) || extra.some((c) => c.finding === id);
@@ -476,7 +473,7 @@ for (const [type, what] of [['repeat', 'parts that keep being fixed'], ['rework'
 if (cards.some((c) => c.id === 'lights') && cards.some((c) => c.f?.type === 'repeat')) errors.push('story.json cards: "lights" and a "repeat" finding give the same advice. Keep the "repeat" card, which answers both');
 for (const c of cards) if (c.f?.type === 'repeat' && cards.some((x) => x.id === c.id.replace('repeat', 'rework'))) errors.push(`story.json cards: "${c.id}" and its rework are one plan. Keep one of them`);
 { // What the page leaves out for this team stays out of its last lines too.
-  const SPEED = [[MAIN.merges, /^((shipped|open)\.(p\d\.)?(perBuilderWeek|openPerBuilder)|openPerBuilder)$/, 'a figure per builder'], [MAIN.waits, /^(ready\.waited|wait\.)/, 'how long pull requests wait']];
+  const SPEED = [[MAIN.merges, /^((shipped|open)\.(p\d\.)?(perBuilderWeek|openPerBuilder)|openPerBuilder)$/, 'a figure per builder']];
   for (const [at, text] of (S.look || []).map((x, i) => [`look[${i}]`, x])) for (const [, name] of String(text ?? '').matchAll(/\{\{\s*([^}\s]+)\s*\}\}/g)) for (const [shown, names, what] of SPEED) if (!shown && names.test(name) && name in N.values) errors.push(`story.json ${at}: {{${name}}} is ${what}, which the page leaves out for this team. Use a number on where the time went`); }
 for (const c of cards) if (c.f?.type === 'repeat' && cards.some((x) => x.id === c.id.replace('repeat', 'outside'))) errors.push(`story.json cards: "${c.id}" says to plan a piece another card says to back or stop. Keep the "outside" card, and write the "repeat" card about the next piece`);
 for (const a of A.areas) for (const p of a.pieces || []) if (cited.has(`${a.id}.${p.id}`) && !p.covers) errors.push(`areas.json: a card names ${a.id}.${p.id} "${p.name}", and its tooltip has nothing to say. Give the piece a "covers": what it is, for someone who has never seen the product`);
@@ -558,7 +555,7 @@ const ownLevels = (B.kinds?.own || []).map((id) => N.kinds.find((k) => k.id === 
 
 // The size of each finding in its own unit, most often points of builder time. impact.mjs turns it into what the headline could gain.
 // Waits and merges take no builder time, so how far they are from healthy places them, and room to grow comes last.
-const healthyAt = { kinds: B.kinds?.healthy?.[stage] || {}, waits: B.waits?.limits?.[stage] || {}, merged: B.merged?.limits?.[stage], rewritten: (N.rewritten && B.kinds?.rewritten?.limits?.[stage]) || null };
+const healthyAt = { kinds: B.kinds?.healthy?.[stage] || {}, merged: B.merged?.limits?.[stage], rewritten: (N.rewritten && B.kinds?.rewritten?.limits?.[stage]) || null };
 // Rework is held to the share of changed code that rewrote recent code, and every other kind to its share of time.
 const reworkIs = healthyAt.rewritten ? rewrittenIs(healthyAt.rewritten, N.rewritten.share) : '';
 const kindOff = (k) => { // For rework, the part of its builder time that is over the target.
@@ -591,7 +588,6 @@ const reworkSays = () => {
 };
 // The words the page's flag stands for: needing action when a kind is more than the margin from its level, below or above average inside it.
 const kindSays = (k) => ({ 'bad-low': 'too low', 'bad-high': 'too high', low: 'close, a little low', high: 'close, a little high' })[kindIs(healthyAt.kinds[k.id], B.kinds?.margin || 0, k.id === 'new' ? k.share : k.lo, k.id === 'new' ? k.share : k.hi, k.share)];
-const waitOff = (s) => { const l = healthyAt.waits[s.id]; const v = Math.round(s.slow); return !l || v <= l[0] ? 0 : v <= l[1] ? 1 : 2; };
 const merges = pct(N.shipped.overall.perBuilderWeek);
 const mergesOff = !healthyAt.merged || merges >= healthyAt.merged[0] ? 0 : merges >= healthyAt.merged[1] ? 1 : 2;
 // Healthy, and still under half of the exceptional level: the biggest gain there is, so it leads.
@@ -606,7 +602,6 @@ const evenBet = theBets.reduce((s, c) => s + c.share, 0) / (theBets.length || 1)
 function lineImpact(c) {
   const f = c.f, T = N.line.all, id = f.subject, steps = { bad: 14, near: 10 }; // A step's gain has no size of its own, so it is never called High.
   if (['smaller', 'smallwait'].includes(c.auto) && DIG.test?.split) { const [a, b] = DIG.test.split; return [5, 'line', `${b.fixed} of the ${a.fixed + b.fixed} changes that needed a fix were over 400 lines.`]; }
-  if (f.on === 'wait') { const s = N.waiting.stages.find((x) => x.id === id); return [[0, 10, 14][waitOff(s)], 'line', waitOff(s) ? `Every pull request a person reviews goes through this. At the target, 3 in 4 take ${goalOf(f)} or less, not ${saysHours(s.slow)}.` : 'This step has no score under Room to grow.']; }
   const to = nextLevel(id), k = f.stage.k, off = k === 'bad' || k === 'near';
   if (id === 'ready' && c.fills) { const can = Math.min(Math.max(0, to - r0(T.fresh)), Math.max(1, r0(OVER.by))); return [can, 'line', `Getting ${KIND_WORDS[OVER.id].toLowerCase()} to target would free about ${can}% of builder time. New work is ${to - r0(T.fresh)} points short of its range.`]; }
   if (id === 'ready' && c.key === 'toonew') return [r0(T.fresh) - to, 'line', `New work is ${r0(T.fresh) - to} points over the top of its range.`];
@@ -617,7 +612,7 @@ function lineImpact(c) {
   if (id === 'test' && off) { const gap = T.back - to; return [gap, 'line', `At ${to}%, about ${Math.max(1, Math.round((gap * T.judged) / 100))} fewer of the ${T.judged} pull requests of new work would need a fix.`]; }
   if (id === 'par' && off) return [steps[k], 'line', `At the target, each builder works on ${to} pull requests in a day, not ${T.perDay}.`];
   if (id === 'build' && off) return [steps[k], 'line', `At the target, 3 in 4 builds are ready for review within ${to} hours, not ${r0(T.build)}.`];
-  if (id === 'review' && off) return [steps[k], 'line', 'It holds up every pull request.'];
+  if (id === 'review' && off) return [steps[k], 'line', `At the target, 3 in 4 merge within ${to} working hours of being ready, not ${Math.max(1, r0(T.wait))}.`];
   return [0, 'line', 'Not a problem today: how much further the team could go.'];
 }
 function impact(c) {
@@ -627,7 +622,7 @@ function impact(c) {
   if (f.on === 'more') return [0, 'line', ''];
   // A practice has no measured size, so it gets no impact label, and practices keep the order habits.mjs lists them in.
   if (c.habit) return [0, 'habit', c.habit.says.gain];
-  if (f.on === 'line' || f.on === 'wait') return lineImpact(c);
+  if (f.on === 'line') return lineImpact(c);
   if (f.type === 'pile' || f.type === 'size') return [5, 'every'];
   if (f.type === 'room') return mergesOff ? [5 * mergesOff, 'every'] : [farOff ? 14 : -1, 'room'];
   const x = (f.on === 'kind' ? N.kinds : f.on === 'area' ? N.areas : N.columns).find((y) => y.id === f.subject);
@@ -733,11 +728,9 @@ const offCard = () => cardOn('NONE') ?? cardOn('OUTSIDE') ?? ((i) => (i < 0 ? nu
   const covered = (id) => (id === 'new' ? cards.some((c) => frees(c.f) || c.id === 'stage.ready') : cards.some((c) => rests(c, id)));
   const at = (B.stages || []).find((s) => s.id === stage)?.name || 'this company';
   for (const k of N.kinds) if (kindOff(k) && !(k.id === 'invest' && kindSays(k) === 'close, a little low') && !covered(k.id)) bare.push(`the page marks ${k.name.toLowerCase()} as ${k.id === 'rework' ? `over the target for ${at}: ${r0(N.rewritten.share)}% of code written replaced recent code` : `${kindSays(k)} for ${at}`}, and no card says what to do about it. ${k.id === 'new' ? 'Write one for what takes its time: "rework", "lights", "invest" or a "repeat"' : `Write one for the finding "${k.id}"${k.id === 'rework' ? ', or for each part of the product with the most of it' : ''}`}`);
-  for (const s of MAIN.waits ? W.stages : []) if (waitOff(s) === 2 && !covered(`wait.${s.id}`)) bare.push(`the page marks "${s.name}" as needing action for ${at}, and no card says what to do about it. Write one for the finding "wait.${s.id}"`);
   if (MAIN.merges && mergesOff === 2 && finding.room && !covered('room')) bare.push(`the page marks merges per builder as needing action for ${at}, and no card says what to do about it. Write one for the finding "room"`);
   // A section the main page leaves out marks nothing, so a card on it is only for what needs action. A wait that is healthy is stopped below, with the rest.
   if (!MAIN.merges && mergesOff !== 2) for (const c of cards) if (['room', 'pile'].includes(c.f?.type)) bare.push(`the card "${c.title}" rests on a figure per builder, which the main page leaves out for this team and which does not need action for ${at}. Leave the card out`);
-  if (!MAIN.waits) for (const c of cards) if (c.f?.on === 'wait' && waitOff(W.stages.find((s) => s.id === c.f.subject)) === 1) bare.push(`the card "${c.title}" rests on where pull requests wait, which the main page leaves out for this team, and that step does not need action for ${at}. Leave the card out`);
   if (finding.size && !covered('size')) bare.push('the page marks the median pull request as too big, and no card says what to do about it. Write one for the finding "size"');
   if (shortBet) for (const c of cards) if (c.f?.type === 'ideal' && awayFrom(c.f.subject) === 'high') bare.push(`the card on ${column[c.f.subject].name} and the one on ${shortBet.name} are the same move: time goes from one to the other. Keep the one on ${shortBet.name}, and say in its "why" or "decide" note where the time comes from`);
   for (const c of N.columns) if ((awayFrom(c.id) === 'low' || (awayFrom(c.id) === 'high' && !N.columns.some((x) => awayFrom(x.id) === 'low'))) && !has(c.id)) bare.push(`${c.name} is too ${c.share < wanted(c.id) ? 'low' : 'high'} against what the founder expected, and no card says what to do about it. Write one for the finding "ideal.${c.id}"`);
@@ -746,13 +739,12 @@ const offCard = () => cardOn('NONE') ?? cardOn('OUTSIDE') ?? ((i) => (i < 0 ? nu
   // It stays when it has another job: freeing time while new work is too low, or answering work on no bet that is over the founder's ideal.
   const newLow = N.kinds.some((k) => k.id === 'new' && kindOff(k)), range = ([lo, hi]) => (hi >= 100 ? `${lo}% or more` : lo <= 0 ? `${hi}% or less` : `${lo} to ${hi}%`);
   // The lowest stage always has a card, which the kit writes itself, even when a card on something else is the place to start.
-  cards.forEach((c, i) => { const k = N.kinds.find((x) => x.id === c.id && x.id !== 'new'), s = (W?.stages || []).find((x) => `wait.${x.id}` === c.id);
+  cards.forEach((c, i) => { const k = N.kinds.find((x) => x.id === c.id && x.id !== 'new');
+    if (c.id === 'stage.review' && !c.kit && !['bad', 'near'].includes(c.f.stage.k) && !startsWith(c)) bare.push(`cards[${i}] rests on Review speed, which scores ${c.f.stage.label} for ${at}. Move it to "look" or drop it`);
     if (k?.id === 'rework' && reworkIs === 'good' && !reworkWhere?.hot.length && !newLow && offCard() !== i) bare.push(`cards[${i}] rests on rework, and ${r0(N.rewritten.share)}% of code written replaced recent code, which is healthy for ${at} (${healthyAt.rewritten[0]}% or less). Move it to "look" or drop it`);
-    if (k && healthyAt.kinds[k.id] && !kindOff(k) && !newLow && offCard() !== i) bare.push(`cards[${i}] rests on ${k.name.toLowerCase()} at ${r0(k.share)}%, which ${k.share < healthyAt.kinds[k.id][0] || k.share > healthyAt.kinds[k.id][1] ? 'is too close to healthy to call' : 'is healthy'} for ${at} (${range(healthyAt.kinds[k.id])}). Move it to "look" or drop it`);
-    if (s && healthyAt.waits[s.id] && !waitOff(s) && !startsWith(c) && !cardOf[lowest?.id]?.includes(c.id) && !c.recent) bare.push(`cards[${i}] rests on "${s.name}", which scores ${line[0].stages.find((y) => y.id === 'review').slow === s.id ? 'no worse than Room to grow' : 'Room to grow or better'} for ${at}. Move it to "look" or drop it`); });
+    if (k && healthyAt.kinds[k.id] && !kindOff(k) && !newLow && offCard() !== i) bare.push(`cards[${i}] rests on ${k.name.toLowerCase()} at ${r0(k.share)}%, which ${k.share < healthyAt.kinds[k.id][0] || k.share > healthyAt.kinds[k.id][1] ? 'is too close to healthy to call' : 'is healthy'} for ${at} (${range(healthyAt.kinds[k.id])}). Move it to "look" or drop it`); });
   if (bare.length) failAll(bare, 'story.json');
   // Every closed card leads with its figure (`bold`), says under it what the figure is (`under`), and gives what to hold it against in one sentence (`say`).
-  const HELD = { review: 'to a person\u2019s review', approve: 'in review before approval', merge: 'from approved to merged' };
   const firstLast = (name, [a, , b]) => (r0(a) === r0(b) ? `${name} was ${r0(a)}% in both the first ${M.span} days and the last.` : `${name} went from ${r0(a)}% in the first ${M.span} days to ${r0(b)}% in the last.`);
   const stepsOf = (c) => (fit[c.about]?.steps.length > 1 && fit[c.about].steps.some((x) => x[1] === 'todo') ? fit[c.about].steps : null), waiting = (l) => l.filter((x) => x[1] === 'todo').length;
   const partOf = (f) => { const [, a, p] = f.id.split('.'); return A.areas.find((x) => x.id === a).pieces.find((x) => x.id === p).name; };
@@ -764,7 +756,7 @@ const offCard = () => cardOn('NONE') ?? cardOn('OUTSIDE') ?? ((i) => (i < 0 ? nu
       if (took) { [c.bold, c.under] = [show('share', took.share), `of builder time went on ${KIND_WORDS[took.id].toLowerCase()}`]; if (d) c.pic[1] = d.bars.map((x) => [x[0], x[1], x[0] === took.name ? 'off' : 0, x[3]]); }
       continue; }
     const k = f.on === 'kind' && f.type === f.subject && N.kinds.find((x) => x.id === f.subject), it = (f.on === 'area' ? N.areas : N.columns).find((x) => x.id === f.subject);
-    c.under = /^(grew|shrank)$/.test(f.type) || f.big.endsWith('.p3') ? `of the last ${M.span} days` : f.on === 'wait' ? 'of the time from ready to merged' : c.big.endsWith('%') ? 'of builder time' : '';
+    c.under = /^(grew|shrank)$/.test(f.type) || f.big.endsWith('.p3') ? `of the last ${M.span} days` : c.big.endsWith('%') ? 'of builder time' : '';
     if (k) { const [min, max] = healthyAt.kinds[k.id] || []; c.bold = show('share', k.share); c.under = `of builder time on ${k.name[0].toLowerCase()}${k.name.slice(1)}`;
       // Rework's card leads with the figure its flag comes from, so the number, its drawing and the healthy level are all the same measure.
       if (k.id === 'rework' && healthyAt.rewritten) { [c.bold, c.under, c.say] = [show('share', N.rewritten.share), 'of code written replaced recent code', `The target for ${at} is ${healthyAt.rewritten[0]}% or less. Rework took ${show('share', k.share)} of builder time.`];
@@ -774,8 +766,6 @@ const offCard = () => cardOn('NONE') ?? cardOn('OUTSIDE') ?? ((i) => (i < 0 ? nu
         // The figure is for the whole team, so the card also says where it is highest.
         Object.assign(c, reworkSays()); }
       else c.say = kindOff(k) ? `The target for ${at} is ${max >= 100 ? `${min}% or more` : min <= 0 ? `${max}% or less` : `${min} to ${max}%`}.` : firstLast(`Time on ${k.name[0].toLowerCase()}${k.name.slice(1)}`, k.p); }
-    else if (f.on === 'wait') { const w = N.waiting.stages.find((x) => x.id === f.subject); if (Math.round(w.slow) < 1) continue; const [n, ...unit] = saysHours(w.slow, 'working ').split(' '); [c.bold, c.under] = [n, `${unit.join(' ')} ${HELD[w.id]}`];
-      c.say = ''; }
     else if (f.type === 'room' && c.about) { const l = stepsOf(c), b = column[c.about], n = l && waiting(l);
       if (l) [c.bold, c.under, c.say] = [String(n), `of ${l.length} steps for ${b.name} ${n === 1 ? 'has' : 'have'} not started`, ''];
       else [c.bold, c.under, c.say] = [show('share', b.share), `of builder time on ${b.name}`, wanted(b.id) === null ? '' : `You expected ${wanted(b.id)}%.`]; }
@@ -820,12 +810,11 @@ const offCard = () => cardOn('NONE') ?? cardOn('OUTSIDE') ?? ((i) => (i < 0 ? nu
     else if (f.type === 'spread' && f.parts) card.pic = ['bars', f.parts.map(([n, v], i) => [n, r0(v), i ? 0 : 1])];
     else if (f.type === 'grew' || f.type === 'shrank') card.pic = ['trend', f.trend.map(r0), ...(f.on === 'col' && wanted(f.subject) !== null ? [wanted(f.subject)] : [])];
     else if (f.type === 'repeat') card.pic = ['dots', ...f.meter];
-    else if (f.on === 'wait') card.pic = ['waits', f.subject];
     else if (f.type === 'room') { const l = stepsOf(card); card.pic = l ? ['dots', waiting(l), l.length, 'Not started', 'Started or done'] : card.about ? bars(bets, card.about) : ['rate']; }
     else if (f.type === 'size') card.pic = ['size', N.shipped.overall.medianLines]; }
   // Where the wait that sets the score has got worse of late, the card says so: it is what the founder is deciding about now.
-  { const now = line.at(-1).stages.find((x) => x.id === 'review'), rank = ['bad', 'near', 'good', 'great'], c = cards.find((x) => x.f?.id === `wait.${scored.review.slow}`);
-    if (c && !c.recent && now.slow === scored.review.slow && rank.indexOf(now.k) >= 0 && rank.indexOf(now.k) < rank.indexOf(scored.review.k)) c.why += ` It was ${now.big} in the last ${M.span} days.`; }
+  { const now = line.at(-1).stages.find((x) => x.id === 'review'), rank = ['bad', 'near', 'good', 'great'], c = cards.find((x) => x.f?.id === 'stage.review' && !x.auto);
+    if (c && !c.recent && rank.indexOf(now.k) >= 0 && rank.indexOf(now.k) < rank.indexOf(scored.review.k)) c.why += ` It was ${now.big} in the last ${M.span} days.`; }
   // More time on a bet whose code keeps being replaced buys less, so its card says to settle the plan first.
   // A bet can look short of time because agents did its work alone, which takes none.
   for (const c of cards) if (['ideal', 'thin'].includes(c.f?.type) && awayFrom(c.f.subject) !== 'high') { const l = N.rows.filter((r) => r[3] === c.f.subject), by = l.filter((r) => P.prs[r[0]].byAgent).length; if (by >= 3 && by * 4 >= l.length) c.why += ` Agents wrote ${by} of its ${l.length} pull requests with no person committing, and those take no builder time, so read this as people\u2019s time only.`;
@@ -841,7 +830,7 @@ const showOf = (c) => { const f = c.f, [kind, list, says] = c.pic || [], W = N.l
   if (c.auto === 'fewer' && enough(W.par)) { const to = W.par.length - went.left; return { week: 'par', title: PAR, at: [went.before, `${went.before} before`], lit: [to - 4, to], key: [`Last 4 weeks: ${went.now}`, `Weeks before: ${went.before}`] }; }
   if (c.auto === 'further') return { week: 'out', title: 'Pull requests merged per builder, by week', at: [list[1][1], `${list[1][3]} needed`] };
   if (f?.id === 'stage.par' && enough(W.par)) return { week: 'par', title: PAR, at: [LEVELS.par[1], 'On target from here'] };
-  if (f?.on === 'wait' && (kind === 'waits' || c.recent) && steps[f.subject]) return { week: f.subject, title: `${{ review: 'Working hours until 3 in 4 get a person\u2019s review', approve: 'Working hours until 3 in 4 are approved', merge: 'Working hours until 3 in 4 merge once approved' }[f.subject]}, by week`, at: [steps[f.subject][1], `On target up to ${steps[f.subject][1]}`] };
+  if (f?.id === 'stage.review' && !c.auto && enough(W.review)) return { week: 'review', title: 'Working hours from ready to merged, for 3 in 4, by week', at: [LEVELS.review[1], `On target up to ${LEVELS.review[1]}`] };
   if (f?.id === 'stage.stock' && enough(N.line.queue?.v)) return { week: 'stock', title: 'Weeks of planned work ready to start, by week', at: [LEVELS.stock[1], 'On target from here'] };
   if (kind !== 'pair' || (c.habit && c.spots)) return null;
   const dig = f?.on === 'line' && (f.stage.digs?.find((y) => y.card) || f.stage.digs?.find((y) => y.bars)), title = dig?.title || says;
@@ -854,9 +843,9 @@ if (long.length) failAll(long, 'story.json');
 const themes = (() => {
   const words = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
   // The head of a group says the level to reach, and its cards say how, so the two never say the same thing.
-  const within = (h, unit = 'hour') => (h ? `${h} ${unit}${h === 1 ? '' : 's'}` : 'an hour'), slowStep = scored.review.slow, people = BM.line.review.people[slowStep]?.[1];
+  const within = (h, unit = 'hour') => (h ? `${h} ${unit}${h === 1 ? '' : 's'}` : 'an hour');
   const AIM = { stock: scored.stock?.over ? `Keep no more than ${nextLevel('stock')} weeks of plans waiting` : `Keep at least ${WEEK(nextLevel('stock'))} of plans ready to build`, ready: scored.ready.over ? `Bring new work under ${nextLevel('ready')}% of builder time` : `Get new work to at least ${nextLevel('ready')}% of builder time`, plan: `Start ${nextLevel('plan')}% of new work from a clear plan`, par: `Have each builder work on ${nextLevel('par')} pull requests a day`, build: `Have builds ready for review within ${within(nextLevel('build'))}`, test: `Keep fixes to ${nextLevel('test')}% of new work or less`, rework: `Keep replaced code at ${REDONE?.[0] ?? 5}% or less`,
-    review: scored.review.way !== 'ai' && people ? { review: `Give every pull request a person’s review within ${within(people, 'working hour')}`, approve: `Approve reviewed work within ${within(people, 'working hour')}`, merge: `Merge approved work within ${within(people, 'working hour')}` }[slowStep] : `Merge finished work within ${within(BM.line.review.limits[AT]?.review[1])}` };
+    review: `Merge finished work within ${within(nextLevel('review'), 'working hour')}` };
   const make = {
     strategy: () => { if (!hasBets) { const list = [...N.areas].sort((a, b) => b.share - a.share); return { title: 'Say what the time should go on', say: `${list[0].name} got the most time, with ${show('share', list[0].share)} of it.` }; }
       const bets = N.columns.filter((c) => !RESERVED[c.id]), off = (way) => bets.filter((c) => awayFrom(c.id) === way), low = off('low'), high = off('high'), given = ideal && Object.keys(ideal.bets).length;
@@ -883,7 +872,7 @@ const method = [
   ['Changes', `A change from the first ${M.span} days to the last is marked when it is 5 points or more, or 3 points and at least a third of the share, and keeps its direction when the team's weeks are resampled. Shares are rounded, so a group can differ by a point from the sum of its rows.`],
   ['Rework', M.rework ? `${N.rewritten ? 'Measured two ways. As time: fixes' : 'Fixes'} where at least half the removed lines had merged in the ${M.lookback} days before. That rests on which pull requests were labelled fixes, so ${N.rewritten ? 'it is rough' : 'read it as a rough share'}.${hasBets ? ' On a bet, it counts toward that bet.' : ''}${N.rewritten ? ` As code: of every line changed, the share that replaced or fixed a line merged in the ${M.lookback} days before, here ${r0(N.rewritten.share)}% of ${N.rewritten.lines.toLocaleString('en-US')} lines, and the target is held to it. Two things that also change recent code are left out, because they are not rework: clean-up, which is platform work taking out what a change left behind (${r0(N.rewritten.parts.cleanup)}%), and new work that added at least twice what it took out, so it was building on what had just merged (${r0(N.rewritten.parts.built)}%). With them it is ${r0(N.rewritten.all)}%. Which pull requests are clean-up or fixes rests on the labels. Rewrites inside a pull request before it merged are not counted.${reworkWhere ? ` Where the rework is gives that share for each part of the product${hasBets ? ' and each bet' : ''} beside its share of builder time, flagged by its last ${M.span} days. One with under ${JUDGED_LINES.window.toLocaleString('en-US')} changed lines or under ${JUDGED_TIME}% of builder time gets no flag.` : ''}` : ''}` : 'Not separated from other fixes, because no copy of the code was available to check lines against.'],
   ['Pull requests', `Size is lines added and removed, without lockfiles and generated code. Left out: bots that update versions (${M.left.depBots}), roll-ups of other pull requests (${M.left.rollups})${M.left.noPerson ? ` and pull requests with no person behind them (${M.left.noPerson})` : ''}.`],
-  ...(W && (W.stages.length || cards.some((x) => x.id === 'pile')) ? [['Waiting', `${W.stages.length ? `Read from the ${W.reviewed.toLocaleString('en-US')} pull requests that someone other than the author approved, from ready for review to merged, with time as a draft left out.${MAIN.waits || M.reviewed == null ? '' : ` That is ${r0(M.reviewed)}% of what merged, under the ${REVIEWED}% it takes to say where the team’s work waits, so it has no section above.`} Each wait is counted in working hours, 9 to 5 on weekdays by the clock most of the team’s commits were made on. Where the time went counts nights and weekends too. A review counts when a person gives it, not a bot, and approved means the first approval. ${B.waits?.source || ''} ` : ''}${cards.some((x) => x.id === 'pile') ? `Open at once is counted at noon on each weekday, drafts included, and stops counting a pull request after ${FORGOTTEN} days. ${B.openSource || ''}` : ''}`.trim()]] : []),
+  ...(W && (N.line.all.wait != null || cards.some((x) => x.id === 'pile')) ? [['Waiting', `${N.line.all.wait != null ? `Read from every pull request that merged, from ready for review to merged, with time as a draft left out. It is counted in working hours, 9 to 5 on weekdays by the clock most of the team’s commits were made on, and the same way whether a person, AI or nobody reviewed it. ${B.line.review?.source || ''} ` : ''}${cards.some((x) => x.id === 'pile') ? `Open at once is counted at noon on each weekday, drafts included, and stops counting a pull request after ${FORGOTTEN} days. ${B.openSource || ''}` : ''}`.trim()]] : []),
   ['Scores', `Every measure in Planning, Delivery and Output is scored for a company of this size, on four levels: Poor, Fair, Room to grow and Exceptional. New work, under ${HOME}, and Plans ready to build have a range to be in instead, so each is Poor, Fair or On target. A score comes only from the figure at the top of its measure, and what is under Behind it explains that figure without changing it. ${hasBets ? 'Strategy shows how your bets stand against the time you expected, or new work when that is further off. ' : 'Builder time shows the score of new work. '}Planning and Delivery show the score of their lowest measure, and Output shows the score of what each builder merges. Start here marks the action that would change the most: High impact before Medium. Where two are level, the lowest score comes first. When no action is over Low, it marks the lowest score, or with nothing Poor or Fair, Next marks the stage closest to Fair. A stage with too little to go by gets no score.`],
   ...(value ? [['What your team could ship', `${value.open ? `${B.value[value.open]} ` : ''}${B.value.source}`]] : []),
   ...shownStages(N.line).filter((x) => B.line[x.id]?.source).map((x) => [x.name, B.line[x.id].source]),
@@ -897,7 +886,6 @@ const oneOwner = M.repos.length > 1 && new Set(M.repos.map((r) => r.split('/')[0
 const repos = held.sort((a, b) => b[1] - a[1]).map(([r, n]) => [oneOwner ? r.split('/')[1] : r, n]);
 const aWeek = (p, a, b) => show('perBuilderWeek', p.prs / ((diffDays(a, b) + 1) / 7));
 const shipRow = (label, p, a, b) => (MAIN.merges ? [label, show('prs', p.prs), show('builders', p.builders), show('perBuilderWeek', p.perBuilderWeek), p.medianLines] : [label, show('prs', p.prs), aWeek(p, a, b), p.medianLines]);
-const hoursCell = (h, kind = '') => saysHours(h, kind).replace('under', '<');
 // The same shares for the whole window and for each period, so the page can show any one of them. Each list runs whole window first, then the periods in order.
 const inWhen = (i) => (r) => !i || (P.prs[r[0]].period === i - 1), totals = PERIODS.map((i) => N.rows.filter(inWhen(i)).reduce((t, r) => t + r[5], 0) || 1);
 const cut = (i, pick) => pct((100 * N.rows.filter((r) => inWhen(i)(r) && pick(r)).reduce((t, r) => t + r[5], 0)) / totals[i]), four = (x) => [x.share, ...x.p];
@@ -955,7 +943,7 @@ const report = {
     { title: 'Kinds of work', rows: [...N.kinds].sort(byLast).map((k) => [`k.${k.id}`, k.name, kindOf4(k).slice(1), chip(k, WAY[k.id]), k.id]) },
   ],
   kinds: N.kinds.map((k) => [k.id, k.name, kindOf4(k)[0], kindOf4(k).slice(1), k.lo, k.hi]),
-  stages: B.stages || [], stage, healthy: { kinds: B.kinds?.healthy || {}, margin: B.kinds?.margin || 0, waits: B.waits?.limits || {}, merged: B.merged?.limits || {} },
+  stages: B.stages || [], stage, healthy: { kinds: B.kinds?.healthy || {}, margin: B.kinds?.margin || 0, merged: B.merged?.limits || {} },
   // Rework's second figure, and the limits its flag is drawn from: healthy up to the first, needing action past the second.
   // With it: every change to recent code, the four things that change was, and the biggest cases of one piece of work replacing another.
   rewritten: N.rewritten && B.kinds?.rewritten?.limits ? { share: r0(N.rewritten.share), exact: [N.rewritten.share, ...N.rewritten.p].map((v) => (v == null ? null : Math.round(v * 10) / 10)), days: N.rewritten.days, limits: B.kinds.rewritten.limits, levels: B.line.plan.redone, p: N.rewritten.p.map((v) => (v == null ? null : r0(v))), to: heading('rework', N.rewritten.p), card: themes.some((t) => t.id === 'rework') ? 'rework' : null,
@@ -968,10 +956,6 @@ const report = {
   reworkWhere: reworkWhere && reworkWhere.areas.length ? Object.fromEntries(['areas', 'bets'].map((set) => [set, reworkWhere[set].map((x) => [x.key, x.name, x.share, x.p, x.time, x.state, x.lines, x.all, x.last >= JUDGED_LINES.period ? 1 : 0])]).concat([['hot', reworkWhere.hot.map((x) => x.name)]])) : null, byProject: Boolean(M.byProject), tickets: M.tickets || 0, kindNotes: B.kinds?.notes || {}, kindNote: ownLevels.length === N.kinds.length ? 'You set these targets.' : [ownLevels.length && `You set the target for ${ownLevels.join(ownLevels.length > 2 ? ', ' : ' and ')}.`, typeof B.kinds?.credit === 'string' ? B.kinds.credit : B.kinds?.credit?.[stage]].filter(Boolean).join(' '), themes, kindCards: Object.fromEntries(N.kinds.map((k) => [k.id, k.id === 'new' ? ['ready', start?.id, 'par'].find((x) => themes.some((t) => t.id === x)) || null : cardFor(k.id)])),
   weeks: fullWeeks.map((w) => w.label),
   kindWeeks: fullWeeks.map((w) => N.kinds.map((k) => w.kinds[k.id])),
-  waits: W?.stages.length ? { total: { value: Math.round(W.total.slow), say: hoursCell(W.total.slow), weeks: W.total.weeks.map((w) => w && w.map(pct)) }, rows: W.stages.map((s) => ({ id: s.id, name: s.name, share: r0(s.share), value: Math.round(s.slow), say: hoursCell(s.slow, 'working '), weeks: s.weeks.map((h) => (h === null ? null : pct(h))),
-      card: cardFor(`wait.${s.id}`), p: s.p.map((h) => hoursCell(h, 'working ')),
-      tip: s.id === 'review' && W.unasked >= 10 ? `${r0(W.unasked)}% of this was before anyone was asked for a review.` : '' })),
-    note: '' } : null,
   merged: B.merged ? { exceptional: B.merged.exceptional || null, best: B.merged.best || null, peer: B.peer ? [B.peer.name, B.peer.perBuilderWeek] : null, card: cardFor('room') ?? cardFor('pile'), link: ADVICE.room.short[1] } : null,
   shipped: { who: G.prs || G.withPerson ? weekly('who') : null, peer: B.peer?.name || null, limit: B.size?.limit || null, sizeCard: cardFor('size'), note: [B.size?.credit, B.peer?.credit].filter(Boolean).join(' '),
     rows: [measure('builders', 'builders', sh.overall.builders, show('builders', sh.overall.builders), weekly('builders')),

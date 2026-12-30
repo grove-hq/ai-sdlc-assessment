@@ -25,7 +25,7 @@ const sum = (list, f = (x) => x.days) => list.reduce((s, x) => s + f(x), 0);
  * N: what numbers.mjs writes. prs: prepared.json's pull requests, for each one's period, owner and merge date.
  * ideal: the founder's split, as lib.mjs reads it. waitLimits: the healthy waits for this company's stage. gates: ids of must-do bets.
  */
-export function evidence(N, prs, { ideal = null, waitLimits = null, against = null } = {}) {
+export function evidence(N, prs, { ideal = null, waitMost = null, against = null } = {}) {
   const M = N.meta, span = M.span, out = {};
   const put = (key, test, figures) => { (out[key] ??= {})[test] = figures; };
   // Too few pull requests to say anything about why.
@@ -72,10 +72,8 @@ export function evidence(N, prs, { ideal = null, waitLimits = null, against = nu
 
   // ---- Waiting for a first review.
   const W = N.waiting;
-  if (W?.stages?.length) {
-    put('wait.review', 'unasked', W.unasked >= 20 ? { share: r0(W.unasked) } : undefined);
-    if (W.big && W.big.n >= ENOUGH.reviewed) put('wait.review', 'big', W.big.slow >= 2 * W.big.rest && W.big.slow >= 200 ? { slow: W.big.slow, rest: W.big.rest } : W.big.slow <= W.big.rest ? false : undefined);
-  }
+  put('stage.review', 'unasked', W?.unasked >= 20 ? { share: r0(W.unasked) } : undefined);
+  if (W?.big?.n >= ENOUGH.reviewed) put('stage.review', 'big', W.big.slow >= 2 * W.big.rest && W.big.slow >= 200 ? { slow: W.big.slow, rest: W.big.rest } : W.big.slow <= W.big.rest ? false : undefined);
 
   // ---- Open pull requests piling up.
   if (W?.open?.now?.n >= ENOUGH.open) { const { n, old, half } = W.open.now;
@@ -86,15 +84,15 @@ export function evidence(N, prs, { ideal = null, waitLimits = null, against = nu
   // Few open at once is only a sign of it when most days have one or two going as well.
   const DAY = N.line?.all?.behind;
   if (W?.open?.p?.[2] > 0 && W.open.p[2] < 2 && !(DAY?.par?.spread?.[0] < 60)) put('room', 'serial', { open: Math.round(W.open.p[2] * 10) / 10, span });
-  const slowest = waitLimits && (W?.stages || []).filter((s) => waitLimits[s.id] && Math.round(s.slow) > waitLimits[s.id][1]).sort((a, b) => b.slow - a.slow)[0];
-  if (slowest) put('room', 'reviews', { hours: r0(slowest.slow), what: { review: 'for a first review', approve: 'in review before approval', merge: 'between approval and merge' }[slowest.id] });
+  const took = N.line?.all?.wait;
+  if (waitMost && took != null && r0(took) > waitMost) put('room', 'reviews', { hours: r0(took) });
   // Review that got at least a quarter slower while builders took on less.
-  { const w = (W?.stages || []).find((x) => x.id === 'review'), [a, , b] = w?.p || []; if (a > 0 && b >= 1.25 * a && Math.min(w.n?.[0] ?? 0, w.n?.[2] ?? 0) >= ENOUGH.reviewed) put('more', 'slowed', { from: Math.round(a * 10) / 10, to: Math.round(b * 10) / 10, span }); }
+  { const [x, , y] = N.line?.p || [], a = x?.wait, b = y?.wait; if (a > 0 && b >= 1.25 * a && Math.min(x.built, y.built) >= ENOUGH.reviewed) put('more', 'slowed', { from: Math.round(a * 10) / 10, to: Math.round(b * 10) / 10, span }); }
   // An agent that leaves no trace in the commits is not seen, so this needs some trace to count from.
   const traced = (N.agents?.withPersonShare || 0) + (N.agents?.prShare || 0);
   if (traced >= 5 && traced < 33) put('room', 'byhand', { share: r0(traced) });
 
-  { const none = DAY?.review?.found?.[2]; if (none >= 40) put('wait.review', 'skipped', { share: r0(none) }); }
+  { const none = DAY?.review?.found?.[2]; if (none >= 40) put('stage.review', 'skipped', { share: r0(none) }); }
   // ---- Slow builds: is it the big ones? And what took the time that did not go on new work?
   if (DAY?.build?.sizes && DAY.build.size) { const t = DAY.build.size, over = Math.max(...[t[2], t[3]].filter((v) => v != null), 0), rest = Math.max(...[t[0], t[1]].filter((v) => v != null), 0), share = r0(DAY.build.sizes[2] + DAY.build.sizes[3]), says = (h) => `${r0(h)} hours`;
     if (share < 10) put('stage.build', 'bigbuild', false);

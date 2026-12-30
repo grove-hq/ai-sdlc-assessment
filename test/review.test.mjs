@@ -3,38 +3,26 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { ranked } from '../scripts/causes.mjs';
 import { habits } from '../scripts/habits.mjs';
-import { slipped } from '../scripts/stages.mjs';
-import { passedByAi, stagesOf } from '../scripts/waits.mjs';
+import { passedByAi, stagesOf, waitOf } from '../scripts/waits.mjs';
 
-const levels = [2, 4, 8], n = [30, 30, 30], at = (h) => `2026-03-03T${String(h).padStart(2, '0')}:00:00Z`, ms = (h) => Date.parse(at(h));
+const at = (h) => `2026-03-03T${String(h).padStart(2, '0')}:00:00Z`, ms = (h) => Date.parse(at(h));
 const pr = (x) => ({ opened: at(9), events: [], reviews: [['APPROVED', at(15)]], ai: null, ...x });
 
-test('a first review that takes a quarter longer than it did is slowing down, even on target', () => {
-  assert.ok(slipped({ p: [2.6, 3.6, 3.9], levels, first: true, n }));
-  assert.ok(!slipped({ p: [3.5, 3.6, 3.9], levels, first: true, n }), 'about the same');
-  assert.ok(!slipped({ p: [1, 1, 2], levels, first: true, n }), 'still as quick as it gets');
-  assert.ok(!slipped({ p: [2.6, 3.6, 3.9], levels, first: true, n: [30, 30, 2] }), 'too few to say');
-  assert.ok(!slipped({ p: [null, 3, 5], levels, first: true, n }));
-});
-test('a slower approval or merge matters only once it is past its target', () => {
-  assert.ok(!slipped({ p: [2.6, 3, 3.9], levels, first: false, n }));
-  assert.ok(slipped({ p: [2.6, 3, 5], levels, first: false, n }));
-});
 test('nobody waits for a person until the author has finished with what AI said', () => {
-  const s = stagesOf(pr({ ai: at(10) }), at(16), 0, [ms(8), ms(12)]);
-  assert.equal(s.fix, 3); assert.equal(s.work.review, 3); assert.equal(s.fix + s.review + s.approve + s.merge, 7);
+  const s = waitOf(pr({ ai: at(10) }), at(16), 0, [ms(8), ms(12)]);
+  assert.deepEqual(s.parts, { fix: 3, review: 3, approve: 0, merge: 1 }); assert.equal(s.total, 7);
 });
 test('with no AI review the wait starts when the pull request is ready, whatever was committed after', () => {
-  const s = stagesOf(pr({}), at(16), 0, [ms(12)]);
-  assert.equal(s.fix, 0); assert.equal(s.work.review, 6);
+  const s = waitOf(pr({}), at(16), 0, [ms(12)]);
+  assert.equal(s.parts.fix, 0); assert.equal(s.parts.review, 6);
 });
 test('a change made after a person was asked does not restart the wait', () => {
   const s = stagesOf(pr({ ai: at(10), events: [['asked', at(11)]] }), at(16), 0, [ms(13)]);
-  assert.equal(s.work.review, 5); assert.equal(s.work.unasked, 1);
+  assert.equal(s.review, 5); assert.equal(s.unasked, 1);
 });
 test('the wait to merge starts at the last change after approval', () => {
   const s = stagesOf(pr({ reviews: [['APPROVED', at(10)]] }), at(16), 0, [ms(14)]);
-  assert.equal(s.work.approve, 4); assert.equal(s.work.merge, 2);
+  assert.equal(s.approve, 4); assert.equal(s.merge, 2);
 });
 test('an AI reviewer that leaves only a passing check has reviewed the change, and one that skipped it has not', () => {
   assert.ok(passedByAi([['CodeRabbit', 'SUCCESS', 'Review completed']]));

@@ -14,7 +14,7 @@ test('the levels in the method page are the ones the report scores by', () => {
   assert.deepEqual(row('Pull requests in a day').flat(), at('par'));
   assert.deepEqual(row('Test quality').flat(), at('test'));
   assert.deepEqual(row('Build speed').flat().slice(1), at('build').slice(1));
-  assert.deepEqual(row('Review speed').flat(), L.review.people.review);
+  assert.deepEqual(row('Review speed').flat(), at('review'));
   assert.deepEqual(row('Output').flat(), [B.merged.exceptional, ...B.merged.limits.early]);
   assert.deepEqual(row('Rework, a row').flat(), L.plan.redone.early);
   const [top, low, poor] = at('ready'), [most, least, few] = at('stock');
