@@ -67,3 +67,12 @@ test('the blocks for what each builder merges stand as tall as the end of the st
     assert.ok(b.per * b.step <= room + 1e-6);
   }
 });
+
+test('a bet is colored when the table of bets says its time is off, and work on no bet never is', () => {
+  const strayed = (bets, ideal, thin) => new Function('D', 'IDEAL', 'W4', 'AT', `${line('const strayed=')};return strayed`)({ hasBets: true, thin: [thin] }, ideal && { bets: ideal }, { bets }, { t: 0 });
+  const bets = Object.fromEntries(['low', 'high', 'near', 'good'].map((k) => [k, { is: [k], share: [k === 'low' ? 0 : 20] }])), ideal = { low: [30], high: [10], near: [18], good: [20] };
+  const f = strayed(bets, ideal);
+  assert.deepEqual(['c.low', 'c.high', 'c.near', 'c.good', undefined].map(f), ['bad', 'bad', 'near', '', '']);
+  assert.equal(strayed(bets, null)('c.low'), '');
+  assert.equal(strayed(bets, ideal, true)('c.low'), '');
+});
