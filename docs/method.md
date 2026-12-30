@@ -225,7 +225,7 @@ The highest rates teams have published are shown to say how far others have got:
 1. What merged.
 2. How many pull requests the same lines would have made at your first report's average size.
 
-Output, its score and the pull requests in the headline use the lower of the two. When they are 10% or more apart, the page says so in one line: "50 merged, about the same work as 10 in your first report".
+Output, its score and the pull requests in the headline use the lower of the two. When they are 10% or more apart, the page says so in one line: "50 merged, equal to 10 in your first report".
 
 - **The first report is always the one compared with**, not the one before, so small steps can't add up unseen. New work on each bet goes by that bet's own average, once it has 10 or more pull requests.
 - **One file adds up to 400 lines in 30 days**, however many pull requests touch it, and generated files add none. In the seven projects we tried, that keeps 83% or more of the code. Only the first 100 files of a pull request are downloaded, and the rest are taken to be like them.

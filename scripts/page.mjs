@@ -924,7 +924,7 @@ if (value) line[0].say = value.say;
 // One line beside Output, and only when size changes what it means. It never says the team did less.
 const FAIR = 'A small fix can be as much work as a big change, so this isn\u2019t a mark against smaller pull requests.', Z = N.size, some1 = (v) => show('perBuilderWeek', v);
 const bySize = !MAIN.merges || !Z ? null : Z.smaller
-  ? { say: `${some1(sh.overall.real)} merged, about the same work as ${some1(sh.overall.perBuilderWeek)} in your first report`, tip: `Your pull requests are smaller now: ${Z.lines} changed lines on average, and ${Z.first.lines} in your first report (${nice(Z.first.from)} to ${nice(Z.first.to)}).\nSplitting the same work into more of them would raise the count, so this counts them at that first size. ${FAIR}` }
+  ? { say: `${some1(sh.overall.real)} merged, equal to ${some1(sh.overall.perBuilderWeek)} in your first report`, tip: `Your pull requests are smaller now: ${Z.lines} changed lines on average, and ${Z.first.lines} in your first report (${nice(Z.first.from)} to ${nice(Z.first.to)}).\nSplitting the same work into more of them would raise the count, so this counts them at that first size. ${FAIR}` }
   : onlySmaller(sh.periods) && Z.each[2] <= (1 - APART) * Z.each[0] ? { say: 'More pull requests now, but smaller ones', tip: `First ${M.span} days: ${some1(sh.periods[0].real)} merged per builder a week, ${Z.each[0]} changed lines each on average.\nLast ${M.span} days: ${some1(sh.periods[2].real)} merged, ${Z.each[2]} lines each.\nThe code merged didn\u2019t grow with the count, so this isn\u2019t marked Improving. ${FAIR}` } : null;
 const report = {
   // What a later report counts by, kept in the page too, for a founder who only has the page.
