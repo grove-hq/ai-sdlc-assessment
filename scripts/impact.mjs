@@ -59,5 +59,5 @@ export function saysMore({ lo, hi }, now, all) {
 /** The range in full, for the opened card. `all` is what the headline could add in all, and `from` what it counts. */
 export function saysRange(w, now, all, from) {
   const [a, b] = [print(w.alone, now, all), print(w.last, now, all)], some = (x) => x || 'almost none';
-  return `Could add ${saysMore(w, now, all).replace('+', '')} of the ${all} more pull requests a week in the headline, all ${from}.${a === b ? '' : ` It\u2019s ${some(a)} if this is all you change, and ${some(b)} if you do everything else too.`}`;
+  return `Could add ${saysMore(w, now, all).replace('+', '')} of the ${all} more pull requests a week this team could ship, all ${from}.${a === b ? '' : ` It\u2019s ${some(a)} if this is all you change, and ${some(b)} if you do everything else too.`}`;
 }

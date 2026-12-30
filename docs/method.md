@@ -323,12 +323,12 @@ They are one list, with the one to start with first and the rest by what they co
 
 ### What each could add
 
-**Each + is in the headline's own unit:** more pull requests a week of new work on your bets that need no fix. The line beside "What to do next" repeats where you are now and how far you could get.
+**Each + counts the same thing as the total at the top of the report:** more pull requests a week of new work on your bets that need no fix. The line beside "What to do next" repeats where you are now and how far you could get.
 
 - **It is a range.** One end is what the headline adds if this is all you change. The other is what it adds if everything else is on target too. The gains multiply, so the ranges don't add up to the headline.
 - **High is a quarter or more of all the headline could add, and Medium is a tenth or more,** going by the middle of the range. Both lines are this report's own.
-- **One gain is counted once.** Unclear plans, too few plans ready, slow reviews, slow builds and little in progress can all hold back how much each builder gets merged. The report measures that gap and can't split it between them. The lowest score carries it, plan quality goes first when scores are level, and the rest say whose gain they share. More work at once can't carry it while something else has to come first. Time spent outside your strategy shares the gain of the bet it would move to, and fixes to one part share the gain of all fixes and upkeep.
-- **Not in the headline** means the headline doesn't measure it, or that measure is already on target.
+- **One gain is counted once.** Unclear plans, too few plans ready, slow reviews, slow builds and little in progress can all hold back how much each builder gets merged. The report measures that gap and can't split it between them. The lowest score carries it, plan quality goes first when scores are level, and the rest say **Helps the actions above**, with the one they help on their own page. More work at once can't carry it while something else has to come first. Time spent outside your strategy shares the gain of the bet it would move to, and fixes to one part share the gain of all fixes and upkeep.
+- **Good hygiene** is worth fixing, but adds little new work: the total doesn't measure it, or that measure is already on target.
 - **With no headline,** nothing gets an impact label, and the lowest scores go first.
 
 It rests on everything the headline assumes, so it is what an action could add at most and not a forecast.
