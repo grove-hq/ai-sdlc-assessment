@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { args, fail, isDocs, isGenerated, need, pool, readJson, runDir, sh } from './lib.mjs';
-import { clickupIn, linkedPlan, pagesIn, readSaved } from './links.mjs';
+import { clickupIn, linkedPlan, pagesIn, readSaved, shown } from './links.mjs';
 import { isRecord, recordFor, recordsIn } from './records.mjs';
 import { LEAST, PLAN_LINES, RECORD, readPlans } from './stages.mjs';
 
@@ -193,8 +193,8 @@ async function gather(x) {
 await pool(picked, 6, gather);
 
 const when = (x) => `build began ${x.began.slice(0, 16)}`, uniq = (l) => [...new Map(l.map((e) => [e[0], e[1]])).values()];
-const lookup = o.github ? [] : uniq(picked.filter((x) => x.plan && !x.asked).map((x) => [x.plan, `${x.plan} (${address.has(x.plan) ? `${address.get(x.plan)}, ` : ''}${when(x)})`]));
-const climbs = uniq(picked.filter((x) => !x.climbed).map((x) => [x.plan, x.plan])), pages = uniq(picked.flatMap((x) => x.pages.filter((p) => p.missing).map((p) => [p.name, `${p.name} (${p.url}, linked from ${p.from === 'above' ? 'what sits above ' : ''}${x.plan || `piece ${picked.indexOf(x) + 1}`}, ${when(x)})`])));
+const lookup = o.github ? [] : uniq(picked.filter((x) => x.plan && !x.asked).map((x) => [x.plan, `${x.plan} (${shown(address.get(x.plan)) ? `${address.get(x.plan)}, ` : ''}${when(x)})`]));
+const climbs = uniq(picked.filter((x) => !x.climbed).map((x) => [x.plan, x.plan])), pages = uniq(picked.flatMap((x) => x.pages.filter((p) => p.missing).map((p) => [p.name, `${p.name} (${shown(p.url) ? `${p.url}, ` : ''}linked from ${p.from === 'above' ? 'what sits above ' : ''}${x.plan || `piece ${picked.indexOf(x) + 1}`}, ${when(x)})`])));
 const out = join(dir, 'plans-to-read');
 rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
 const RANK = ['tracker', 'issue', 'file', 'draft'];

@@ -27,7 +27,7 @@ Clone https://github.com/grove-hq/software-factory-audit into ./software-factory
 
 You need Node 18 or later, git, and GitHub's command line signed in with read access to the repositories (`gh auth login`). It is tested in Claude Code. Any agent that can run commands should manage it.
 
-Your agent asks up to four questions: what you're betting on, how you'd like to split the team's time, whether it may read your tracker, and whether it sorted your product under the right bets. "Go" is a complete answer to the last one. It asks once more if your split and your strategy's dates disagree.
+Your agent has up to four main questions: what you're betting on, how you'd like to split the team's time, whether it may read your tracker, and whether it sorted your product under the right bets. "Go" is a complete answer to the last one. It asks once more if your split and your strategy's dates disagree, or if it can't find most of your plans.
 
 ### What a run uses
 
@@ -50,7 +50,7 @@ One page. It opens with what your team could ship: how many of your pull request
 - **Planning:** how much new work started from a clear plan, and whether enough plans are ready to build.
 - **Delivery:** how fast work is built and reviewed, and how much needed a fix.
 - **Output:** what merged, and how much recent code was replaced.
-- **What to do next:** one list, in order. Each has a prompt that has your agent look for the cause first. It proposes a change only if it finds one, and waits for your yes.
+- **What to do next:** one list, in order. Each has a prompt, and most have your agent look for the cause first. It proposes a change only if it finds one, and waits for your yes.
 
 What your team could ship is an upper bound, not a forecast. It counts pull requests, not what they were worth to customers.
 
@@ -58,7 +58,7 @@ It never names a builder. Builder time is an estimate from commits, so read it a
 
 ## What leaves your computer
 
-- **The scripts talk only to GitHub.** They read your pull requests and change nothing. Everything they save stays in `software-factory-audit/`, which hides itself from git.
+- **The scripts talk only to GitHub.** They read your pull requests, the issues those name and your code. They change nothing, in GitHub or in your clone. Everything they save stays in `software-factory-audit/`, which hides itself from git.
 - **Your agent reads the titles, descriptions and file names** of your pull requests, the code that later fixes changed, the plans and specs in your repositories, and your strategy. It finds which tracker you use, such as Grove, Linear or Jira, and asks before it reads any of it. Any other context is up to you too. All of it goes to whichever model it runs on.
 - **Nothing is sent to Grove, the company,** to track what you do with the audit. If you click one of the report's links to grovehq.com, the address says you came from an audit, and nothing about you or your team.
 - **In Claude, the report is a private page** until you share it. For a file on your computer and nothing online, add `Report: as a file` to the prompt.

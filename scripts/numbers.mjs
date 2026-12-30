@@ -437,8 +437,8 @@ if (rewritten) {
   const named = (key) => { const p = P.prs[key], g = p?.group && P.groups[p.group]?.planned ? P.groups[p.group] : null; return g ? { id: `g:${p.group}`, name: short(hide(g.title)) } : { id: `p:${key}`, name: hide(p?.title || '') }; };
   const pairsOf = (list) => { const pairs = new Map();
     for (const r of list) if (COUNTED.includes(r.part)) for (const [from, lines] of R.prs[r.key][4] || []) { if (!P.prs[from]) continue;
-      const [a, b] = [named(r.key), named(from)], id = `${a.id}>${b.id}`, x = pairs.get(id) || pairs.set(id, { id, by: a.name, of: b.name, own: a.id === b.id, lines: 0, top: 0 }).get(id);
-      x.lines += lines; if (lines > x.top) Object.assign(x, { top: lines, pr: r.key, area: r.area, on: P.prs[r.key].merged, days: diffDays(P.prs[from].merged, P.prs[r.key].merged) }); }
+      const [a, b] = [named(r.key), named(from)], id = `${a.id}>${b.id}`, x = pairs.get(id) || pairs.set(id, { id, by: a.name, of: b.name, was: from, own: a.id === b.id, lines: 0, top: 0 }).get(id);
+      x.lines += lines; if (lines > x.top) Object.assign(x, { top: lines, pr: r.key, was: from, area: r.area, on: P.prs[r.key].merged, days: diffDays(P.prs[from].merged, P.prs[r.key].merged) }); }
     // One line for each thing that did the replacing: its biggest.
     return [...pairs.values()].filter((x) => x.lines >= 100).sort((x, y) => y.lines - x.lines).filter((x, i, l) => l.findIndex((y) => y.id.split('>')[0] === x.id.split('>')[0]) === i).map(({ top, ...x }) => x); };
   rewritten.biggest = pairsOf(rows).slice(0, 5);

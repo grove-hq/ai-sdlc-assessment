@@ -32,5 +32,5 @@ Write `in Grove` for the strategy, and say yes when the agent asks to read your 
 ## Files
 
 - `guide/`: what the agent reads. `run` is the nine steps, and `bets`, `areas`, `labelling`, `plans`, `story` and `grove` each cover one part of them.
-- `scripts/`: `fetch`, `prepare`, `rework`, `reviews`, `practices`, `numbers`, `page`, `serve`, each run as `node scripts/<name>.mjs --run <folder>`. `bundle` packs the kit into one page for a sandbox that can't clone it.
+- `scripts/`: `fetch`, `prepare`, `rework`, `reviews`, `practices`, `numbers`, `plans`, `page`, `serve`, each run as `node scripts/<name>.mjs --run <folder>`. `bundle` packs the kit into one page for a sandbox that can't clone it.
 - `templates/`: the report, and the page of pull requests behind it. Both use the fonts on the reader's computer and fetch nothing. To use your own typeface, add a `templates/fonts.css`: it goes inside each page after the page's own styles, so it can embed the font and set `--title` and `--font`.

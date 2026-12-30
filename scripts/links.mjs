@@ -45,6 +45,9 @@ const NAMED = [['Linear', /linear\.app\//i], ['Jira', /\/browse\/[a-z][a-z0-9_]*
 export const toolsIn = (texts, ignore = new Set()) => NAMED.filter(([n]) => !ignore.has(n.toLowerCase())).map(([n, re]) => [n, texts.filter((t) => re.test(t || '')).length]).filter(([, k]) => k).sort((a, b) => b[1] - a[1]);
 /** What the agent is told, so it can name the tools when it asks the founder. keys: the starts of ticket names seen, whose tool the pull requests may not say. */
 export const askAbout = (tools, keys, of) => `TRACKERS: ${tools.length ? tools.map(([n, k], i) => `${n} in ${k}${i ? '' : ` of the ${of} pull requests`}`).join(', ') : 'none linked'}. ${keys.length ? `Ticket names start with ${keys.join(', ')}. ` : ''}Ask before you open any, as step 3 of guide/run.md says.`;
+// Anybody can put an address in a pull request, so one is repeated to the agent only when it is on a tool named here. A ticket on any other address keeps its name.
+const HOSTS = /^(?:linear\.app|[\w-]+\.atlassian\.net|app\.shortcut\.com|app\.clickup\.com|app\.asana\.com|(?:3|app)\.basecamp\.com|trello\.com|(?:(?:www|app)\.)?notion\.(?:so|com)|[\w-]+\.notion\.site|docs\.google\.com|coda\.io)$/i;
+export const shown = (url) => { try { const u = new URL(url); return u.protocol === 'https:' && !u.username && !u.port && HOSTS.test(u.hostname) ? url : ''; } catch { return ''; } };
 /** The plan a pull request points to by link: its ticket, or failing that the page it links to. Tools the founder asked to ignore are skipped. */
 export const linkedPlan = (text, ignore = new Set()) => ticketsIn(text).find((l) => !ignore.has(toolOf(l.url))) || pagesIn(text).find((l) => !ignore.has(toolOf(l.url))) || null;
 /** ClickUp writes CU-86abc1 in branches and titles. It has letters after the dash, so the usual key rule misses it. */

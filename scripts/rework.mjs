@@ -92,9 +92,8 @@ for (const p of todo) (byRepo.get(p.repo) ?? byRepo.set(p.repo, []).get(p.repo))
 let failed = 0;
 for (const [ri, list] of byRepo) {
   const repo = cfg.repos[ri];
-  const d = await cloneOf(repo, dir, o.clone);
+  const d = await cloneOf(repo, dir, o.clone, list.at(-1).merge);
   if (!d) { save(true, `no clone of ${repo} could be found or made`); console.log(`OK: no clone of ${repo} could be found or made, so the report will not separate fixes to recent work from other fixes.`); process.exit(0); }
-  if ((await git(d, ['cat-file', '-e', `${list.at(-1).merge}^{commit}`])).code !== 0) await git(d, ['fetch', '--quiet', '--no-tags', 'origin'], { timeout: 600000 });
   const fetched = await fetchWindow(d, P.prs, cfg.from);
   if (fetched) console.log(`Fetched ${fetched} file versions for ${repo} in ${Math.round((Date.now() - began) / 1000)}s.`);
   let n = 0;

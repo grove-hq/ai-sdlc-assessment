@@ -15,7 +15,7 @@ if (!(minutes > 0 && minutes <= 1440)) fail('--minutes takes a number from 1 to 
 
 // The words come from the page the founder is reading, never from what the browser sends.
 const page = readFileSync(need(join(dir, 'report.html'), 'Run page.mjs first.'), 'utf8');
-const { cards, changes } = JSON.parse(page.slice(page.indexOf('const DATA=') + 11, page.lastIndexOf(';', page.indexOf('/*END*/'))));
+const { cards, changes } = JSON.parse(page.slice(page.indexOf('const DATA=') + 11, page.lastIndexOf(';', page.indexOf('\n/*END*/'))));
 const version = createHash('sha256').update(page).digest('hex').slice(0, 16);
 
 // The same address after a restart, so a page left open keeps working.

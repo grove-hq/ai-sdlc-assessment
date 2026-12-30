@@ -48,10 +48,8 @@ for (const [i, repo] of cfg.repos.entries()) {
   at.names = [...names];
 
   // ---- What the repository holds today: its checks, and the file that says who has to agree to a change.
-  const d = await cloneOf(repo, dir, o.clone);
+  const tip = list[0].merge, d = await cloneOf(repo, dir, o.clone, tip);
   if (!d) continue;
-  const tip = list[0].merge;
-  if ((await git(d, ['cat-file', '-e', `${tip}^{commit}`])).code !== 0) await git(d, ['fetch', '--quiet', '--no-tags', 'origin'], { timeout: 600000 });
   const tree = await git(d, ['-c', 'core.quotePath=false', 'ls-tree', '-r', tip]);
   if (tree.code !== 0) continue;
   const idOf = new Map(tree.out.split('\n').filter(Boolean).map((l) => [l.slice(l.indexOf('\t') + 1), l.split(/\s/)[2]])), files = [...idOf.keys()], guards = files.filter(isGuard);

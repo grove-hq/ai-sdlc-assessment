@@ -58,4 +58,4 @@ If that is where you are running:
 - The strategy documents are the files under `strategy/`.
 - A labeller is an explore lookup, which can't write files.
 - A command that can run past a minute goes in the background (`nohup … > its.log 2>&1 &`). Its log's last line says when it has finished.
-- In place of step 9's pages, save the report as "The report in Grove" says, without asking first, and link both visuals.
+- In place of step 9's pages, save the report as "The report in Grove" says, and link both visuals. Asking for the report was the yes for this.
