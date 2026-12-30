@@ -21,3 +21,7 @@ test('a click anywhere on a measure\u2019s card opens it, not only on its title'
   assert.match(report, /go=t\('\[data-go\]'\)\|\|\(!t\('a,button,summary'\)&&t\('\.sums article'\)\?\.querySelector\('\[data-go\]'\)\)/);
   assert.match(report, /\.sums article,\.sums article \[data-tip\]\{cursor:pointer\}/);
 });
+
+test('a closed card about upkeep or platform work shows its own share, as the opened one does', () => {
+  assert.match(read('templates/report.html'), /if\(c\.topic==='upkeep'\|\|c\.topic==='invest'\)return\{id,big:c\.bold,unit:c\.under/);
+});
