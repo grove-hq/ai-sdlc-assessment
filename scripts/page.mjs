@@ -580,7 +580,7 @@ const reworkSays = () => {
   return { where: `No part of the product is over the target in the last ${M.span} days.${past.length ? ` Over the ${M.days} days it was highest in ${withShare(past, (x) => x.share, what)}.` : ''}${onBets}` };
 };
 // The words the page's flag stands for: needing action when a kind is more than the margin from its level, below or above average inside it.
-const kindSays = (k) => ({ 'bad-low': 'too low', 'bad-high': 'too high', low: 'close, a little low', high: 'close, a little high' })[kindIs(healthyAt.kinds[k.id], B.kinds?.margin || 0, k.lo, k.hi, k.share)];
+const kindSays = (k) => ({ 'bad-low': 'too low', 'bad-high': 'too high', low: 'close, a little low', high: 'close, a little high' })[kindIs(healthyAt.kinds[k.id], B.kinds?.margin || 0, k.id === 'new' ? k.share : k.lo, k.id === 'new' ? k.share : k.hi, k.share)];
 const waitOff = (s) => { const l = healthyAt.waits[s.id]; const v = Math.round(s.slow); return !l || v <= l[0] ? 0 : v <= l[1] ? 1 : 2; };
 const merges = pct(N.shipped.overall.perBuilderWeek);
 const mergesOff = !healthyAt.merged || merges >= healthyAt.merged[0] ? 0 : merges >= healthyAt.merged[1] ? 1 : 2;
@@ -733,14 +733,18 @@ const offCard = () => cardOn('NONE') ?? cardOn('OUTSIDE') ?? ((i) => (i < 0 ? nu
   const partOf = (f) => { const [, a, p] = f.id.split('.'); return A.areas.find((x) => x.id === a).pieces.find((x) => x.id === p).name; };
   for (const c of cards) { const f = c.f; [c.say, c.bold, c.under] = [c.finding, c.big, '']; if (!f) continue;
     if (c.fact) { [c.bold, c.under, c.say, c.pic] = [c.fact.bold || '', c.fact.under || '', '', c.fact.pic]; continue; }
-    if (f.on === 'line') { const d = f.stage.digs?.find((y) => y.card) || f.stage.digs?.find((y) => y.bars); [c.bold, c.under, c.say] = [f.stage.big, f.stage.unit, '']; c.pic = d ? ['pair', d.bars, ...(d.says ? [d.says] : [])] : ['steps', f.subject]; continue; }
+    if (f.on === 'line') { const d = f.stage.digs?.find((y) => y.card) || f.stage.digs?.find((y) => y.bars); [c.bold, c.under, c.say] = [f.stage.big, f.stage.unit, '']; c.pic = d ? ['pair', d.bars, ...(d.says ? [d.says] : [])] : ['steps', f.subject];
+      // New work is short because something else took the time. The card is about that, so its figure is too.
+      const took = f.subject === 'ready' && OVER.id && FILLS[OVER.id] === c.key ? N.kinds.find((x) => x.id === OVER.id) : null;
+      if (took) { [c.bold, c.under] = [show('share', took.share), `of builder time went on ${KIND_WORDS[took.id].toLowerCase()}`]; if (d) c.pic[1] = d.bars.map((x) => [x[0], x[1], x[0] === took.name ? 'off' : 0, x[3]]); }
+      continue; }
     const k = f.on === 'kind' && f.type === f.subject && N.kinds.find((x) => x.id === f.subject), it = (f.on === 'area' ? N.areas : N.columns).find((x) => x.id === f.subject);
     c.under = /^(grew|shrank)$/.test(f.type) || f.big.endsWith('.p3') ? `of the last ${M.span} days` : f.on === 'wait' ? 'of the time from ready to merged' : c.big.endsWith('%') ? 'of builder time' : '';
     if (k) { const [min, max] = healthyAt.kinds[k.id] || []; c.bold = show('share', k.share); c.under = `of builder time on ${k.name[0].toLowerCase()}${k.name.slice(1)}`;
       // Rework's card leads with the figure its flag comes from, so the number, its drawing and the healthy level are all the same measure.
       if (k.id === 'rework' && healthyAt.rewritten) { [c.bold, c.under, c.say] = [show('share', N.rewritten.share), 'of code written replaced recent code', `The target for ${at} is ${healthyAt.rewritten[0]}% or less. Rework took ${show('share', k.share)} of builder time.`];
-        // When the team as a whole is healthy and a part is not, the card is there for that part, so it leads with that part's figure.
-        const top = reworkIs === 'good' ? reworkWhere?.hot[0] : null;
+        // The title names the part with the most of it, so the card leads with that part's figure.
+        const top = reworkWhere?.hot[0];
         if (top) { [c.bold, c.under, c.say] = [show('share', top.p[2]), `of the code written in ${top.name} in the last ${M.span} days replaced recent code`, `The target for ${at} is ${healthyAt.rewritten[0]}% or less. Across the product it was ${show('share', N.rewritten.share)}.`]; c.named = [top.name, top.key]; c.lead = r0(top.p[2]); }
         // The figure is for the whole team, so the card also says where it is highest.
         Object.assign(c, reworkSays()); }
@@ -832,6 +836,8 @@ const themes = (() => {
   return used.map((id) => (id === 'strategy' ? { id, step: HOME, ...make.strategy() } : id === 'rework' ? { id, step: 'Output', name: 'Rework', to: 'st-rework', title: AIM.rework } : { id, step: id === 'ready' ? HOME : LINE[at(id)].group, stage: at(id), title: AIM[id], ...(id === first && { proof: ADVICE.room.short }) }));
 })();
 // What the top of the page says the same team could do. It is about the whole window, so a period keeps its own headline.
+// Apostrophes in the page's own words are curly everywhere, wherever the words come from.
+const curly = (x) => (typeof x === 'string' ? x.replace(/(\w)'(\w)/g, '$1’$2') : x);
 const method = [
   ['Numbers and judgement', `Every figure is computed by the report's scripts from GitHub's record of merged pull requests, their commits and their reviews. An agent named the parts of the product, labelled each pull request and wrote the findings, which quote those figures by name so none is typed by hand.`],
   ['Builder time', `An estimate from commits, not time tracking. Each clock hour in which a person committed counts as an eighth of a builder-day, up to one a day, shared across the pull requests they committed to that day: about ${show('builderDays', M.builderDays)} here. It counts the same whether they or an agent wrote the code. Reviewing, planning and work that never merged are not seen, so read the figures as shares, not as a timesheet.`],
@@ -842,7 +848,7 @@ const method = [
   ['Rework', M.rework ? `${N.rewritten ? 'Measured two ways. As time: fixes' : 'Fixes'} where at least half the removed lines had merged in the ${M.lookback} days before. That rests on which pull requests were labelled fixes, so ${N.rewritten ? 'it is rough' : 'read it as a rough share'}.${hasBets ? ' On a bet, it counts toward that bet.' : ''}${N.rewritten ? ` As code: of every line changed, the share that replaced or fixed a line merged in the ${M.lookback} days before, here ${r0(N.rewritten.share)}% of ${N.rewritten.lines.toLocaleString('en-US')} lines, and the target is held to it. Two things that also change recent code are left out, because they are not rework: clean-up, which is platform work taking out what a change left behind (${r0(N.rewritten.parts.cleanup)}%), and new work that added at least twice what it took out, so it was building on what had just merged (${r0(N.rewritten.parts.built)}%). With them it is ${r0(N.rewritten.all)}%. Which pull requests are clean-up or fixes rests on the labels. Rewrites inside a pull request before it merged are not counted.${reworkWhere ? ` Where the rework is gives that share for each part of the product${hasBets ? ' and each bet' : ''} beside its share of builder time, flagged by its last ${M.span} days. One with under ${JUDGED_LINES.window.toLocaleString('en-US')} changed lines or under ${JUDGED_TIME}% of builder time gets no flag.` : ''}` : ''}` : 'Not separated from other fixes, because no copy of the code was available to check lines against.'],
   ['Pull requests', `Size is lines added and removed, without lockfiles and generated code. Left out: bots that update versions (${M.left.depBots}), roll-ups of other pull requests (${M.left.rollups})${M.left.noPerson ? ` and pull requests with no person behind them (${M.left.noPerson})` : ''}.`],
   ...(W && (W.stages.length || cards.some((x) => x.id === 'pile')) ? [['Waiting', `${W.stages.length ? `Read from the ${W.reviewed.toLocaleString('en-US')} pull requests that someone other than the author approved, from ready for review to merged, with time as a draft left out.${MAIN.waits || M.reviewed == null ? '' : ` That is ${r0(M.reviewed)}% of what merged, under the ${REVIEWED}% it takes to say where the team’s work waits, so it has no section above.`} Each wait is counted in working hours, 9 to 5 on weekdays by the clock most of the team’s commits were made on. Where the time went counts nights and weekends too. A review counts when a person gives it, not a bot, and approved means the first approval. ${B.waits?.source || ''} ` : ''}${cards.some((x) => x.id === 'pile') ? `Open at once is counted at noon on each weekday, drafts included, and stops counting a pull request after ${FORGOTTEN} days. ${B.openSource || ''}` : ''}`.trim()]] : []),
-  ['Scores', `Every measure in Planning, Delivery and Output is scored for a company of this size, on four levels: Poor, Fair, Room to grow and Exceptional. New work, under ${HOME}, has a range to be in instead, so it is Poor, Fair or On target. A score comes only from the figure at the top of its measure, and what is under Behind it explains that figure without changing it. ${hasBets ? 'Strategy shows how your bets stand against the time you expected, or new work when that is further off. ' : 'Builder time shows the score of new work. '}Planning and Delivery show the score of their lowest measure, and Output shows the score of what each builder merges. Start here marks the action that would change the most: High impact before Medium. Where two are level, the lowest score comes first. When no action is over Low, it marks the lowest score, or with nothing Poor or Fair, Next marks the stage closest to Fair. A stage with too little to go by gets no score.`],
+  ['Scores', `Every measure in Planning, Delivery and Output is scored for a company of this size, on four levels: Poor, Fair, Room to grow and Exceptional. New work, under ${HOME}, and Plans ready to build have a range to be in instead, so each is Poor, Fair or On target. A score comes only from the figure at the top of its measure, and what is under Behind it explains that figure without changing it. ${hasBets ? 'Strategy shows how your bets stand against the time you expected, or new work when that is further off. ' : 'Builder time shows the score of new work. '}Planning and Delivery show the score of their lowest measure, and Output shows the score of what each builder merges. Start here marks the action that would change the most: High impact before Medium. Where two are level, the lowest score comes first. When no action is over Low, it marks the lowest score, or with nothing Poor or Fair, Next marks the stage closest to Fair. A stage with too little to go by gets no score.`],
   ...(value ? [['What your team could ship', `${value.open ? `${B.value[value.open]} ` : ''}${B.value.source}`]] : []),
   ...shownStages(N.line).filter((x) => B.line[x.id]?.source).map((x) => [x.name, B.line[x.id].source]),
   ...(B.kinds?.source ? [[B.kinds.title, B.kinds.source]] : []),
@@ -898,7 +904,7 @@ const report = {
   mix: !hasBets ? {} : Object.fromEntries(N.columns.filter((c) => !RESERVED[c.id]).map((c) => [c.id, N.kinds.map((k) => pct((100 * N.rows.filter((r) => r[3] === c.id && r[4] === k.id).reduce((s, r) => s + r[5], 0)) / M.builderDays))])),
   agents: G.prs || G.withPerson ? { alone: r0(G.prShare), withPerson: r0(G.withPersonShare), kinds: G.kinds.map(([name, n]) => [name, r0((100 * n) / G.prs)]) } : null,
   names,
-  tips: { ...tips, ...Object.fromEntries(Object.entries(NOTE).map(([k, v]) => [`c.${k}`, hasBets ? v : tips[`k.${HOLDS[k]}`]])) },
+  tips: Object.fromEntries(Object.entries({ ...tips, ...Object.fromEntries(Object.entries(NOTE).map(([k, v]) => [`c.${k}`, hasBets ? v : tips[`k.${HOLDS[k]}`]])) }).map(([k, v]) => [k, curly(v)])),
   cards: cards.map(({ keys, habit: _h, recent: _r, fact: _f, key, on, about, id, f, size, unit, gain, part, fills, auto, was, finding: _, big, about: _a, full: _full, moving: _m, ...c }) => ({ ...c, how: c.how && { ...c.how, causes: c.how.causes && c.how.causes.map((x) => x.slice(0, 4)) }, impact: saysImpact({ size, unit, f, gain, full: _full, moving: _m }), group: groupOf({ size, unit, f, gain, habit: _h }) })),
   changed: [
     ...(!hasBets ? [] : [{ title: 'Your bets', rows: [...N.columns.filter((c) => !RESERVED[c.id]).sort(byLast).map((c) => [`c.${c.id}`, short(c), c.p.map(r0), chip(c, wayOf(c)), 'bet']), ['', 'Everything not on a bet', N.nobet.p.map(r0), chip(N.nobet, -1), 'off']] }]),
@@ -932,7 +938,7 @@ const report = {
     ...(!MAIN.merges && { periodHead: ['', 'Pull requests', 'Merged a week', 'Median lines'] }),
     periods: [...sh.periods.map((p, i) => shipRow(p.label, p, P.periods[i].start, P.periods[i].end)), shipRow(`All ${M.days} days`, sh.overall, M.start, M.end)] },
   cols: N.columns.map((c) => [c.id, short(c), r0(c.share), group(c.id)]), areas: N.areas.map((a) => [a.id, a.name, r0(a.share)]), grid: Object.fromEntries(N.areas.map((a) => [a.id, N.cols.map((c) => (N.grid[a.id][c] < 0.5 ? 0 : r0(N.grid[a.id][c])))])),
-  main: MAIN, look, method,
+  main: MAIN, look, method: method.map((m) => m.map(curly)),
 };
 report.changes = changes(report);
 
@@ -943,10 +949,10 @@ if (o.short) rows = [...N.rows].sort((a, b) => b[5] - a[5]).filter((r, i) => beh
 const pieces = {};
 for (const a of A.areas) for (const p of a.pieces || []) pieces[`${a.id}.${p.id}`] = p.name;
 const check = {
-  repos: M.repos.map((r) => (oneOwner ? r.split('/')[1] : r)), dates: report.dates, url: M.madeUp ? null : M.repos.map((r) => `https://github.com/${r}/pull/`), notes: [`A pull request, or PR, is one change to the code, big or small, added to the product once it is done.`, ...method.map(([t, x]) => `${t}: ${x}`), ...(rows.length < N.rows.length ? [`This page lists the pull requests behind the cards and the ${150} that took the most time, ${rows.length} of ${N.rows.length}.`] : [])],
-  areas: Object.fromEntries(N.areas.map((a) => [a.id, a.name])), cols: hasBets ? Object.fromEntries(N.columns.map((c) => [c.id, c.name])) : null, kinds: Object.fromEntries(N.kinds.map((k) => [k.id, k.name])), says: N.kinds.map((k) => [k.name, k.says]), pieces, cards: cards.map((c) => [c.title, c.keys]), total: N.rows.length,
+  repos: M.repos.map((r) => (oneOwner ? r.split('/')[1] : r)), dates: report.dates, url: M.madeUp ? null : M.repos.map((r) => `https://github.com/${r}/pull/`), notes: [`A pull request, or PR, is one change to the code, big or small, added to the product once it is done.`, ...method.map(([t, x]) => curly(`${t}: ${x}`)), ...(rows.length < N.rows.length ? [`This page lists the pull requests behind the cards and the ${150} that took the most time, ${rows.length} of ${N.rows.length}.`] : [])],
+  areas: Object.fromEntries(N.areas.map((a) => [a.id, a.name])), cols: hasBets ? Object.fromEntries(N.columns.map((c) => [c.id, c.name])) : null, kinds: Object.fromEntries(N.kinds.map((k) => [k.id, k.name])), says: N.kinds.map((k) => [k.name, curly(k.says)]), pieces, cards: cards.map((c) => [c.title, c.keys]), total: N.rows.length,
   rows: rows.map((r) => [r[0], team.hide(P.prs[r[0]].title).replace(/[\t\n]/g, ' '), P.prs[r[0]].merged, r[1], r[2], r[3], r[4], r[5], r[7], r[8], r[12] || ''].join('\t')).join('\n'),
-  ...(N.rows.some((r) => r[12]) && { halves: { use: 'Customers can use it', base: 'Foundational' } }),
+  ...(N.rows.some((r) => r[12]) && { halves: { use: 'Customers can use it', base: 'Customers don’t see it' } }),
 };
 
 // The pages use the reader's own fonts. A templates/fonts.css goes inside each page, after its styles, so it can embed

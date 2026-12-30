@@ -1,21 +1,31 @@
-# What a run uses, and why
+# What a run costs, and why
 
-The figures in the README come from test runs on public repositories with 91 to 1,221 pull requests. Claude Opus ran the assessment and Claude Sonnet did the labelling, in the Claude app. The dollar figures are Claude's list prices in December 2026. On a subscription, a run counts toward your plan's limits instead. Other agents and models will differ.
+A run uses your own agent's tokens. The [README](../README.md#what-it-costs-to-run) has the figures. This page says where they come from and how to bring them down.
 
-The figures are worked out from the measured cost of each step. As a check, one complete run on 431 pull requests, by an agent with a large set-up, used 1.0 million new tokens and $5.37 with no plans read. The same sum for that run gives 1.1 million and $5.60.
+Two words used below: **labelling** is sorting each pull request by part of the product, bet and kind of work. A **helper** is a second agent that yours starts to do some of it.
 
-"New tokens" are ones a model reads or writes for the first time. Your agent also sends the conversation so far again with every step. That adds millions more, at a small part of the price, and the dollar figures include them.
+## What makes a run bigger
 
-## What makes it bigger
+| What | How much it adds |
+|---|---|
+| **Your agent's own set-up** | About 50,000 to 165,000 tokens each time a conversation starts, for its instructions, tools and connected apps. Every helper it starts loads them again, which is why each figure is a range. |
+| **How much you merged** | About 300 tokens to label each pull request: its title, the start of its description and the files it changed most. |
+| **How you plan** | Your agent reads up to 60 plans from a tracker, with what sits above each. Short tickets add little. Long specs can add several hundred thousand tokens. |
 
-- **Your agent's own set-up.** Every conversation starts by loading the agent's instructions, tools and connected apps, and so does every helper it starts. The smallest we measured was about 50,000 tokens and the largest about 165,000, which is why each figure is a range. To use less, turn off apps and tools this run doesn't need.
-- **How much you merged.** Each pull request adds about 300 tokens to label: its title, the start of its description and the files it changed most. The only code your agent reads is the lines a later fix replaced, and the changes around them, to tell whether that fix repaired something.
-- **How you plan.** With plans in a tracker, your agent reads up to 60 of them, with what sits above each. Short tickets add little. Long specs can add several hundred thousand tokens.
+The only code your agent reads is the lines a later fix replaced, and the changes around them, to tell whether that fix repaired something. The guides and the report itself cost about the same at any size.
 
-The guides, the digest and the report cost about the same at any size.
+## How to use less
 
-## What the kit does about it
+- **Turn off apps and tools this run doesn't need.** They load again with every helper.
+- **Let your agent use helpers and a cheaper model for the labelling.** If it can't, it does the labelling itself, and the run costs more.
+- **Change a finished report instead of running it again.** A change downloads and labels nothing.
 
-Scripts do the counting. The labelling goes to a cheaper model, with about four files to each helper, because one file each cost over twice as much in tests, and the labels agreed as closely as two readings of the same file do. Changing something in a finished report downloads and labels nothing again.
+The kit does its part too. Scripts do the counting, and each helper gets about four files to label. In tests, one file each cost over twice as much, and the labels agreed as closely as two readings of the same file do.
 
-If your agent can't use helpers or a cheaper model, it does the labelling itself, and a run costs more.
+## How we measured it
+
+- **The runs:** public repositories with 91 to 1,221 pull requests, in the Claude app. Claude Opus ran the assessment and Claude Sonnet did the labelling. Other agents and models will differ.
+- **The prices:** Claude's list prices in December 2026. On a subscription, a run counts toward your plan's limits instead.
+- **The sum:** the figures add up the measured cost of each step. As a check, one complete run on 431 pull requests, by an agent with a large set-up and no plans read, used 1.0 million new tokens and $5.37. The sum for that run gives 1.1 million and $5.60.
+
+**New tokens** are ones a model reads or writes for the first time. Your agent also sends the conversation so far again with every step. That adds millions more at a small part of the price, and the dollar figures include them.
