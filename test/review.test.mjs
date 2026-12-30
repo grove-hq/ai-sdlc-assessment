@@ -54,7 +54,7 @@ test('the cause that nothing is wrong is always offered, last', () => {
 test('the action on output counts slower reviews as a lead only when they slowed by a quarter', () => {
   const causes = JSON.parse(readFileSync(new URL('../advice.json', import.meta.url), 'utf8')), all = causes.fewer.causes;
   const seen = ranked(all, { slowed: { from: 2.6, to: 3.9, span: 30 }, ahead: false }, causes.tests);
-  assert.match(seen[0][0], /Finished work waits longer/);
+  assert.match(seen[0][0], /Reviews take longer/);
   assert.ok(!seen.some((x) => /planned and ready/.test(x[0])), 'plans were ready, so that cause is out');
   assert.ok(seen.some((x) => /slower time of year/.test(x[0])));
 });

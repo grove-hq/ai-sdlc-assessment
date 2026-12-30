@@ -831,7 +831,18 @@ const offCard = () => cardOn('NONE') ?? cardOn('OUTSIDE') ?? ((i) => (i < 0 ? nu
   if (unsaid.length) failAll(unsaid, 'story.json'); }
 // A bet away from what the founder expected is shown beside the others first, since that is where its time went or came from.
 for (const c of cards) if (['ideal', 'thin'].includes(c.f?.type) && c.pic?.[0] === 'bars' && c.pic[1].length > 1 && c.pic[1].some((x) => x[3] != null)) c.versus = { title: 'Builder time on each bet, against what you expected', bars: c.pic[1].filter((x) => x[1] || x[3]).map(([n, v, on, want]) => [n, v, on, want]).sort((x, y) => y[1] - x[1]) };
-for (const c of cards) { c.spots = partsOf(c); c.options = prompts(c); c.behind = behindOf(c); if (c.f?.type === 'repeat' && c.sees === 'problem') c.covered = coveredSay(coveredBy(c.f)); }
+// The chart that shows the figure an action rests on. A trend is drawn week by week with what to hold it against, anything else from the figures its measure already draws. The split by part of the product comes under it.
+const showOf = (c) => { const f = c.f, [kind, list, says] = c.pic || [], W = N.line.weeks || {}, enough = (l) => (l || []).filter((v) => v != null).length >= 3, went = N.line.pace, steps = BM.line.review.people;
+  const PAR = 'Pull requests each builder works on in a day, by week';
+  if (c.auto === 'fewer' && enough(W.par)) { const to = W.par.length - went.left; return { week: 'par', title: PAR, at: [went.before, `${went.before} before`], lit: [to - 4, to], key: [`Last 4 weeks: ${went.now}`, `Weeks before: ${went.before}`] }; }
+  if (c.auto === 'further') return { week: 'out', title: 'Pull requests merged per builder, by week', at: [list[1][1], `${list[1][3]} in the headline`] };
+  if (f?.id === 'stage.par' && enough(W.par)) return { week: 'par', title: PAR, at: [LEVELS.par[1], 'On target from here'] };
+  if (f?.on === 'wait' && (kind === 'waits' || c.recent) && steps[f.subject]) return { week: f.subject, title: `${{ review: 'Working hours until 3 in 4 get a person\u2019s review', approve: 'Working hours until 3 in 4 are approved', merge: 'Working hours until 3 in 4 merge once approved' }[f.subject]}, by week`, at: [steps[f.subject][1], `On target up to ${steps[f.subject][1]}`] };
+  if (f?.id === 'stage.stock' && enough(N.line.queue?.v)) return { week: 'stock', title: 'Weeks of planned work ready to start, by week', at: [LEVELS.stock[1], 'On target from here'] };
+  if (kind !== 'pair' || (c.habit && c.spots)) return null;
+  const dig = f?.on === 'line' && (f.stage.digs?.find((y) => y.card) || f.stage.digs?.find((y) => y.bars)), title = dig?.title || says;
+  return title ? { title, bars: list, ...(dig?.tip && { tip: dig.tip }) } : null; };
+for (const c of cards) { c.spots = partsOf(c); c.show = showOf(c); c.options = prompts(c); c.behind = behindOf(c); if (c.f?.type === 'repeat' && c.sees === 'problem') c.covered = coveredSay(coveredBy(c.f)); }
 // People paste these into their agent, so they stay short.
 const long = cards.flatMap((c) => c.options.filter(([, x]) => Buffer.byteLength(x) > 4000).map(([l]) => `card "${c.title}": what its "${l}" button sends is over 4,000 bytes. Shorten its why, decide, plan or build`));
 if (long.length) failAll(long, 'story.json');

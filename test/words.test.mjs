@@ -19,3 +19,9 @@ test('a bar split in two says what both halves are', () => {
   const habits = readFileSync('scripts/habits.mjs', 'utf8').split('\n').filter((l) => / spots: '/.test(l));
   for (const l of habits) if (!/^ {4}(reapprove|gate):/.test(l)) assert.match(l, / key: \['/, l.slice(0, 40));
 });
+
+test('every action shows its evidence as a chart on its own page', () => {
+  const page = readFileSync('templates/report.html', 'utf8'), data = JSON.parse(page.slice(page.indexOf('/*DATA*/') + 8, page.indexOf('/*END*/')).trim().replace(/^const DATA\s*=\s*/, '').replace(/;$/, ''));
+  for (const c of data.cards) assert.ok(c.versus || c.show || c.spots || c.pic, c.title);
+  assert.ok(!page.includes('See the evidence'));
+});

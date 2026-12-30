@@ -1148,8 +1148,8 @@
     "list the plans that were ready on those days and not started."
    ],
    [
-    "Finished work waits longer, so builders wait too",
-    "Builders hold off on the next thing until a review comes back.",
+    "Reviews take longer, so less gets started",
+    "Builders wait for a review to come back before they start something new.",
     "loop",
     "slowed",
     "",
@@ -1202,8 +1202,8 @@
     "list the plans that were ready on those days and not started."
    ],
    [
-    "Finished work waits longer, so builders wait too",
-    "Builders hold off on the next thing until a review comes back.",
+    "Reviews take longer, so less gets started",
+    "Builders wait for a review to come back before they start something new.",
     "loop",
     "slowed",
     "",
@@ -2575,7 +2575,7 @@
    "some": "Only {share}% of recent pull requests show a running copy."
   },
   "slowed": {
-   "some": "3 in 4 first reviews came within {to} working hours in the last {span} days, up from {from} in the first."
+   "some": "3 in 4 pull requests now get a first review within {to} working hours, up from {from}."
   }
  },
  "cards": {
