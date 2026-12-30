@@ -15,3 +15,9 @@ test('a shared report copies its prompts, so the answer comes back where the rea
   assert.match(report, /navigator\.clipboard\.writeText/);
   assert.doesNotMatch(read('guide/run.md'), /`comments` capability as/);
 });
+
+test('a click anywhere on a measure\u2019s card opens it, not only on its title', () => {
+  const report = read('templates/report.html');
+  assert.match(report, /go=t\('\[data-go\]'\)\|\|\(!t\('a,button,summary'\)&&t\('\.sums article'\)\?\.querySelector\('\[data-go\]'\)\)/);
+  assert.match(report, /\.sums article,\.sums article \[data-tip\]\{cursor:pointer\}/);
+});

@@ -61,10 +61,10 @@ const CAN_SKIP = ['limits', 'design'];
 export const ASKED_SAYS = {
   why: 'The plan names who the work is for and why it matters to them, such as what they can\u2019t do today.\nSaying only what will be built doesn\u2019t count.',
   done: 'The plan gives at least one result someone could check by using the product, and get a clear yes or no.\n\u201cWorks well\u201d doesn\u2019t count.',
-  limits: 'The plan names at least one thing this work won\u2019t do, or leaves as it is on purpose.\nIt isn\u2019t asked of a small, exact change that nobody would take further.',
+  limits: 'The plan names at least one thing this work won\u2019t do, or leaves as it is on purpose.\nSmall, exact changes don\u2019t need this.',
   cases: 'The plan says what should happen in at least one case off the usual path, such as an error, nothing to show or no permission.\nNaming a risk without saying what should happen doesn\u2019t count.',
-  settled: 'The plan leaves no choice open that would change what people get.\n\u201cTo decide\u201d or a question nobody answered counts as missing, unless the plan says to build without the answer.',
-  design: 'The plan shows or links to a design where words alone leave a screen open to guesses. Any tool counts, such as Figma or Claude Design, and so does a sketch.\nWork with no screen isn\u2019t asked for one.',
+  settled: 'The plan leaves no choice open that would change what people get.\n\u201cTo decide\u201d or an unanswered question counts as missing, unless the plan says it can wait.',
+  design: 'The plan shows or links to a design when a screen could be built more than one way. A mockup from any tool counts, and so does a sketch.\nBackend work and small changes to a screen don\u2019t need one.',
 };
 export const SPARE = 1;
 /** How a decision record's part of a file starts. It can earn the last four answers. Who the work is for, and what they get, have to come from the plan. */
