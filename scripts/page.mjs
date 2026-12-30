@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { FORGOTTEN } from './waits.mjs';
 import { evidence, ranked, subjectOf } from './causes.mjs';
 import { clearPlans, valueOf } from './value.mjs';
-import { heading, CLEAR, PROJECT, SIZES, saysTime, saysWork, LINE, levelsOf, lineFor, plansLost, readClear, readRepairs, saysStart, slipped, stageFindings, shownStages } from './stages.mjs';
+import { heading, PROJECT, SIZES, saysTime, saysWork, LINE, SPARE, levelsOf, lineFor, plansLost, readClear, readRepairs, saysStart, slipped, stageFindings, shownStages } from './stages.mjs';
 import { COUNTED, HOLDS, KINDS, kindShares, against, ideals, RESERVED, REVIEWED, STEADY, args, benchmarks, changes, diffDays, failAll, mainPage, need, nice, pct, readJson, rewrittenIs, rewrittenState, addDays, JUDGED_LINES, JUDGED_TIME, kindIs, saysHours, runDir, show, strategyCheck, teammates, said } from './lib.mjs';
 
 const o = args();
@@ -131,8 +131,8 @@ const goalOf = (f, key) => { if (key === 'reapprove') return `${GOALS.reapprove.
   if (f?.type === 'rework') return String(REDONE?.[0] ?? 5);
   return h == null ? 'a few hours' : `${h} ${f?.on === 'wait' ? 'working ' : ''}hours`; };
 // The answer whose absence alone keeps the most plans from being clear, where adding it would turn at least a quarter of the unclear ones and it stands well ahead of the next. Only plans that could be opened count.
-const GAPS = ['who it\u2019s for and why', 'one result you can check', 'what\u2019s out of scope', 'what happens in the edge cases', 'what was decided'];
-const gapOf = (() => { const l = (readClear(dir, M.end).items || []).filter((x) => x.yes && !x.clear && x.from !== 'named'), n = GAPS.map((_, i) => l.filter((x) => !x.yes[i] && x.yes.filter(Boolean).length === CLEAR - 1).length), i = n.indexOf(Math.max(...n)), next = Math.max(...n.filter((_, j) => j !== i));
+const GAPS = ['who it\u2019s for and why', 'one result you can check', 'what\u2019s out of scope', 'what happens in the edge cases', 'what was decided', 'what new screens look like'];
+const gapOf = (() => { const l = (readClear(dir, M.end).items || []).filter((x) => x.yes && !x.clear && x.from !== 'named'), n = GAPS.map((_, i) => l.filter((x) => x.yes[i] === false && x.yes.filter((y) => y === false).length === SPARE + 1).length), i = n.indexOf(Math.max(...n)), next = Math.max(...n.filter((_, j) => j !== i));
   return l.length && n[i] * 4 >= l.length && n[i] - next >= 3 ? { i, n: n[i], of: l.length } : null; })();
 // With nothing written for most of the work that lacked a clear plan, the question is where the plans are, and not what they leave out.
 const noneWritten = ((R) => !!R && (R.from[2] + R.from[3]) * 2 >= R.n - Math.round((R.share * R.n) / 100))(N.line.all.read), planGap = !noneWritten && gapOf ? GAPS[gapOf.i] : '';
@@ -244,7 +244,7 @@ const readFirst = (c, cut = 0) => { const f = c.f; if (c.habit) return c.habit.h
 const areaName = (id) => A.areas.find((x) => x.id === id)?.name || '', rowOf = Object.fromEntries(N.rows.map((r) => [r[0], r])), PARTS = 8;
 // A piece of work can be several pull requests. It belongs to the part of the product most of its builder time went on.
 const areaOf = (keys) => { const t = {}; for (const k of keys) if (rowOf[k]) t[rowOf[k][1]] = (t[rowOf[k][1]] || 0) + rowOf[k][5] + 1e-6; return Object.entries(t).sort((a, b) => b[1] - a[1])[0]?.[0] || ''; };
-const fellShort = () => { const i = gapOf?.i; return (readClear(dir, M.end).items || []).filter((x) => x.yes && !x.yes[i]).sort((a, b) => b.day.localeCompare(a.day)); };
+const fellShort = () => { const i = gapOf?.i; return (readClear(dir, M.end).items || []).filter((x) => x.yes && x.yes[i] === false).sort((a, b) => b.day.localeCompare(a.day)); };
 const noPlan = () => unclear().filter((x) => !x.yes);
 const slowest = (l) => { const s = [...l].sort((a, b) => a - b); return s[Math.round(0.75 * (s.length - 1))]; };
 const partsOf = (c) => { const f = c.f, H = c.habit, made = (title, l, key, tip) => { const bars = l.filter(([n, v]) => n && v > 0).slice(0, PARTS); return bars.length > 1 ? { title, bars, ...(key && { key }), ...(tip && { tip }) } : null; };
@@ -260,7 +260,7 @@ const partsOf = (c) => { const f = c.f, H = c.habit, made = (title, l, key, tip)
   if (f?.type === 'repeat') { const id = f.id.split('.').slice(1).join('.'), of = (late) => { const by = {}; for (const r of N.rows) if (r[6] && (!late || inLast(r))) by[`${r[1]}.${r[2]}`] = (by[`${r[1]}.${r[2]}`] || 0) + 1; return Object.entries(by).filter(([x]) => pieceName(x)).sort((a, b) => b[1] - a[1] || (b[0] === id) - (a[0] === id)).map(([x, n]) => [pieceName(x), n, x === id ? 1 : 0, String(n)]); };
     // The last period says what keeps breaking now. Where this part is not near the top of it, the whole window is what the card rests on.
     const late = of(true), now = late.findIndex((x) => x[2]) >= 0 && late.findIndex((x) => x[2]) < 3; return made(`Fixes merged ${now ? `in the last ${M.span}` : `over all ${M.days}`} days, by part of the product`, now ? late : of(false)); }
-  if (f?.id === 'stage.plan') { const all = readClear(dir, M.end).items || [], gap = c.key === 'plangap'; return made(gap ? `Plans that don\u2019t say ${planGap}, by part of the product` : 'Projects with no plan written before the build, by part of the product', gap ? counts(fellShort().map((x) => areaOf(x.prs)), all.filter((x) => x.yes).map((x) => areaOf(x.prs))) : counts(noPlan().map((x) => areaOf(x.prs)), all.map((x) => areaOf(x.prs))), gap ? ['Don\u2019t say it', 'Say it'] : ['No plan written first', 'Had a plan'], gap ? '' : PROJECT); }
+  if (f?.id === 'stage.plan') { const all = readClear(dir, M.end).items || [], gap = c.key === 'plangap'; return made(gap ? `Plans that don\u2019t say ${planGap}, by part of the product` : 'Projects with no plan written before the build, by part of the product', gap ? counts(fellShort().map((x) => areaOf(x.prs)), all.filter((x) => x.yes && x.yes[gapOf.i] !== null).map((x) => areaOf(x.prs))) : counts(noPlan().map((x) => areaOf(x.prs)), all.map((x) => areaOf(x.prs))), gap ? ['Don\u2019t say it', 'Say it'] : ['No plan written first', 'Had a plan'], gap ? '' : PROJECT); }
   if (f?.id === 'stage.test') return made('New work that needed a fix within 3 weeks, out of all of it there', (DIG.test?.areas || []).map(([a, n, share, k]) => [areaName(a), share, 0, `${share}% (${k} of ${n})`]));
   if (f?.id === 'stage.build') return even(made('How long until 3 in 4 builds are ready for review', timed(buildTimes(), saysTime)));
   // The slow ones can all be in parts too small to show. Then the parts would seem to contradict the figure above them, so the chart shows how long the pull requests took instead.
@@ -353,7 +353,7 @@ const readySays = () => { const key = readyKey(), o = OVER, w = KIND_WORDS[o.id]
   return { why: `New work got ${r0(N.line.all.fresh)}% of builder time, and the target starts at ${nextLevel('ready')}%.`, start: fine.length ? `${fine[0]}.` : '',
     spots: { title: `Where ${w.toLowerCase()} went ${o.whole ? `over all ${M.days} days` : `in the last ${M.span} days`}, as a share of builder time`, bars: o.parts.slice(0, 5).map((x) => [pieceName(x.id), Math.round(x.share * 10) / 10, 0, `${Math.round(x.share * 10) / 10}%`]) } }; };
 const planSays = () => { const R = N.line.all.read; if (!R) return ''; const shut = R.from[1] ? ` ${R.from[1]} more ${R.from[1] === 1 ? 'names' : 'name'} a plan that couldn’t be opened.` : '';
-  return planGap ? `${R.missing[gapOf.i]} of the ${R.plans} plans that were read don’t say ${planGap}. Whatever is left out gets decided during the build.` : noneWritten ? `We looked in the repository and behind every link.${shut} If you keep plans somewhere else, this score is too low.` : 'Whatever a plan leaves out gets decided during the build, by the builder or the agent.'; };
+  return planGap ? `${R.missing[gapOf.i]} of the ${R.asked[gapOf.i]} plans that ${R.asked[gapOf.i] < R.plans ? 'needed to' : 'were read'} don’t say ${planGap}. Whatever is left out gets decided during the build.` : noneWritten ? `We looked in the repository and behind every link.${shut} If you keep plans somewhere else, this score is too low.` : 'Whatever a plan leaves out gets decided during the build, by the builder or the agent.'; };
 const written = new Set((S.cards || []).map((c) => c.finding)), extra = [];
 // Plans go over the line in an ordinary week, so it takes two of the last three weeks. And a team with two or more going on most days isn't short of work in progress.
 const quiet = (x) => (x.id === 'stock' && scored.stock.over && (N.line.queue?.v || []).slice(-3).filter((v) => v > BM.line.stock.limits[AT][0]).length < 2) || (x.id === 'par' && start?.id !== 'par' && (written.has('pile') || (DIG.par?.once ? 100 - DIG.par.once[0] >= 50 : false)));

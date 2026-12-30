@@ -23,11 +23,11 @@ const read = (line, file) => {
 };
 const file = `=== The plan in the tracker ===\n\nClinics phone us because patients book the wrong slot.\n\n=== ${RECORD}docs/adr/0010-a.md ===\n\nPeople at the clinic can log in once. Tokens are not shared. When a token expires, ask again. We will use one gate.\n`;
 test('a record can add what is out of scope, the edge cases and the decisions to a plan', () => {
-  const r = read('001\tClinics phone us because patients\tno\tTokens are not shared\tWhen a token expires, ask again\tWe will use one gate', file);
+  const r = read('001\tClinics phone us because patients\tno\tTokens are not shared\tWhen a token expires, ask again\tWe will use one gate\tnot needed', file);
   assert.deepEqual(r.bad, []); assert.ok(r.items[0].clear);
 });
 test('a record can never say who the work is for or what they get', () => {
-  assert.match(read('001\tno\tPeople at the clinic can log in once\tno\tno\tno', file).bad.join(), /come from a decision record/);
+  assert.match(read('001\tno\tPeople at the clinic can log in once\tno\tno\tno\tnot needed', file).bad.join(), /come from a decision record/);
 });
 test('new work splits in two only when nearly all of it was sorted', () => {
   const row = (half, days) => ({ kind: 'new', half, days });

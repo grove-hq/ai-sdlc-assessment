@@ -106,14 +106,15 @@ The share of new work that started from a clear plan. It works with GitHub alone
 
 1. **A script finds what was written before each project was built.** That can be a GitHub issue, a spec file in the repository or, when you let your agent read your tracker, the ticket it names. A project is all the pull requests that share one plan, ticket, issue or branch.
 2. **Your agent reads it, and what sits above it.** It goes up to the epic, project or goal, because that is often where it says who the work is for and why. It also opens the spec the ticket links to.
-3. **It asks five questions.** A clear plan answers at least four, and each yes has to be words copied from the text:
+3. **It asks up to six questions.** A clear plan misses at most one of those that apply to it, and each yes has to be words copied from the text:
    - Who is it for, and why?
    - Is there a result you can check?
    - What's out of scope?
    - What happens in the edge cases?
    - Is every decision settled?
+   - Is there a design, where a screen needs one?
 
-The first four follow published advice by GitHub, Basecamp and INVEST. The fifth is this report's own.
+All but one follow published advice by GitHub, Basecamp and INVEST. Whether every decision is settled is this report's own.
 
 <details>
 <summary>What counts as a plan, and what doesn't</summary>
@@ -121,10 +122,14 @@ The first four follow published advice by GitHub, Basecamp and INVEST. The fifth
 - **Where plans are found:** by a ticket's key or a link, in Linear, Jira, Shortcut, ClickUp, Asana, Trello, Notion, Confluence, Google Docs or GitHub.
 - **It has to come first.** A ticket, issue, spec file or early pull request description counts when it was first written before the first commit. A description written once the code was done doesn't.
 - **Work with no plan counts as not clear.**
+- **A design is asked for only where it's needed:** when the work adds or changes something people see, and the words could be built in more than one way. Work with no screen loses nothing.
+- **Any design counts, from any tool.** That includes Figma, Claude Design, v0, a sketch, a marked-up screenshot or an image attached to the ticket. A link is enough. Your agent doesn't open it, so you don't need to connect the design tool, and the report doesn't say how good the design is.
+- **What's out of scope isn't asked of a small, exact change** that nobody would take further.
+- **An open question counts as settled** when the plan says to build without the answer.
 - **Which version is read.** GitHub issues and spec files are read as they stood before the first commit. A plan in another tracker is read as it is now, because most don't give out old versions, and your agent leaves out changes it can see were made later.
-- **A plan nobody could open is left out,** not counted as missing. If that would leave fewer than 15 projects to read, the pull request's description stands in for the plan, and it has to answer all five questions.
+- **A plan nobody could open is left out,** not counted as missing. If that would leave fewer than 15 projects to read, the pull request's description stands in for the plan, and it can't miss any question. It isn't asked for a design, because its pictures show the finished work.
 - **New work under 100 changed lines is left out.** It needs no written plan.
-- **A decision record (an ADR) adds to a plan** when it was written before the build and the work changes it or names its number. It can answer what's out of scope, the edge cases and the decisions. It can't say who the work is for, so a project with only a record has no plan. Records for platform work and upkeep aren't read, because only new work is held to a plan.
+- **A decision record (an ADR) adds to a plan** when it was written before the build and the work changes it or names its number. It can answer what's out of scope, the edge cases, the decisions and the design. It can't say who the work is for, so a project with only a record has no plan. Records for platform work and upkeep aren't read, because only new work is held to a plan.
 - **With over 60 projects of new work,** your agent reads 60 spread over the whole time, and the page says how far off that could be.
 - **When few plans are found:** under half the projects, your agent asks where you keep them. Under one in ten, the score never leads the report.
 

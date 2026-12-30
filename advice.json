@@ -1074,7 +1074,7 @@
   ],
   "look": "Read the unclear plans. For each, list what is missing, look for the answer in what it links to, and say whether the gap caused a question or a fix later.",
   "helps": {
-   "text": "Grove checks each plan against your code, and raises the edge cases before anyone builds.",
+   "text": "Grove checks each plan against your code. It raises the edge cases, and asks for a mockup where words aren’t enough.",
    "page": "https://grovehq.com/solutions/product-requirements"
   },
   "do": {
@@ -2351,7 +2351,7 @@
   ],
   "look": "Read the plans that fall short. For each, say what it leaves out about {gap}, and whether that caused a question, a fix or a change later.",
   "helps": {
-   "text": "Grove checks each plan against your code, and raises the edge cases before anyone builds.",
+   "text": "Grove checks each plan against your code. It raises the edge cases, and asks for a mockup where words aren’t enough.",
    "page": "https://grovehq.com/solutions/product-requirements"
   },
   "do": {

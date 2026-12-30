@@ -52,19 +52,22 @@ export function readPlans(path) {
   return { plans, bad };
 }
 
-/** The five questions of guide/plans.md, in the order plans-read.tsv has them: a name for each, and what a plan without it is missing. A plan is clear when it answers at least CLEAR of them.
- *  A finished pull request's description that stands in for a plan nobody could open has to answer all five, because it was written knowing how the work turned out. */
-export const ASKED = [['why', 'Who it\u2019s for and why'], ['done', 'A result you can check'], ['limits', 'What\u2019s out of scope'], ['cases', 'Edge cases'], ['settled', 'An answer to every decision']];
+/** The six questions of guide/plans.md, in the order plans-read.tsv has them: a name for each, and what a plan without it is missing. A plan is clear when it misses at most SPARE of those that apply to it.
+ *  A finished pull request's description that stands in for a plan nobody could open can miss none, because it was written knowing how the work turned out. It isn't asked for a design: its pictures show the finished work. */
+export const ASKED = [['why', 'Who it\u2019s for and why'], ['done', 'A result you can check'], ['limits', 'What\u2019s out of scope'], ['cases', 'Edge cases'], ['settled', 'An answer to every decision'], ['design', 'A design, where needed']];
+/** The questions that don't apply to every plan, so "not needed" is an answer. */
+const CAN_SKIP = ['limits', 'design'];
 /** What each one means, as the page explains it: the plan has it when, and what doesn't count. The full rules are in guide/plans.md. */
 export const ASKED_SAYS = {
   why: 'The plan names who the work is for and why it matters to them, such as what they can\u2019t do today.\nSaying only what will be built doesn\u2019t count.',
   done: 'The plan gives at least one result someone could check by using the product, and get a clear yes or no.\n\u201cWorks well\u201d doesn\u2019t count.',
-  limits: 'The plan names at least one thing this work won\u2019t do, or leaves as it is on purpose.',
+  limits: 'The plan names at least one thing this work won\u2019t do, or leaves as it is on purpose.\nIt isn\u2019t asked of a small, exact change that nobody would take further.',
   cases: 'The plan says what should happen in at least one case off the usual path, such as an error, nothing to show or no permission.\nNaming a risk without saying what should happen doesn\u2019t count.',
-  settled: 'The plan leaves no choice open that would change what people get.\n\u201cTo decide\u201d, two options with none chosen, or a question nobody answered all count as missing.',
+  settled: 'The plan leaves no choice open that would change what people get.\n\u201cTo decide\u201d or a question nobody answered counts as missing, unless the plan says to build without the answer.',
+  design: 'The plan shows or links to a design where words alone leave a screen open to guesses. Any tool counts, such as Figma or Claude Design, and so does a sketch.\nWork with no screen isn\u2019t asked for one.',
 };
-export const CLEAR = 4;
-/** How a decision record's part of a file starts. It can earn the last three answers. Who the work is for, and what they get, have to come from the plan. */
+export const SPARE = 1;
+/** How a decision record's part of a file starts. It can earn the last four answers. Who the work is for, and what they get, have to come from the plan. */
 export const RECORD = 'Decision record: ';
 const withoutRecords = (s) => s.split(`\n=== ${RECORD}`)[0]; // records come last in a file
 /** What the page calls one thing that was planned and built, in words a reader can check. */
@@ -82,10 +85,17 @@ export function readClear(dir, end) {
   if (existsSync(at('plans-read.tsv'))) readFileSync(at('plans-read.tsv'), 'utf8').split('\n').forEach((line, i) => {
     const c = line.split('\t').map((x) => x.trim()), n = parseInt(c[0], 10);
     if (!line.trim() || line.startsWith('#') || c[0] === 'file') return;
-    if (!n || c.length !== 6 || c.some((x) => !x)) return bad.push(`plans-read.tsv line ${i + 1}: needs the file's number and five answers, with a tab between each`);
+    if (!n || c.length !== ASKED.length + 1 || c.some((x) => !x)) return bad.push(`plans-read.tsv line ${i + 1}: needs the file's number and six answers, with a tab between each`);
     const file = at(join('plans-to-read', `${String(n).padStart(3, '0')}.md`)), whole = texts && existsSync(file) ? readFileSync(file, 'utf8') : null, text = whole === null ? null : plain(whole), plan = whole === null ? null : plain(withoutRecords(whole));
-    const yes = c.slice(1).map((x) => !/^no\.?$/i.test(x) && !/^open:/i.test(x));
-    c.slice(1).forEach((x, j) => { if (yes[j] && text !== null && !text.includes(plain(x).replace(/^"|"$/g, ''))) bad.push(`plans-read.tsv line ${i + 1}: the words for "${ASKED[j][0]}" are not in ${String(n).padStart(3, '0')}.md. Copy them exactly, or write no`);
+    // True for a yes, false for a no, and null when the question doesn't apply to this plan.
+    const yes = c.slice(1).map((x, j) => (/^not needed\.?$/i.test(x) && CAN_SKIP.includes(ASKED[j][0]) ? null : !/^no(t needed)?\.?$/i.test(x) && !/^(open|missing):/i.test(x)));
+    // A link to a design is often the whole answer, and plain() drops addresses, so it is looked for in the file as written too.
+    const raw = whole?.replace(/\s+/g, ' ').toLowerCase(), has = (x) => text.includes(plain(x).replace(/^"|"$/g, '')) || raw.includes(x.replace(/\s+/g, ' ').toLowerCase());
+    // Saying a design is missing takes the words that leave the screen open, so no plan is marked down for a screen it doesn't have.
+    const lacks = c[ASKED.length], screen = lacks.match(/^missing:\s*(.+)$/i)?.[1];
+    if (yes[ASKED.length - 1] === false && !screen) bad.push(`plans-read.tsv line ${i + 1}: a missing design needs "missing: " and the words that describe the screen. Write not needed when there are none`);
+    else if (screen && text !== null && !has(screen)) bad.push(`plans-read.tsv line ${i + 1}: the words after "missing:" are not in ${String(n).padStart(3, '0')}.md. Copy them exactly`);
+    c.slice(1).forEach((x, j) => { if (yes[j] && text !== null && !has(x)) bad.push(`plans-read.tsv line ${i + 1}: the words for "${ASKED[j][0]}" are not in ${String(n).padStart(3, '0')}.md. Copy them exactly, or write no`);
       else if (yes[j] && j < 2 && plan !== null && !plan.includes(plain(x).replace(/^"|"$/g, ''))) bad.push(`plans-read.tsv line ${i + 1}: the words for "${ASKED[j][0]}" come from a decision record. Copy them from the plan, or write no`); });
     said.set(n, yes);
   });
@@ -93,7 +103,7 @@ export function readClear(dir, end) {
   const items = S.items.filter((x) => !x.shut), shut = S.items.length - items.length;
   const left = items.filter((x) => x.from !== 'none' && !said.has(x.n)).length;
   if (left) { if (said.size) bad.push(`plans-read.tsv: ${left} of the files in plans-to-read have no line. Every file needs one`); return { items: null, bad, left }; }
-  return { shut, items: items.map((x) => { const yes = x.from === 'none' ? null : said.get(x.n); return { ...x, yes, clear: !!yes && yes.filter(Boolean).length >= (x.from === 'named' ? ASKED.length : CLEAR) }; }), big: S.big, small: S.small, bad };
+  return { shut, items: items.map((x) => { const named = x.from === 'named', yes = x.from === 'none' ? null : said.get(x.n).map((y, j) => (named && ASKED[j][0] === 'design' ? null : y)); return { ...x, yes, clear: !!yes && yes.filter((y) => y === false).length <= (named ? 0 : SPARE) }; }), big: S.big, small: S.small, bad };
 }
 
 /** New work in two parts, as shares of its builder time: what customers can use, and what it stands on. Null unless nearly all of it was sorted. */
@@ -222,7 +232,7 @@ export function measure({ rows, contrib, raw, all, R, W, rework, repairs = new M
     // How far a sample this size can be from all of it, 19 times in 20.
     const p = good.length / l.length, off = Math.round(196 * Math.sqrt((p * (1 - p) * (1 - clear.items.length / clear.big)) / l.length));
     const held = [good, l.filter((x) => !x.clear)].map((g) => { const k = g.flatMap((x) => x.prs).filter((key) => keys.has(key)), s = g.map((x) => x.lines); return { new: k.length, fixed: k.filter((key) => back.has(key)).length, lines: s.length ? Math.round(at(s, 0.5)) : 0 }; });
-    return { n: l.length, good: good.length, share: share(good.length, l.length), off, of: clear.big, small: clear.small, plans: had.length, ...(clear.shut && { shut: clear.shut }), ...(had.some((x) => 'above' in x) && { above: had.filter((x) => x.above).length }), missing: ASKED.map((_, i) => had.filter((x) => !x.yes[i]).length),
+    return { n: l.length, good: good.length, share: share(good.length, l.length), off, of: clear.big, small: clear.small, plans: had.length, ...(clear.shut && { shut: clear.shut }), ...(had.some((x) => 'above' in x) && { above: had.filter((x) => x.above).length }), missing: ASKED.map((_, i) => had.filter((x) => x.yes[i] === false).length), asked: ASKED.map((_, i) => had.filter((x) => x.yes[i] !== null).length),
       from: [l.filter((x) => x.yes && x.from !== 'named').length, l.filter((x) => x.from === 'named').length, l.filter((x) => !x.yes && x.after).length, l.filter((x) => !x.yes && !x.after).length], held: held.every((h) => h.new >= LEAST.area) ? held : null };
   };
   const window = (a, b, period) => {
@@ -383,7 +393,7 @@ export function tell(id, m, s, L) {
     return has(`${v}%`, 'of builder time went on new work', [['Builder time on new work', `${v}%`]], [null, `${L.fresh[1]} to ${L.fresh[0]}%`, `${L.fresh[2]} to ${L.fresh[1] - 1}%, or over ${L.fresh[0]}%`, `Under ${L.fresh[2]}%`], { by: 'By builder time spent on new work', ...(k === 'good' && { label: 'On target' }), ...(s.ready.over && { over: true }) });
   }
   if (id === 'plan') {
-    if (why === 'unread') return { ...none('Not read yet', 'nobody has read the plans', 'Ask your agent to read the plans for this report. It needs only GitHub: it finds what was written before each project and checks it against five questions.'), head: 'How to get a score' };
+    if (why === 'unread') return { ...none('Not read yet', 'nobody has read the plans', 'Ask your agent to read the plans for this report. It needs only GitHub: it finds what was written before each project and checks it against six questions.'), head: 'How to get a score' };
     if (why === 'few') return none('Too few to say', 'too little new work', few(LEAST.read, `projects of new work with ${PLAN_LINES} changed lines or more`));
     const v = Math.round(m.read.share);
     return has(`${v}%`, 'of new work started from a clear plan', [['New work that started from a clear plan', `${v}%`]], atLeast(L.plan, '%'), { by: 'By new work that started from a clear plan' });
@@ -434,10 +444,10 @@ export function digs(id, m, x, { areaName = String, kindName = String } = {}) {
     ready: () => [WEEKLY, { title: 'Where all the builder time went', tip: 'New work is in grey. The other three are where the rest went.', bars: d.kinds.map(([k, v], i) => [kindName(k), v, i ? 0 : 'off', `${v}%`]) },
       d.halves && { title: 'What the new work was', tip: 'By share of the builder time on new work. It isn\u2019t scored: a new product or a security push needs more groundwork.', bars: [['Customers can use it', d.halves[0], 'off', `${d.halves[0]}%`, 'The change by itself is something a person using the product can do, see or notice.'], ['Foundational', d.halves[1], 'off', `${d.halves[1]}%`, 'It needs a later change before anyone could notice, or it protects people without them seeing it: a design, a data model, an access check, backups.']] }].filter(Boolean),
     plan: () => { const R = m.read, sure = R && R.n >= LEAST.read, asks = d?.asks && { at: 'side', title: 'Questions people raised on each project while it was being built', tip: `For the ${d.asks.n} projects where questions can be read. Questions from an automatic plan check are left out. Bigger projects raise more.`, bars: ['None', '1 or 2', '3 to 5', 'Over 5'].map((n, i) => [n, d.asks.split[i], i > 1 ? 1 : 0, `${d.asks.split[i]}%`]) };
-      const of = (n, all) => Math.round((100 * n) / all), gaps = sure && R.plans >= LEAST.some ? ASKED.map(([q, n], i) => [n, of(R.missing[i], R.plans), 0, `${of(R.missing[i], R.plans)}%`, `${ASKED_SAYS[q]}\nMissing from ${R.missing[i]} of the ${R.plans} plans read.`]).sort((a, b) => b[1] - a[1]) : null, where = [['Yes, written first', 'A ticket, issue, spec or early description that was first written before the first commit.'], ['Yes, but nobody could open it', 'The pull request names a plan nobody could read here. Its description stands in for the plan, and has to answer all five questions.'],
+      const of = (n, all) => Math.round((100 * n) / all), gaps = sure && R.plans >= LEAST.some ? ASKED.map(([q, n], i) => [n, of(R.missing[i], R.plans), 0, `${of(R.missing[i], R.plans)}%`, `${ASKED_SAYS[q]}\n${R.asked[i] ? `Missing from ${R.missing[i]} of the ${R.asked[i]} plans ${R.asked[i] < R.plans ? 'that needed it' : 'read'}.` : 'None of the plans read needed it.'}`]).sort((a, b) => b[1] - a[1]) : null, where = [['Yes, written first', 'A ticket, issue, spec or early description that was first written before the first commit.'], ['Yes, but nobody could open it', 'The pull request names a plan nobody could read here. Its description stands in for the plan, and has to answer every question but the one about a design.'],
         ['No, only described afterwards', 'The only thing written down was the description on the finished pull request. It says what was built, so it can\u2019t show what was decided first.'], ['No, nothing found', 'No plan was found, and the pull request had no description. A plan kept where your agent couldn\u2019t look lands here too, unless the pull request names it.']];
       if (gaps?.[0][1]) gaps[0][2] = 1;
-      return [gaps && { at: 'main', title: 'What plans were missing, by share of plans', says: 'What plans were missing', tip: `An agent asked five questions of the ${R.plans} plans it read, and copied the words that answer each one. A plan is clear when it answers at least ${CLEAR}.${R.above == null ? '' : `\n${R.above ? `${R.above} of the ${R.plans} were read together with what sits above them, such as an epic or a parent issue.` : 'Nothing was found above any of them, such as an epic or a parent issue.'}`}`, bars: gaps },
+      return [gaps && { at: 'main', title: 'What plans were missing, by share of plans', says: 'What plans were missing', tip: `An agent asked up to six questions of the ${R.plans} plans it read, and copied the words that answer each one. A plan is clear when it misses at most one.${R.above == null ? '' : `\n${R.above ? `${R.above} of the ${R.plans} were read together with what sits above them, such as an epic or a parent issue.` : 'Nothing was found above any of them, such as an epic or a parent issue.'}`}`, bars: gaps },
         sure && { at: gaps ? 'side' : 'main', title: 'Was a plan written before building started?', tip: `The share of the ${R.n} projects of new work that were read, each with ${PLAN_LINES} changed lines or more. Smaller ones need no written plan, so they are left out.\n${PROJECT}${R.shut ? `\nOver the whole report, ${R.shut} more ${R.shut === 1 ? 'project is' : 'projects are'} left out, because the plan was somewhere nobody here could open.` : ''}`, bars: where.map(([n, tip], i) => [n, of(R.from[i], R.n), i > 1 ? 1 : 0, `${of(R.from[i], R.n)}%`, `${tip}\n${R.from[i]} of ${R.n} projects.`]).filter(([, v], i) => v || i !== 1) }, asks,
         // Only a fair comparison is worth drawing: pieces of about the same size, with enough fixes between them to say anything.
         sure && R.held && Math.max(...R.held.map((h) => h.lines)) <= 2 * Math.min(...R.held.map((h) => h.lines)) && R.held[0].fixed + R.held[1].fixed >= 10 && { at: 'more', title: 'New work that needed a fix, by how it was planned', tip: `New pull requests that needed a fix within 3 weeks, out of all of them. Size can explain a gap: the middle piece with a clear plan changed ${R.held[0].lines.toLocaleString('en-US')} lines, and the middle one without changed ${R.held[1].lines.toLocaleString('en-US')}.`, bars: R.held.map((h, i) => [i ? 'No clear plan' : 'A clear plan', of(h.fixed, h.new), i, `${of(h.fixed, h.new)}% (${h.fixed} of ${h.new})`]) }]; },

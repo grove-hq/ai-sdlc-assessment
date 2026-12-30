@@ -48,6 +48,8 @@ While you build the report, you ask the founder up to four things: their bets, w
      - `ABOVE` lists saved plans that don't say what they belong to. Go up from each, one level at a time, until nothing is left: a sub-task's parent, its story, its epic, its project, its initiative or goal. Save them all in `tracker-plans/<NAME>.above.md`, whole, the nearest first, each under a line with its kind and title. That is often where it says who the work is for and why. When nothing sits above it, put `Above: none` on the first line of `<NAME>.md` instead.
      - `PAGES` lists specs those texts link to, such as a Notion or Confluence page. Save each as `tracker-plans/<NAME>.md`. Don't follow the links inside it.
 
+     **Keep every design in what you save.** Many teams put the design beside the text, not in it: an attachment, a linked file, a design field or panel, or an image pasted into the description. For each one that was there when the build began, add a line at the end of the plan: `Design: its name, its link, what it says it shows`. Any tool counts, such as Figma, Claude Design, v0, Miro or a plain image. Don't open it: a link is enough, and you need no access to that tool. Keep the pictures' captions and links in the text itself too.
+
      Don't follow issues linked as related, blocking, blocked by or duplicate. They are other work.
 
      Use each text as it read when the build began, where the tool keeps a history. Leave out comments, and questions raised after that day. Then say what became of it on the first lines of the file, when any of these is true:
