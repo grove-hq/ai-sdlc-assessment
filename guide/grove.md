@@ -27,9 +27,9 @@ Go by the plan's state, not the project's. Writing a plan moves its project to I
 
 ## The report in Grove
 
-Build it with `page.mjs --short`, and save it in the Scratchpad of a feature called "Software factory audit", as two visuals titled "Software factory audit" and "Pull requests behind the report":
+Build it with `page.mjs --short`, and save it in the Scratchpad of a feature called "AI SDLC assessment" (or "Software factory audit", its name until December 2026, when that feature is already there), as two visuals titled "AI SDLC assessment" and "Pull requests behind the report":
 
-`grove artifact create "Software factory audit" --kind visual --name "Software factory audit" --from-file <folder>/report.html`
+`grove artifact create "AI SDLC assessment" --kind visual --name "AI SDLC assessment" --from-file <folder>/report.html`
 
 Create the feature with `grove feature create` when it isn't there yet. For a later report, put its month in both titles. Offer this once the founder has the report in front of them, and do it when they say yes.
 
@@ -45,12 +45,12 @@ Set `"tool": "Grove"` in `story.json`. Put a card into Grove when the founder pr
 Paste this into Grove's agent, in a workspace that has the repository connected:
 
 ```text
-Run a software factory audit on my team: how much we ship toward our strategy, how much more we could ship with the team we have, and what to change first. Use the last 90 days.
+Run an AI SDLC assessment on my team: how much we ship toward our strategy, how much more we could ship with the team we have, and what to change first. Use the last 90 days.
 
 Repositories: OWNER/NAME
 Strategy: in Grove
 
-Clone https://github.com/grove-hq/software-factory-audit into /root/software-factory-audit/kit and follow its guide/run.md, with /root/software-factory-audit as the run folder. Change nothing in my repositories.
+Clone https://github.com/grove-hq/ai-sdlc-assessment into /root/ai-sdlc-assessment/kit and follow its guide/run.md, with /root/ai-sdlc-assessment as the run folder. Change nothing in my repositories.
 ```
 
 If that is where you are running:

@@ -1,10 +1,10 @@
-// Links from a report to Grove's site say the click came from an audit, and carry nothing else.
+// Links from a report to Grove's site say the click came from an assessment, and carry nothing else.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const page = readFileSync(new URL('../templates/report.html', import.meta.url), 'utf8');
-const TAG = 'utm_source=software-factory-audit&utm_medium=report';
+const TAG = 'utm_source=ai-sdlc-assessment&utm_medium=report';
 const tagged = new Function(`${page.match(/^const tagged=.*$/m)[0]}return tagged`)();
 
 test('a link to Grove is tagged once, before the part of the page it opens', () => {

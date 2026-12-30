@@ -21,7 +21,8 @@ export function fail(msg) {
 }
 
 export function runDir(o) {
-  const d = typeof o.run === 'string' ? o.run : 'software-factory-audit';
+  // The tool was called "software factory audit" until December 2026, so a folder from then is still found.
+  const old = 'software-factory-audit', d = typeof o.run === 'string' ? o.run : !existsSync('ai-sdlc-assessment') && existsSync(old) ? old : 'ai-sdlc-assessment';
   mkdirSync(d, { recursive: true });
   // The folder usually sits inside someone's repository. This hides all of it from their git, the kit's clone included,
   // and never a repository itself, when the run is pointed at the top of one.
@@ -69,7 +70,7 @@ export const said = (dir) => { const path = join(dir, 'ideal.json'); return exis
 /** What each change button on the report sends to the agent, as [label, prompt], from the numbers the report shows. */
 export function changes(D) {
   const END = "Talk it through with me before you change anything. Then follow \"When the founder wants something changed\" in the kit's guide/run.md: change only what we agree, rebuild the report and update it where I already have it. Don't download anything again, and don't label every pull request again.";
-  const ask = (label, ...parts) => [label, [...parts, END].join('\n\n')], lines = (l) => l.map((x) => `- ${x}`).join('\n'), report = 'my software factory audit';
+  const ask = (label, ...parts) => [label, [...parts, END].join('\n\n')], lines = (l) => l.map((x) => `- ${x}`).join('\n'), report = 'my AI SDLC assessment';
   const at = D.stages.find((s) => s.id === D.stage), levels = D.healthy.kinds[D.stage] || {}, range = ([lo, hi]) => (hi >= 100 ? `${lo}% or more` : lo <= 0 ? `${hi}% or less` : `${lo} to ${hi}%`);
   const bets = D.rows.filter((r) => r[3] === 'bet'), wants = D.ideal && (Object.keys(D.ideal.bets).length || D.ideal.none), off = D.split && D.split[1];
   const rewritten = D.rewritten?.limits[D.stage] ? [`Rework: the target is ${D.rewritten.limits[D.stage][0]}% or less of the changed code rewriting recent code, got ${D.rewritten.share}%`] : [];

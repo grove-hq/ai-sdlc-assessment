@@ -1,6 +1,6 @@
 # What a run uses, and why
 
-The figures in the README come from test runs on public repositories with 91 to 1,221 pull requests. Claude Opus ran the audit and Claude Sonnet did the labelling, in the Claude app. The dollar figures are Claude's list prices in December 2026. On a subscription, a run counts toward your plan's limits instead. Other agents and models will differ.
+The figures in the README come from test runs on public repositories with 91 to 1,221 pull requests. Claude Opus ran the assessment and Claude Sonnet did the labelling, in the Claude app. The dollar figures are Claude's list prices in December 2026. On a subscription, a run counts toward your plan's limits instead. Other agents and models will differ.
 
 The figures are worked out from the measured cost of each step. As a check, one complete run on 431 pull requests, by an agent with a large set-up, used 1.0 million new tokens and $5.37 with no plans read. The same sum for that run gives 1.1 million and $5.60.
 

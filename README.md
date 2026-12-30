@@ -1,11 +1,11 @@
-# Software factory audit
+# AI SDLC assessment
 
 > [!WARNING]
 > **This is a private beta. Please don't use it yet unless we invited you.** We're trying it with a small group first. The numbers and advice can be wrong and will change, so don't base decisions on them.
 
-See the most your software factory could ship with the team you have. This free audit reads your last 90 days of merged pull requests, holds them against your strategy, and shows what to change first. Your coding agent runs it from one prompt.
+See the most your team could ship with the team you have. This free AI software development lifecycle (SDLC) assessment reads your last 90 days of merged pull requests, holds them against your strategy, and shows what to change first. Your coding agent runs it from one prompt.
 
-![The top of an audit: you could ship up to 4.4 times the value with the team you have. Strategy shows the most it could add, and so do planning and delivery together. Below is a picture of the work flowing from strategy to planning, delivery and output, each with a score and one number. Every stage is named, and the bar for plan quality is orange, marked Start here](docs/report.jpg)
+![The top of an assessment: you could ship up to 4.4 times the value with the team you have. Strategy shows the most it could add, and so do planning and delivery together. Below is a picture of the work flowing from strategy to planning, delivery and output, each with a score and one number. Every stage is named, and the bar for plan quality is orange, marked Start here](docs/report.jpg)
 
 *The company in this sample is made up.*
 
@@ -14,12 +14,12 @@ See the most your software factory could ship with the team you have. This free 
 Open your coding agent in a clone of your repository, fill in the two lines and paste:
 
 ```text
-Run a software factory audit on my team: how much we ship toward our strategy, how much more we could ship with the team we have, and what to change first. Use the last 90 days.
+Run an AI SDLC assessment on my team: how much we ship toward our strategy, how much more we could ship with the team we have, and what to change first. Use the last 90 days.
 
 Repositories: OWNER/NAME
 Strategy: A FILE OR LINK, OR "ask me"
 
-Clone https://github.com/grove-hq/software-factory-audit into ./software-factory-audit/kit and follow its guide/run.md, with ./software-factory-audit as the run folder. Change nothing in my repositories unless I agree to it.
+Clone https://github.com/grove-hq/ai-sdlc-assessment into ./ai-sdlc-assessment/kit and follow its guide/run.md, with ./ai-sdlc-assessment as the run folder. Change nothing in my repositories unless I agree to it.
 ```
 
 - **Repositories:** one or several, separated by commas.
@@ -58,9 +58,9 @@ It never names a builder. Builder time is an estimate from commits, so read it a
 
 ## What leaves your computer
 
-- **The scripts talk only to GitHub.** They read your pull requests, the issues those name and your code. They change nothing, in GitHub or in your clone. Everything they save stays in `software-factory-audit/`, which hides itself from git.
+- **The scripts talk only to GitHub.** They read your pull requests, the issues those name and your code. They change nothing, in GitHub or in your clone. Everything they save stays in `ai-sdlc-assessment/`, which hides itself from git.
 - **Your agent reads the titles, descriptions and file names** of your pull requests, the code that later fixes changed, the plans and specs in your repositories, and your strategy. It finds which tracker you use, such as Grove, Linear or Jira, and asks before it reads any of it. Any other context is up to you too. All of it goes to whichever model it runs on.
-- **Nothing is sent to Grove, the company,** to track what you do with the audit. If you click one of the report's links to grovehq.com, the address says you came from an audit, and nothing about you or your team.
+- **Nothing is sent to Grove, the company,** to track what you do with the assessment. If you click one of the report's links to grovehq.com, the address says you came from an assessment, and nothing about you or your team.
 - **In Claude, the report is a private page** until you share it. For a file on your computer and nothing online, add `Report: as a file` to the prompt.
 
 ## Go further
@@ -69,6 +69,6 @@ It never names a builder. Builder time is an estimate from commits, so read it a
 - [benchmarks.json](benchmarks.json): the levels each score is held to, and where they come from.
 - [Options](docs/options.md): changing the report, placing work by project, ignoring a tool's tags, planning in Grove, and your own fonts.
 
-Something wrong or confusing? [Open an issue](https://github.com/grove-hq/software-factory-audit/issues). Issues are public, so leave out anything private from your report.
+Something wrong or confusing? [Open an issue](https://github.com/grove-hq/ai-sdlc-assessment/issues). Issues are public, so leave out anything private from your report.
 
 Apache-2.0. Made by [Grove](https://grovehq.com).
