@@ -7,7 +7,7 @@ See the most your team could ship with the team you have. This free AI software 
 
 Your **bets** are the few things your strategy says matter most right now, such as self-serve onboarding or a security review. A **pull request** is one change to the code, and **new work** builds or improves what your customers use, instead of fixing or maintaining it.
 
-![The top of an assessment: you could ship up to 4.4 times the value with the team you have. Strategy shows the most it could add, and so do planning and delivery together. Below is a picture of the work flowing from strategy to planning, delivery and output, each with a score and one number. Every stage is named, and the bar for plan quality is orange, marked Start here](docs/report.jpg)
+![The top of an assessment: you could ship up to 4.4 times the value with the team you have. Strategy shows the most it could add, and so do planning and delivery together. Below is a picture of the work flowing from strategy to planning, delivery and output, each with a score and one number. Every stage is named. The flow narrows at two yellow boxes, ready plans and build, and ends in blocks for what each builder merges now, with outlined blocks above them for what each could add. The bar for plan quality is orange, marked Start here](docs/report.jpg)
 
 *The company in this sample is made up.*
 

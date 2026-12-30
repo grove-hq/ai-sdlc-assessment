@@ -91,6 +91,15 @@ Each stage is scored **Poor, Fair, Room to grow or Exceptional**. Anything past 
 - **Finish before you start.** While reviews are over their target, speeding them up comes before more work at once. If they are Poor, or Fair and at least a quarter slower in the last period than the first, the report calls out the queue. If they are already back on target at half the wait or less, nothing is held back. More work also waits while Test quality is Poor. This order is this report's own reasoning. The closest study, of [802 developers at one company](https://arxiv.org/abs/2607.01904), found the cost of using more AI fell on code review.
 - **Behind it,** in the report, says how each figure is worked out and what is left out.
 
+### The picture at the top
+
+- **The stream narrows where work is held up.** Plans ready to build, Pull requests in a day, Build speed and Review speed can narrow it. The further one is from its target, the narrower the stream gets there. It never widens again, because later stages only get what came through.
+- **A colored box is a stage that narrows the stream:** pink for Poor, orange for Start here, yellow for the rest. A plain box isn't what holds work up, even when its score is low. Start here is always orange, even on a box that isn't narrow.
+- **When every stage is on target and each builder could still merge more,** the stream narrows at Pull requests in a day. That is where the headline says the rest comes from: running more at once. The most one builder can merge here is 40 a week, well above the targets, so a team can meet every target and still have room.
+- **New work, Plan quality and Test quality never narrow it.** They are about what the work is and how good it is, not how much gets through. Too many ready plans don't narrow it either.
+- **Solid blocks are what each builder merges now,** with the work that isn't on a bet at the bottom, as in the stream. **Outlined blocks are what each could add,** from the same figure as the headline. A report with no headline, or nothing to add, shows none.
+- **The blocks are as tall as the end of the stream.** The end stands against the start as what each builder merges now stands against what they could. How much each stage narrows it on the way follows how far that stage is from its target, so a single step isn't a measure of output lost there.
+
 ## Each score in detail
 
 ### New work
