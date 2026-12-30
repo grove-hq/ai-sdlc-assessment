@@ -87,7 +87,7 @@ Each stage is scored **Poor, Fair, Room to grow or Exceptional**. Anything past 
 - **Company size.** Scores depend on your company's stage where the source gives a figure by size. The levels above are for an early startup. [benchmarks.json](../benchmarks.json) has the others.
 - **Times are what 3 in 4 pull requests came in under,** not an average.
 - **Close calls.** When a figure is within 5% of a line, the page says it is on the line, since a small change would move the label.
-- **Start here** marks the action that would change the most, not the lowest score. High impact goes before Medium, and among actions with the same label the lowest score goes first.
+- **Start here** marks the action that could add the most to the headline, not the lowest score. When nothing is High or Medium, or the report has no headline, it marks the lowest score.
 - **Finish before you start.** While reviews are over their target, speeding them up comes before more work at once. If they are Poor, or Fair and at least a quarter slower in the last period than the first, the report calls out the queue. If they are already back on target at half the wait or less, nothing is held back. More work also waits while Test quality is Poor. This order is this report's own reasoning. The closest study, of [802 developers at one company](https://arxiv.org/abs/2607.01904), found the cost of using more AI fell on code review.
 - **Behind it,** in the report, says how each figure is worked out and what is left out.
 
@@ -308,7 +308,7 @@ A kind of work can also read "just off" when its share could land on either side
 
 ## Recommendations
 
-They are one list, with the one to start with first and the rest by impact. Each says whether it is one for Product or for Engineering, and links back to the numbers it rests on.
+They are one list, with the one to start with first and the rest by what they could add to the headline. Each says whether it is one for Product or for Engineering, and links back to the numbers it rests on.
 
 **Most name a problem, not its cause,** because the numbers show what happened and seldom why. Each lists up to four things that could be behind it, and how to spot each. One is often that the team works this way on purpose, and then there is nothing to change.
 
@@ -320,6 +320,18 @@ They are one list, with the one to start with first and the rest by impact. Each
 - **Already improving** says the problem is easing by itself, and is worth checking next month before doing more.
 
 **Each has one prompt.** It tells your agent what the report found, the causes to check and what to report back, and to propose a change only if one is confirmed. It changes nothing until you say yes. The same prompt works for everybody, and uses Grove only where you plan there. Where Grove the product can help, the page says how.
+
+### What each could add
+
+**Each + is in the headline's own unit:** more pull requests a week of new work on your bets that need no fix. The line beside "What to do next" repeats where you are now and how far you could get.
+
+- **It is a range.** One end is what the headline adds if this is all you change. The other is what it adds if everything else is on target too. The gains multiply, so the ranges don't add up to the headline.
+- **High is a quarter or more of all the headline could add, and Medium is a tenth or more,** going by the middle of the range. Both lines are this report's own.
+- **One gain is counted once.** Unclear plans, too few plans ready, slow reviews, slow builds and little in progress can all hold back how much each builder gets merged. The report measures that gap and can't split it between them. The lowest score carries it, plan quality goes first when scores are level, and the rest say whose gain they share. More work at once can't carry it while something else has to come first. Time spent outside your strategy shares the gain of the bet it would move to, and fixes to one part share the gain of all fixes and upkeep.
+- **Not in the headline** means the headline doesn't measure it, or that measure is already on target.
+- **With no headline,** nothing gets an impact label, and the lowest scores go first.
+
+It rests on everything the headline assumes, so it is what an action could add at most and not a forecast.
 
 ### How they are chosen
 

@@ -10,6 +10,7 @@ import { clearPlans, valueOf } from './value.mjs';
 import { heading, PROJECT, SIZES, saysTime, saysWork, LINE, SPARE, levelsOf, lineFor, plansLost, readClear, readRepairs, saysStart, slipped, stageFindings, shownStages } from './stages.mjs';
 import { COUNTED, HOLDS, KINDS, kindShares, against, ideals, RESERVED, REVIEWED, STEADY, args, benchmarks, changes, diffDays, failAll, mainPage, need, nice, pct, readJson, rewrittenIs, rewrittenState, addDays, JUDGED_LINES, JUDGED_TIME, kindIs, saysHours, runDir, show, strategyCheck, teammates, said } from './lib.mjs';
 import { finishFirst, holdsMore, reviewsAre } from './order.mjs';
+import { impactOf, saysMore, saysRange } from './impact.mjs';
 
 const o = args();
 const dir = runDir(o);
@@ -380,18 +381,18 @@ for (const x of line[0].stages) { if (x.id === 'out' || !(x.k === 'bad' || x.k =
 // New work, and how much of it agents wrote with no person committing. Those take none of anyone's time, so they stay out of each builder's pace too.
 const byAgent = (r) => !!P.prs[r[0]]?.byAgent, newOn = (f) => { const l = N.rows.filter((r) => r[4] === 'new' && f(r)); return { fresh: l.length, alone: l.filter(byAgent).length }; };
 let noValue = '';
-const value = valueOf({ note: (t) => { noValue = t; },
+const measured = { note: (t) => { noValue = t; },
   plain: N.rows.filter((r) => r[4] === 'new').length, bets: !hasBets ? [] : N.columns.filter((c) => !RESERVED[c.id]).map((c) => ({ share: c.share, want: wanted(c.id), name: c.name, ...newOn((r) => r[3] === c.id) })),
   merged: M.prs, apart: N.rows.filter(byAgent).length, weeks: M.days / 7, fresh: N.line.all.fresh, freshGoal: levelsOf(BM, AT).fresh[1], back: N.line.all.back, judged: M.rework ? N.line.all.judged : 0,
   // Where agents ship a lot alone, what they merge shows how much the team already runs at once.
-  rate: N.shipped.overall.perBuilderWeek, shown: MAIN.merges, clear: clearPlans(scored.plan.k, plansLost(N.line.all.read)), slow: DELIVERY.reviews !== 'fine', rules: BM.value });
+  rate: N.shipped.overall.perBuilderWeek, shown: MAIN.merges, clear: clearPlans(scored.plan.k, plansLost(N.line.all.read)), slow: DELIVERY.reviews !== 'fine', rules: BM.value }, value = valueOf(measured);
 // Most of what the headline says could be added can be each builder getting more merged, while every stage of delivery is on target. No other action covers that, so this one does. More work waits while reviews are over their target.
 { const went = N.line.pace, fell = went?.to === 'down', rate = pct(N.shipped.overall.perBuilderWeek), aim = Math.round(rate * value?.more), taken = ['room', 'pile', 'stage.par'].some((id) => written.has(id) || extra.some((c) => c.finding === id));
   if (value?.more >= 1.1 && !DELIVERY.holds && !taken) {
     finding.more = { id: 'more', type: 'more', on: 'more', subject: 'par', text: `Each builder merges ${pct(N.shipped.overall.perBuilderWeek)} pull requests a week. The headline counts on ${Math.round(100 * (value.more - 1))}% more.`, prs: N.rows.filter((r) => P.prs[r[0]]?.period === 2 && r[4] === 'new').sort((a, b) => b[5] - a[5]).slice(0, 8).map((r) => r[0]) };
     // Nobody knows yet what holds the next one up, so the headline doesn’t say either.
     value.parts.at(-1)[2] = value.parts.at(-1)[2].replace(/^Write clearer plans, so more can run at once\./, 'Have each builder run more at once.');
-    extra.push({ finding: 'more', kit: 1, auto: fell ? 'fewer' : 'further', why: `Each builder getting more merged is ${value.parts.at(-1)[1]} of the ${Math.round((value.to - value.now) * 10) / 10} pull requests a week the headline could add.`, ...(fell && ((now) => now?.big && { last: [String(went.now), `${now.unit}, in a typical one of the last 4 weeks`, now.k, now.label] })(line.at(-1).stages.find((x) => x.id === 'par'))), fact: { bold: String(rate), under: 'pull requests merged per builder a week', pic: fell ? ['pair', [['Weeks before', went.before, 0, String(went.before)], ['Last 4 weeks', went.now, 1, String(went.now)]], 'Pull requests each builder works on in a day, in a typical week'] : ['pair', [['Now', rate, 0, String(rate)], ['In the headline', aim, 1, String(aim)]], 'Merged per builder a week'] } }); } }
+    extra.push({ finding: 'more', kit: 1, auto: fell ? 'fewer' : 'further', why: `The headline counts on each builder getting ${Math.round(100 * (value.more - 1))}% more merged.`, ...(fell && ((now) => now?.big && { last: [String(went.now), `${now.unit}, in a typical one of the last 4 weeks`, now.k, now.label] })(line.at(-1).stages.find((x) => x.id === 'par'))), fact: { bold: String(rate), under: 'pull requests merged per builder a week', pic: fell ? ['pair', [['Weeks before', went.before, 0, String(went.before)], ['Last 4 weeks', went.now, 1, String(went.now)]], 'Pull requests each builder works on in a day, in a typical week'] : ['pair', [['Now', rate, 0, String(rate)], ['In the headline', aim, 1, String(aim)]], 'Merged per builder a week'] } }); } }
 // The practices around coding agents that this team doesn't have yet. Each is one action, with its own figure and the level to reach.
 { const file = (n) => { const p = join(dir, n); return existsSync(p) ? readJson(p) : null; }, at = join(dir, 'prs.jsonl'), byNum = new Map((existsSync(at) ? readFileSync(at, 'utf8').split('\n').filter(Boolean) : []).map((l) => { const p = JSON.parse(l); return [`${p.repo}#${p.number}`, p]; }));
   const raw = new Map(N.rows.map(([k]) => [k, byNum.get(`${M.repos[P.prs[k].repo]}#${P.prs[k].number}`)]).filter((x) => x[1]));
@@ -551,7 +552,7 @@ if (S.stage) failAll(['leave out "stage". It goes in ideal.json, with the rest o
 // The founder's own levels are said to be theirs.
 const ownLevels = (B.kinds?.own || []).map((id) => N.kinds.find((k) => k.id === id).name.toLowerCase());
 
-// The cards run from the biggest impact to the smallest: how much of the team's builder time each could shift.
+// The size of each finding in its own unit, most often points of builder time. impact.mjs turns it into what the headline could gain.
 // Waits and merges take no builder time, so how far they are from healthy places them, and room to grow comes last.
 const healthyAt = { kinds: B.kinds?.healthy?.[stage] || {}, waits: B.waits?.limits?.[stage] || {}, merged: B.merged?.limits?.[stage], rewritten: (N.rewritten && B.kinds?.rewritten?.limits?.[stage]) || null };
 // Rework is held to the share of changed code that rewrote recent code, and every other kind to its share of time.
@@ -619,8 +620,7 @@ function impact(c) {
   const f = c.f;
   if (!f) { const t = (100 * c.keys.reduce((s, k) => s + (daysOf[k] || 0), 0)) / M.builderDays; return [t, t >= 1 ? 'time' : '']; }
   if (c.recent) return [4, 'line', `It slipped in the last ${M.span} days.`];
-  // Sized by its share of what the headline adds.
-  if (f.on === 'more') { const add = value.parts.at(-1)[1]; return [(100 * add) / value.now, 'line', `This is up to ${add} of the ${Math.round((value.to - value.now) * 10) / 10} pull requests a week the headline could add.`]; }
+  if (f.on === 'more') return [0, 'line', ''];
   // A practice has no measured size, so it gets no impact label, and practices keep the order habits.mjs lists them in.
   if (c.habit) return [0, 'habit', c.habit.says.gain];
   if (f.on === 'line' || f.on === 'wait') return lineImpact(c);
@@ -643,18 +643,24 @@ function impact(c) {
 // Review that was slow over the whole window, and in the last period is fine and at least twice as fast: the action says so, and asks for a check before a change.
 { const now = DELIVERY.eased; if (now) for (const c of cards) if (c.kind === 'review') { c.eased = 1; c.why = `In the last ${M.span} days this was already ${now.label}: ${now.big.replace(' ', '\u00a0')} ${now.unit}. Check that it has held before you change anything.`; } }
 cards.forEach((c, i) => { [c.size, c.unit, c.gain] = impact(c); c.was = i; });
-// More work at once is never said to be worth more than the action it waits for, and its card says which comes first.
-{ const on = DELIVERY.holds, sizes = cards.filter((c) => c.kind === on && !c.habit).map((c) => c.size), first = on === 'review' ? 'Speed up reviews first, or finished work will wait longer.' : 'Bring fixes down first, or more work will mean more of them.';
-  if (on) for (const c of cards) if (c.kind === 'par' && !c.habit) { if (sizes.length) c.size = Math.min(c.size, Math.max(...sizes)); if (c.key !== 'parallellater') c.why = c.why ? `${c.why} ${first}` : first; } }
+// The card on more work at once says what comes first.
+{ const first = DELIVERY.holds === 'review' ? 'Speed up reviews first, or finished work will wait longer.' : 'Bring fixes down first, or more work will mean more of them.';
+  if (DELIVERY.holds) for (const c of cards) if (c.kind === 'par' && !c.habit && c.key !== 'parallellater') c.why = c.why ? `${c.why} ${first}` : first; }
 cards.forEach((c, i) => {
   // What is already easing has little left to gain, however much time it took.
   if (['settled', 'stopped'].includes(c.key) || c.eased || (['less', 'thin', 'next'].includes(c.key) && seenFor(c.key, c.f, c.about)?.catching)) { c.full = c.size; c.moving = 1;
     // Held to a split, the size is already only what is left, so a gap that is still wide keeps it.
     if (c.f?.type !== 'ideal') c.size = Math.min(c.size, 4); } });
-// Where to start: the card that would change the most. Labels are compared, not sizes, because a stage and a share of builder time are not counted alike. Among cards with the same label the lowest score leads, then the largest.
-// With nothing over Low, the lowest score keeps it. More at once never leads while reviews are over their target, or while Test quality is Poor.
-const band = (c) => (r0(c.size) >= 15 ? 0 : r0(c.size) >= 5 ? 1 : 2);
-const lost = plansLost(N.line.all.read), lowest = start, first = [...cards].filter((c) => c.unit && !c.habit && band(c) < 2 && !(lost && c.kind === 'plan') && !(c.kind === 'par' && (DELIVERY.holds || line[0].stages.find((x) => x.id === 'review')?.edge === 'Poor')) && !(c.kind === 'stock' && scored.stock.k !== 'bad')).sort((a, b) => band(a) - band(b) || (b.kind === lowest?.id) - (a.kind === lowest?.id) || b.size - a.size || a.was - b.was)[0] || null;
+const lost = plansLost(N.line.all.read), unread = (c) => !c.unit || (c.kind === 'plan' && lost);
+const parWaits = !!DELIVERY.holds || line[0].stages.find((x) => x.id === 'review')?.edge === 'Poor'; // More at once has to wait for something else first.
+// What each card could add to the headline, or whose gain it shares. Null when the report has no headline, or nothing left for it to add.
+const gains = impactOf(cards.map((c) => ({ key: c.key, kind: c.kind, type: c.f?.type, about: c.about, size: c.size, habit: !!c.habit, eased: !!c.eased || !!c.recent, unread: unread(c), whole: c.f?.on !== 'area', short: c.f?.type === 'ideal' && column[c.f.subject].share < wanted(c.f.subject) })), measured,
+  { scored, parWaits });
+if (gains) { cards.forEach((c, i) => { c.worth = gains[i]; }); cards.forEach((c) => { if (c.worth.as != null) c.shares = cards[c.worth.as]; }); }
+// Where to start: the card that could add the most, when it is High or Medium. With no headline it is the lowest score that has a card resting on something found. Otherwise the stage with the lowest score keeps it.
+const off = (c) => ['bad', 'near'].indexOf(scored[c.kind]?.k);
+const lowest = start, first = gains ? cards.filter((c) => c.worth.band < 2).sort((a, b) => b.worth.share - a.worth.share || a.was - b.was)[0] || null
+  : cards.filter((c) => !c.habit && !c.eased && !unread(c) && off(c) >= 0 && !(c.kind === 'par' && parWaits)).sort((a, b) => off(a) - off(b) || (b.kind === lowest?.id) - (a.kind === lowest?.id) || a.was - b.was)[0] || null;
 if (first) {
   const x = first.f?.on === 'col' ? column[first.f.subject] : null, part = first.part || subjectName(first.f, first), want = x ? wanted(first.f.subject) : null, cap = (t) => t[0].toUpperCase() + t.slice(1);
   start = { id: first.kind !== 'strategy' ? first.kind : hasBets && (x || !part) ? 'bets' : 'parts', mark: 'Start here' };
@@ -687,24 +693,27 @@ THEMES.splice(0, THEMES.length, ...finishFirst(THEMES, { lead, rank: worst, hold
 const themeAt = (t) => THEMES.indexOf(t);
 const startsWith = (c) => c === first || (!!start && !!cardOf[start.id]?.includes(c.id));
 const isRework = (c) => c.f?.type === 'rework';
-// High, medium or low, with the figure behind it on hover.
-const saysImpact = (c) => { // `c.moving`: easing by itself.
-  if (c.unit === 'line') return [c.gain?.startsWith('Not a problem') ? 'Room to grow' : r0(c.size) >= 15 ? 'High impact' : r0(c.size) >= 5 ? 'Medium impact' : 'Low impact', c.gain || ''];
-  if (c.unit === 'room') return farOff ? ['Medium impact', `Each builder merges ${merges} a week. ${others}`] : ['Room to grow', 'Not a problem today: how much further the team could go.'];
-  if (c.unit === 'habit') return ['', c.gain];
-  if (!c.unit) return ['', ''];
-  return [r0(c.size) >= 15 ? 'High impact' : r0(c.size) >= 5 ? 'Medium impact' : 'Low impact', c.unit === 'every' ? (c.f.type === 'room' ? 'Each builder merges fewer than most teams that use AI every day.' : c.f.type === 'size' ? 'Big pull requests take longer to review.' : c.f.type === 'pile' ? 'More work is open and no more of it is merging.' : c.size ? 'It holds up every pull request.' : 'This step has no score under Room to grow.') : `${(c.full ?? c.size) < 1 ? 'Under 1%' : `Up to ${r0(c.full ?? c.size)}%`} of builder time is at stake${c.moving ? ', and it is already moving the right way' : ''}.`];
+// What a card could add, and what that rests on. The opened card says it in full.
+const BANDS = ['High impact', 'Medium impact', 'Low impact'], bandOf = (c) => c.worth?.band ?? null, FROM = value?.open === 'bets' ? 'new work that holds up' : 'new work on your bets', ADDS = value ? Math.round((value.to - value.now) * 10) / 10 : 0;
+// Why two cards share one gain, in the few words an opened card has room for.
+const saysBoth = (c) => (c.shares.kind === 'strategy' ? 'That bet\u2019s time could come from here' : ['strategy', 'rework', 'ready'].includes(c.kind) ? 'It\u2019s part of the same builder time' : c.kind === 'test' ? 'Both are about the same fixes' : 'Either could be what holds builders back');
+const saysImpact = (c) => {
+  if (c.habit) return ['', c.gain];
+  const w = c.worth, own = c.unit === 'line' && c.gain && !c.gain.startsWith('Not a problem') ? c.gain : c.unit === 'time' && (c.full ?? c.size) >= 1 ? `Up to ${r0(c.full ?? c.size)}% of builder time is at stake${c.moving ? ', and it is already moving the right way' : ''}.` : '';
+  if (w?.hi) return [saysMore(w, value.now, ADDS), `${saysRange(w, value.now, ADDS, FROM)}${own ? ` ${own}` : ''}`];
+  if (c.shares) return ['', own];
+  return ['', own];
 };
-// The biggest gains come first, whichever part of the page they are about, and the headings say how big. The one to start with is always at the top. What has no size, such as plans nobody could find, comes after them, and habits last.
-const BANDS = ['High impact', 'Medium impact', 'Low impact'], groupOf = (c) => (c.habit ? 'Habits worth adding' : saysImpact(c)?.[0] ? BANDS[band(c)] : 'Worth checking'), sized = (c) => (c.habit ? 2 : saysImpact(c)?.[0] ? 0 : 1);
+// The biggest gains come first, whichever part of the page they are about, and the headings say how big. The one to start with is always at the top. Then come the cards that share a gain above, the small gains, what the headline can't see, and habits last.
+const placeOf = (c) => (c.habit ? 6 : unread(c) && !c.shares ? 5 : !gains ? 0 : c.shares ? (bandOf(c.shares) < 2 ? 2 : 3) : bandOf(c) != null ? [0, 1, 3][bandOf(c)] : 4), groupOf = (c) => (gains || placeOf(c) > 4 ? [BANDS[0], BANDS[1], 'Same gain as another action', BANDS[2], 'Not in the headline', 'Worth checking', 'Habits worth adding'][placeOf(c)] : 'Lowest scores first'), worthOf = (c) => c.worth?.share || 0;
 const top = first || (start && cards.find((c) => !c.habit && startsWith(c))) || null;
-cards.sort((a, b) => !!a.habit - !!b.habit || (b === top) - (a === top) || sized(a) - sized(b) || band(a) - band(b) || b.size - a.size || (a.habit ? wasAt.indexOf(a.kind) - wasAt.indexOf(b.kind) : themeAt(a.kind) - themeAt(b.kind)) || a.was - b.was);
+cards.sort((a, b) => (b === top) - (a === top) || placeOf(a) - placeOf(b) || worthOf(b.shares || b) - worthOf(a.shares || a) || !!a.shares - !!b.shares || (a.habit ? wasAt.indexOf(a.kind) - wasAt.indexOf(b.kind) : themeAt(a.kind) - themeAt(b.kind)) || b.size - a.size || a.was - b.was);
 // The picture marks the same stage, so its card carries the mark when every card is Low.
 if (top) start.card = cards.indexOf(top);
 // The first card of the first three themes is shown whole, and so is every card on the stage to start with. The rest are a line each until they are opened.
 const FULL = 3, leads = cards.filter((c, i) => cards.findIndex((x) => x.kind === c.kind) === i);
 const whole = cards.filter((c) => leads.slice(0, FULL).includes(c) || startsWith(c));
-[...whole, ...cards.filter((c) => !whole.includes(c)).sort((a, b) => band(a) - band(b) || b.size - a.size)].slice(Math.max(FULL, whole.length)).forEach((c) => { c.brief = 1; });
+[...whole, ...cards.filter((c) => !whole.includes(c)).sort((a, b) => cards.indexOf(a) - cards.indexOf(b))].slice(Math.max(FULL, whole.length)).forEach((c) => { c.brief = 1; });
 // Rework is one finding for the team and one for each part with the most of it, and a card on any of them answers it.
 // A part that keeps being fixed is where the time on keeping the lights on goes, so its card answers that.
 const rests = (c, id) => c.id === id || c.fills === id || (id === 'lights' && c.f?.type === 'repeat') || (id === 'rework' && isRework(c));
@@ -917,7 +926,7 @@ const report = {
   agents: G.prs || G.withPerson ? { alone: r0(G.prShare), withPerson: r0(G.withPersonShare), kinds: G.kinds.map(([name, n]) => [name, r0((100 * n) / G.prs)]) } : null,
   names,
   tips: Object.fromEntries(Object.entries({ ...tips, ...Object.fromEntries(Object.entries(NOTE).map(([k, v]) => [`c.${k}`, hasBets ? v : tips[`k.${HOLDS[k]}`]])) }).map(([k, v]) => [k, curly(v)])),
-  cards: cards.map(({ keys, habit: _h, recent: _r, fact: _f, key, on, about, id, f, size, unit, gain, part, fills, auto, was, finding: _, big, about: _a, full: _full, moving: _m, ...c }) => ({ ...c, how: c.how && { ...c.how, causes: c.how.causes && c.how.causes.map((x) => x.slice(0, 4)) }, impact: saysImpact({ size, unit, f, gain, full: _full, moving: _m }), group: groupOf({ size, unit, f, gain, habit: _h }) })),
+  cards: cards.map((card) => [card, saysImpact(card), groupOf(card), card.shares ? cards.indexOf(card.shares) : null, card.shares && saysBoth(card)]).map(([{ keys, habit: _h, recent: _r, fact: _f, key, on, about, id, f, size, unit, gain, part, fills, auto, was, finding: _, big, about: _a, full: _full, moving: _m, worth: _w, shares: _s, eased: _e, ...c }, impact, group, as, both]) => ({ ...c, how: c.how && { ...c.how, causes: c.how.causes && c.how.causes.map((x) => x.slice(0, 4)) }, impact, group, ...(as != null && { as, both }) })),
   changed: [
     ...(!hasBets ? [] : [{ title: 'Your bets', rows: [...N.columns.filter((c) => !RESERVED[c.id]).sort(byLast).map((c) => [`c.${c.id}`, short(c), c.p.map(r0), chip(c, wayOf(c)), 'bet']), ['', 'Everything not on a bet', N.nobet.p.map(r0), chip(N.nobet, -1), 'off']] }]),
     { title: 'Parts of the product', rows: [...N.areas].sort(byLast).map((a) => [`a.${a.id}`, a.name, a.p.map(r0), chip(a, 0), 'ink']) },

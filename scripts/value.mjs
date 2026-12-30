@@ -15,6 +15,34 @@ const saysShort = (bets, brief) => {
   if (brief) return b ? `${b.name ? `\u201c${b.name}\u201d` : 'One bet'} got ${Math.round(b.share)}% of time, not ${Math.round(b.want)}%.` : '';
   return b ? `${b.name ? `\u201c${b.name}\u201d` : 'One bet'} got ${Math.round(b.share)}% of time. You planned ${Math.round(b.want)}%.` : 'Follow the split you planned more closely.';
 };
+/** Time by bet, new work, merged per builder and new work that holds up: the headline's four measures, and what each could multiply. Null when none of the time went on the bets. */
+function stepsOf({ bets, weeks, fresh, freshGoal, back, judged, rate, shown, plain = 0, rules }) {
+  const { step, speed, pace, hold, judge } = rules, cap = (x, most = step) => Math.min(most, up(x));
+  const open = !bets.length ? 'bets' : bets.some((b) => b.want == null) ? 'split' : null;
+  if (open) bets = open === 'bets' ? [{ share: 100, want: 100, fresh: plain }] : bets.map((b) => ({ ...b, want: b.share }));
+  const sum = (l, f) => l.reduce((t, b) => t + f(b), 0), goal = sum(bets, (b) => b.want), fits = sum(bets, (b) => Math.min(b.share, b.want));
+  if (!fits) return null;
+  const read = judged >= judge && back != null, held = read ? 100 - back : 100;
+  // A bet that got more time than planned counts only up to its plan, so more of one bet can't stand in for another.
+  const week = (f) => (sum(bets, (b) => f(b) * (b.share > 0 ? Math.min(1, b.want / b.share) : 1)) / weeks) * (held / 100);
+  const mine = week((b) => b.fresh - (b.alone || 0)), agents = week((b) => b.alone || 0);
+  // With too few builders to show what each one merges, the gain must not give it away, so pace is left out.
+  const more = shown && rate ? cap(pace / rate, speed) : 1, firm = up(hold / held);
+  // x: points of time moved to the bets short of their split. y: points moved to new work. p, f: whether each builder merges more, and whether new work holds up.
+  const could = (x, y, p, f) => mine * cap((fits + x) / fits) * cap(fresh > 0 ? (fresh + y) / fresh : 1) * cap((p ? more : 1) * (f ? firm : 1), speed) + agents;
+  return { bets, open, read, held, mine, now: mine + agents, more, firm, could, x: Math.max(0, goal - fits), y: Math.max(0, freshGoal - fresh) };
+}
+/**
+ * What one change adds to the headline: { gain, range }. `range` takes { x, y, pace, firm } and gives [alone, last], both a week: the only change from today, and the last change once everything else is on target.
+ * The steps multiply, so ranges don't add up to the gain. Null when there is no headline.
+ */
+export function gainsOf(args) {
+  if (!valueOf({ ...args, note: () => {} })?.parts.length) return null;
+  const s = stepsOf(args), top = s.could(s.x, s.y, 1, 1);
+  return { now: s.now, gain: top - s.now, range: ({ x = 0, y = 0, pace = 0, firm = 0 }) => {
+    const alone = s.could(Math.min(s.x, x), Math.min(s.y, y), pace, firm) - s.now, last = top - s.could(Math.max(0, s.x - x), Math.max(0, s.y - y), pace ? 0 : 1, firm ? 0 : 1);
+    return [alone, last]; } };
+}
 /**
  * bets: [{ share, want, fresh }] for every bet: its share of builder time, the share it was meant to get, and how many pull requests of new work it merged.
  * name: what the bet is called. Work that has to be done, such as a security audit, is a bet like any other once the founder names it.
@@ -26,25 +54,15 @@ const saysShort = (bets, brief) => {
  * With no bets, or a bet with no share expected of it, the split adds nothing and `open` says what is missing. New work can still add to Strategy.
  * Null when too little merged to say anything about. `note` is then told why, for the agent to pass on.
  */
-export function valueOf({ bets, merged, apart = 0, weeks, fresh, freshGoal, back, judged, rate, shown, clear, slow = false, plain = 0, rules, note = () => {} }) {
-  const { step, speed, pace, hold, least, judge, steady } = rules, cap = (x, most = step) => Math.min(most, up(x));
+export function valueOf(args) {
+  const { merged, apart = 0, weeks, fresh, shown, rate, clear, slow = false, rules, note = () => {} } = args, { speed, hold, least, steady } = rules;
   if (!(weeks > 0)) return null;
-  const open = !bets.length ? 'bets' : bets.some((b) => b.want == null) ? 'split' : null;
-  if (open) bets = open === 'bets' ? [{ share: 100, want: 100, fresh: plain }] : bets.map((b) => ({ ...b, want: b.share }));
-  const sum = (l, f) => l.reduce((t, b) => t + f(b), 0);
-  const goal = sum(bets, (b) => b.want), fits = sum(bets, (b) => Math.min(b.share, b.want));
-  if (!sum(bets, (b) => Math.min(b.share, b.want))) return note('None of the time went on the bets, so there is nothing to work it out from.'), null;
-  const read = judged >= judge && back != null, held = read ? 100 - back : 100;
-  // A bet that got more time than planned counts only up to its plan, so more of one bet can't stand in for another.
-  const week = (l, f) => (sum(l, (b) => f(b) * (b.share > 0 ? Math.min(1, b.want / b.share) : 1)) / weeks) * (held / 100), own = (b) => b.fresh - (b.alone || 0);
-  const mine = week(bets, own), agents = week(bets, (b) => b.alone || 0), now = mine + agents;
+  const s = stepsOf(args);
+  if (!s) return note('None of the time went on the bets, so there is nothing to work it out from.'), null;
+  const { bets, open, read, held, mine, now, more, firm, could } = s, planning = fresh > 0 ? Math.min(rules.step, (fresh + s.y) / fresh) : 1;
   if (now < least || mine <= 0) { const w = one(now); return note(`Only about ${w} pull request${w === '1' ? ' a week was' : 's a week were'} new work${open === 'bets' ? '' : ' on the bets'}, and it takes ${least} a week to give one.`), null; }
-  const strategy = cap(fits > 0 ? goal / fits : 1), planning = cap(fresh > 0 ? freshGoal / fresh : 1);
-  // With too few builders to show what each one merges, the gain must not give it away, so pace is left out.
-  const more = shown && rate ? cap(pace / rate, speed) : 1;
-  const firm = up(hold / held), delivery = cap(more * firm, speed), faster = delivery / firm;
-  const could = (s, p, d) => mine * s * p * d + agents, print = (v) => (now < 9.95 ? Math.round(v * 10) / 10 : Math.round(v));
-  const at = [now, could(strategy, 1, 1), could(strategy, planning, 1), could(strategy, planning, delivery)], n = at.map(print), times = at[3] / now, all = Math.round(merged / weeks), what = open === 'bets' ? 'new work' : 'value', counted = `You merge ${all} pull requests a week, and ${n[0]} ${n[0] === 1 ? 'is' : 'are'} new work ${open === 'bets' ? 'that holds up' : 'on your bets'}`;
+  const faster = Math.min(speed, more * firm) / firm, print = (v) => (now < 9.95 ? Math.round(v * 10) / 10 : Math.round(v));
+  const at = [now, could(s.x, 0, 0, 0), could(s.x, s.y, 0, 0), could(s.x, s.y, 1, 1)], n = at.map(print), times = at[3] / now, all = Math.round(merged / weeks), what = open === 'bets' ? 'new work' : 'value', counted = `You merge ${all} pull requests a week, and ${n[0]} ${n[0] === 1 ? 'is' : 'are'} new work ${open === 'bets' ? 'that holds up' : 'on your bets'}`;
   // Only what each builder merges changes the total. Time moved to the bets, or to new work, changes what the same number of pull requests is about.
   const total = Math.max(n[3], Math.round(((merged - apart) * faster + apart) / weeks));
   // Nothing left to gain is only worth saying when every step could be seen. Otherwise there is nothing to say.

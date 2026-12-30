@@ -15,7 +15,7 @@ test('the sample was built after every action got an ask of its own', () => {
 });
 
 test('the biggest gains come first, and the one to start with is at the top', () => {
-  const { cards, line } = dataOf('report.html'), order = ['High impact', 'Medium impact', 'Low impact', 'Worth checking', 'Habits worth adding'], at = cards.map((c) => order.indexOf(c.group));
+  const { cards, line } = dataOf('report.html'), order = ['High impact', 'Medium impact', 'Same gain as another action', 'Low impact', 'Not in the headline', 'Worth checking', 'Habits worth adding'], at = cards.map((c) => order.indexOf(c.group));
   assert.equal(line.at[0].start.card, 0);
   assert.ok(at.every((x, i) => x >= 0 && (i === 0 || x >= at[i - 1])), cards.map((c) => c.group).join(', '));
 });
