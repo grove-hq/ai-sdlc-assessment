@@ -267,8 +267,23 @@ export const against = (share, ideal) => { const d = Math.round(share) - ideal, 
 export const STEADY = { people: 3, of: 1 / 3 };
 /** Where pull requests wait says little about a team's work until someone else approves this share of what it merges. */
 export const REVIEWED = 50;
-/** Whether the figures per builder, and the waits, are about the team, so the page can score them. */
-export const mainPage = (M, W) => { const before = M.steady == null, merges = before || M.steady >= STEADY.people, waits = !!W?.stages?.length && (M.reviewed == null || M.reviewed >= REVIEWED); return { merges, waits }; };
+/**
+ * Finds the pull request a commit was copied from, by the first line GitHub gives a squashed one: its title and number, "Fix the date (#12)".
+ * A long line comes cut short with its number gone, and is then matched by its start when only one title fits. The title is checked beside a number too, by its first three words
+ * since titles get edited, because a commit can also name a pull request it only follows up.
+ */
+export function copiesIn(prs) {
+  const plainly = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), start = (s) => plainly(s).split(' ').slice(0, 3).join(' '), byNumber = new Map(prs.map((q) => [q.number, q])), titles = prs.map((q) => [plainly(q.title), q]);
+  return (line, p) => {
+    const m = line.match(/^(.+?) ?\(#(\d+)\)(?: ?\(#\d+\))*$/), before = (q) => q && q.number !== p.number && q.mergedAt < p.mergedAt;
+    if (m) { const q = byNumber.get(+m[2]); return before(q) && start(q.title) === start(m[1]) ? q : null; }
+    const cut = /…$/.test(line) && plainly(line.replace(/ ?(\(#?\d*)?…$/, '')), l = cut && cut.length >= 40 ? titles.filter(([t, q]) => t.startsWith(cut) && before(q)) : [];
+    return l.length === 1 ? l[0][1] : null;
+  };
+}
+
+/** Whether the figures per builder, and the waits, are about the team, so the page can score them. mergesBy: the same for each period, since a quiet month can have one or two people building. */
+export const mainPage = (M, W) => { const before = M.steady == null, merges = before || M.steady >= STEADY.people, waits = !!W?.stages?.length && (M.reviewed == null || M.reviewed >= REVIEWED); return { merges, waits, mergesBy: M.steadyBy ? M.steadyBy.map((n) => merges && n >= STEADY.people) : [merges, merges, merges] }; };
 
 /** A number as the report shows it. The last part of its name says what kind of number it is. */
 export function show(name, v) {

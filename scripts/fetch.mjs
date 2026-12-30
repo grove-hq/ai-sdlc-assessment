@@ -17,7 +17,7 @@ const start = addDays(end, -(+o.days - 1));
 const from = addDays(start, -LOOKBACK);
 
 const COMMIT = 'oid messageHeadline authors(first:4){nodes{name email date user{login}}}';
-const QUERY = `query($q:String!,$n:Int!,$after:String){search(query:$q,type:ISSUE,first:$n,after:$after){issueCount pageInfo{hasNextPage endCursor}nodes{...on PullRequest{number title body mergedAt headRefName baseRefName headRefOid baseRefOid repository{defaultBranchRef{name}}additions deletions author{login __typename}mergedBy{login __typename}mergeCommit{oid parents{totalCount}}labels(first:8){nodes{name}}milestone{title}closingIssuesReferences(first:3){nodes{number title repository{nameWithOwner}milestone{title}labels(first:5){nodes{name}}}}files(first:100){nodes{path additions deletions}}commits(first:100){totalCount nodes{commit{${COMMIT}}}}}}}}`;
+const QUERY = `query($q:String!,$n:Int!,$after:String){search(query:$q,type:ISSUE,first:$n,after:$after){issueCount pageInfo{hasNextPage endCursor}nodes{...on PullRequest{number title body mergedAt headRefName baseRefName headRefOid baseRefOid repository{defaultBranchRef{name}}additions deletions author{login __typename}mergedBy{login __typename}mergeCommit{oid parents{totalCount}}labels(first:8){nodes{name}}milestone{title}closingIssuesReferences(first:3){nodes{number title repository{nameWithOwner}milestone{title}labels(first:5){nodes{name}}}}files(first:100){pageInfo{hasNextPage endCursor}nodes{path additions deletions}}commits(first:100){totalCount nodes{commit{${COMMIT}}}}}}}}`;
 
 let calls = 0;
 async function ask(argv, read, tries) {
@@ -69,6 +69,7 @@ const shape = (repo, p) => ({
   // [number, title, labels, milestone] of each issue this pull request closes
   issues: (p.closingIssuesReferences?.nodes ?? []).map((i) => [i.number, i.title, (i.labels?.nodes ?? []).map((l) => l.name), i.milestone?.title ?? null, i.repository?.nameWithOwner ?? null]),
   files: (p.files?.nodes ?? []).map((f) => [f.path, f.additions, f.deletions]),
+  ...(p.files?.pageInfo?.hasNextPage && { more: p.files.pageInfo.endCursor }), // taken off again once the rest of its files are read
   commitCount: p.commits?.totalCount ?? 0,
   commits: (p.commits?.nodes ?? []).map((n) => commit(n.commit)),
 });
@@ -158,15 +159,27 @@ await pool(prs.filter((p) => p.base !== p.main || p.commitCount > p.commits.leng
   // One merged before the window is not in the report, so it is not worth a warning.
   try { await settle(p, prs); } catch (e) { if (p.mergedAt.slice(0, 10) >= start) unsure.push([p, e.message]); }
 });
+// The rest of the files of a big pull request. A few hold thousands, and guessing them from the first 100 can be several times too high.
+await pool(prs.filter((p) => p.more), 4, async (p) => {
+  const [o, r] = p.repo.split('/'), had = p.files.length;
+  try {
+    for (let after = p.more; after;) {
+      const f = await ask(['graphql', '-f', 'query=query($o:String!,$r:String!,$n:Int!,$after:String!){repository(owner:$o,name:$r){pullRequest(number:$n){files(first:100,after:$after){pageInfo{hasNextPage endCursor}nodes{path additions deletions}}}}}', '-f', `o=${o}`, '-f', `r=${r}`, '-F', `n=${p.number}`, '-f', `after=${after}`], (j) => j.data?.repository?.pullRequest?.files, 3);
+      p.files.push(...f.nodes.map((x) => [x.path, x.additions, x.deletions]));
+      after = f.pageInfo.hasNextPage ? f.pageInfo.endCursor : null;
+    }
+  } catch { p.files.length = had; p.cut = true; }
+});
+for (const p of prs) delete p.more;
 writeFileSync(join(dir, 'prs.jsonl'), prs.map((p) => JSON.stringify(p)).join('\n') + '\n');
 writeJson(join(dir, 'config.json'), { repos, days: +o.days, lookback: LOOKBACK, start, end, from });
 const name = (p) => `${repos.length > 1 ? p.repo : ''}#${p.number}`;
 const list = (items) => items.slice(0, 20).join(', ') + (items.length > 20 ? ` and ${items.length - 20} more` : '');
 const inWindow = prs.filter((p) => p.mergedAt.slice(0, 10) >= start);
 const carried = inWindow.filter((p) => p.landed?.length);
-const large = inWindow.filter((p) => p.files.length === 100);
+const large = inWindow.filter((p) => p.cut);
 console.log(`OK: ${prs.length} merged pull requests from ${repos.join(', ')}, ${from} to ${end}, in ${Math.round((Date.now() - began) / 1000)}s (${calls} requests).`);
 if (carried.length) console.log(`Not counted, because it was already on the main branch: ${list(carried.map((p) => `${p.commitCount - p.commits.length + p.landed.length} of the ${p.commitCount} commits in ${name(p)}`))}.`);
-if (large.length) console.log(`Size in lines is off, because only the first 100 files are read; builder time is not affected: ${list(large.map(name))}.`);
+if (large.length) console.log(`Size in lines is off, because GitHub gave only the first 100 files; builder time is not affected: ${list(large.map(name))}.`);
 if (unsure.length) console.log(`CHECK: builder time may be wrong for ${list(unsure.map((u) => name(u[0])))}: it is not clear which of the listed commits are their own (${unsure[0][1].slice(0, 90)}).`);
 console.log(`NEXT: prepare.mjs, with --run ${dir}.`);

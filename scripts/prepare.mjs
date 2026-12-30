@@ -6,7 +6,7 @@ import { askAbout, toolsIn } from './links.mjs';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { about, shareOut } from './helpers.mjs';
-import { AGENT_OWNED, DAY_HOURS, HTML, addDays, args, diffDays, fail, isGenerated, isUpdater, routineBots, need, nice, readJson, runDir, show, writeJson } from './lib.mjs';
+import { AGENT_OWNED, DAY_HOURS, HTML, addDays, args, copiesIn, diffDays, fail, isGenerated, isUpdater, routineBots, need, nice, readJson, runDir, show, writeJson } from './lib.mjs';
 
 const o = args({ batch: 60 });
 const dir = runDir(o);
@@ -45,11 +45,12 @@ const scrub = (s) => (ignore.has('grove')
     .replace(/\b(part of|closes|completes|delivers|for)\s+P-\d{1,5}\b[.,;:]?/gi, ' ').replace(/\bP-\d{1,5}\b[:.]?/gi, ' ')
   : s);
 
+const inWindow = (p) => p.merged >= cfg.start && p.merged <= cfg.end;
 let depBots = 0;
 const routine = new Set(routineBots(raw.filter((p) => !isUpdater(p.author, p.head)), extraAgents));
 const prs = [];
 for (const { tail, ...p } of raw) {
-  if (isUpdater(p.author, p.head) || routine.has(p.author?.login?.toLowerCase()) || isRelease(p)) { depBots++; continue; }
+  if (isUpdater(p.author, p.head) || routine.has(p.author?.login?.toLowerCase()) || isRelease(p)) { if (inWindow({ merged: p.mergedAt.slice(0, 10) })) depBots++; continue; }
   const landed = new Set(p.landed); // already on the main branch when this merged, so someone else's finished work
   prs.push({ ...p, commits: p.commits.filter((c) => !landed.has(c[0])), key: keyOf(p), merged: p.mergedAt.slice(0, 10), title: scrub(p.title).replace(/\s+/g, ' ').trim() || p.title, body: scrub(p.body),
     head: ignore.has('grove') ? p.head.replace(/(^|[/_-])p-?\d{1,5}(?=[/_-]|$)/gi, '$1').replace(/-{2,}/g, '-').replace(/\/-/g, '/').replace(/-$/, '') : p.head });
@@ -80,8 +81,9 @@ for (const p of prs) {
     for (const d of p.commits) if (same.has(copied(d)) && !originals.has(d[0])) holder.set(d[0], from);
   }
 }
-
-const inWindow = (p) => p.merged >= cfg.start && p.merged <= cfg.end;
+// A release branch gets finished work copied onto it, which is counted already in the pull request it came from, so each copy stays with that one.
+const cameFrom = new Map(cfg.repos.map((r) => [r, copiesIn(raw.filter((q) => q.repo === r))]));
+for (const p of prs) for (const c of p.commits) { const from = cameFrom.get(p.repo)?.(c[1], p); if (from) holder.set(c[0], from); }
 
 // ---- Credit. The pull request's owner is the person who wrote most of it, or who opened or merged what an agent wrote.
 const credit = { 'the commits name a person': 0, 'an agent wrote it and a co-author is named': 0, 'an agent wrote it for the person who opened it': 0, 'an agent wrote it, credited to whoever merged': 0, 'an agent wrote and merged it': 0, 'no person found': 0 };
@@ -90,6 +92,9 @@ const dayHours = new Map(); // builder and day -> the clock hours that hold a co
 const hourOf = (iso) => new Date(iso).toISOString().slice(0, 13); // for an agent's own hours, below
 for (const p of prs) {
   const own = p.commits.filter((c) => holder.get(c[0]) === p && !/^Merge (branch|pull request|remote-tracking)/.test(c[1]));
+  // How much of it is its own work. Its files show everything it holds, so its lines are counted by this share, or work that landed elsewhere would be counted twice.
+  const held = p.commits.filter((c) => !/^Merge (branch|pull request|remote-tracking)/.test(c[1])).length + (p.landed?.length ? Math.max(p.landed.length, p.commitCount - p.commits.length) : 0);
+  p.mine = held ? +(own.length / held).toFixed(3) : 1;
   p.rollup = own.length === 0 && (p.commits.length > 0 || p.landed?.length > 0);
   // Pressing "Update branch" on an agent's pull request adds a merge under the person's name. They wrote none of it.
   const written = p.commits.filter((c) => !/^Merge (branch|pull request|remote-tracking)/.test(c[1]));
@@ -279,7 +284,7 @@ writeFileSync(join(dir, 'tickets.txt'), wanted.join('\n') + (wanted.length ? '\n
 const out = {};
 for (const p of prs) {
   out[p.key] = { key: p.key, repo: cfg.repos.indexOf(p.repo), number: p.number, title: cleanTitle(p.title), merged: p.merged, mergedAt: p.mergedAt, period: period(p.merged), planned: Boolean(p.ticket || p.project), context: p.context || '',
-    owner: p.owner ? bid(p.owner) : p.agentOnly ? AGENT_OWNED : null, byAgent: p.byAgent, rollup: p.rollup, days: +p.days.toFixed(4), agentHours: p.agentHours || 0, withAgent: Boolean(p.withAgent), group: p.group || null, lines: lines(p), merge: p.merge, mergeParents: p.mergeParents,
+    owner: p.owner ? bid(p.owner) : p.agentOnly ? AGENT_OWNED : null, byAgent: p.byAgent, rollup: p.rollup, days: +p.days.toFixed(4), agentHours: p.agentHours || 0, withAgent: Boolean(p.withAgent), group: p.group || null, lines: lines(p), ...(p.mine < 1 && { mine: p.mine }), merge: p.merge, mergeParents: p.mergeParents,
     oids: p.commits.map((c) => c[0]), heads: p.commits.map((c) => c[1]) };
 }
 if (!contrib.length) fail('no pull request in the window has a commit under a person\'s name, so there is no builder time to count. The kit reads time from people\'s own commits; where an agent account makes every commit, it has nothing to go on.');

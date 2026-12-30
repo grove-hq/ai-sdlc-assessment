@@ -225,15 +225,16 @@ The highest rates teams have published are shown to say how far others have got:
 1. What merged.
 2. How many pull requests the same lines would have made at your first report's average size.
 
-Output, its score and the pull requests in the headline use the lower of the two. When they are 10% or more apart, the page says so in one line: "50 merged, equal to 10 in your first report".
+Output, its score and the pull requests in the headline use the lower of the two. When they are 10% or more apart, the page underlines the count, and says why when you hover over it or tap it: "50 merged, equal to 10 in your first report". The same is under Output when you open it.
 
 - **The first report is always the one compared with**, not the one before, so small steps can't add up unseen. New work on each bet goes by that bet's own average, once it has 10 or more pull requests.
-- **One file adds up to 400 lines in 30 days**, however many pull requests touch it, and generated files add none. In the seven projects we tried, that keeps 83% or more of the code. Only the first 100 files of a pull request are downloaded, and the rest are taken to be like them.
+- **One file adds up to 400 lines in 30 days**, however many pull requests touch it, so one huge file can't set the average. In three open-source projects we checked, that keeps 77% or more of the code.
+- **Some lines aren't counted:** generated files, translation files, and files that only lost code that month. One pull request that clears out an old app would otherwise outweigh months of building.
 - **Bigger pull requests don't raise it.** If yours grew, what merged is the lower count, and it stands.
 - **Lines aren't effort.** A small fix can be as much work as a big change, so the page never says the team did less. A small team's average can also move by 15% or more by chance.
 - **Other repositories start it again.** An average from one set of repositories says little about another.
 
-With fewer than three people who each built a third or more of full time, the page gives no figure per builder, because it would be one or two people's own.
+With fewer than three people who each built a third or more of full time, the page gives no figure per builder, because it would be one or two people's own. Each month is held to the same rule on its own page.
 
 ### Rework
 

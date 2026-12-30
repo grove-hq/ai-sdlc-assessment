@@ -4,7 +4,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { args, fail, nice, readJson, runDir, writeJson } from './lib.mjs';
-import { linesOf, sizeOf } from './size.mjs';
+import { SIZE_V, linesOf, sizeOf } from './size.mjs';
 import { isJudged } from './stages.mjs';
 
 const o = args(), dir = runDir(o), prev = join(dir, 'previous'), KEEP = ['areas.json', 'ideal.json', 'strategy.md', 'numbers.json', 'story.json', 'report.html', 'size.json', 'config.json', 'prepared.json', 'prs.jsonl'];
@@ -37,16 +37,18 @@ else if (found && !begun) {
 
 // The first report's own size, which every report since has carried forward.
 const kept = json(prev, 'size.json');
-if (kept) done(kept);
+if (kept?.v === SIZE_V) done(kept);
 const page = has(prev, 'report.html') ? pageOf(join(prev, 'report.html')) : null;
-if (page?.size) { writeJson(join(prev, 'size.json'), page.size); done(page.size); }
+if (page?.size?.v === SIZE_V) { writeJson(join(prev, 'size.json'), page.size); done(page.size); }
 // A report from before sizes were kept: from what it saved, as long as that is still the same download.
 const N = json(prev, 'numbers.json'), P = json(prev, 'prepared.json'), M = N?.meta;
 if (P && has(prev, 'prs.jsonl') && (!M || (M.start === P.config.start && M.end === P.config.end))) {
   const raw = new Map(readFileSync(join(prev, 'prs.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => { const p = JSON.parse(l); return [`${p.repo}#${p.number}`, p]; }));
   const cfg = P.config, sorted = new Map((N?.rows || []).map((r) => [r[0], r]));
-  const rows = Object.values(P.prs).filter((p) => (N ? sorted.has(p.key) : p.period != null && p.period >= 0 && !p.rollup && p.owner)).map((p) => ({ key: p.key, merged: p.merged, raw: raw.get(`${cfg.repos[p.repo]}#${p.number}`), kind: sorted.get(p.key)?.[4], col: sorted.get(p.key)?.[3] })).filter((r) => r.raw);
-  if (rows.length) {
+  const rows = Object.values(P.prs).filter((p) => (N ? sorted.has(p.key) : p.period != null && p.period >= 0 && !p.rollup && p.owner)).map((p) => ({ key: p.key, merged: p.merged, mine: p.mine, raw: raw.get(`${cfg.repos[p.repo]}#${p.number}`), kind: sorted.get(p.key)?.[4], col: sorted.get(p.key)?.[3] })).filter((r) => r.raw);
+  // An older kit stopped at the first 100 files of each. Guessing the rest here and reading them all in the new report would compare two different counts, so that report is downloaded again.
+  const partly = rows.some(({ raw: r }) => r.files.length === 100 && !r.cut && r.files.reduce((s, f) => s + f[1] + f[2], 0) < r.additions + r.deletions);
+  if (rows.length && !partly) {
     const s = sizeOf({ rows, lines: linesOf(rows, cfg.start), judged: rows.filter((r) => isJudged(r, r.raw, cfg.end)), bets: N?.bets || [], cfg });
     writeJson(join(prev, 'size.json'), s); done(s, N ? 'That report didn\u2019t keep the size, so it was worked out from the pull requests it saved.' : 'That report didn\u2019t keep the size, so it was worked out from GitHub for the same dates.');
   }

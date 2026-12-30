@@ -41,7 +41,7 @@ Place each piece by what it was for, never by what it does to the total. Don't s
 
 A few jobs run over many pull requests and end with the product doing much what it did before: moving to another payments provider, a new version of a service, a rebuilt query engine, a new framework. Read one row at a time, each step can look like new work, upkeep or an investment, so one job can move the whole report. Settle its kind once, here, for all of its rows.
 
-Look in `sample.txt` for every move, migration, replacement or rebuild with five pull requests or more. Read a few of its pull requests, the first and the last included. List it under `jobs` in `areas.json`, with an `id` in short capitals, what `rows` belong to it, and the `kind` of the first line that fits what the whole job is for:
+Look for every move, migration, replacement or rebuild with five pull requests or more. `sample.txt` holds only 120 titles spread over the time, so search the titles in `batches/` as well. Read a few of its pull requests, the first and the last included. List it under `jobs` in `areas.json`, with an `id` in short capitals, what `rows` belong to it, and the `kind` of the first line that fits what the whole job is for:
 
 1. `keep`: something outside the team forced it, and a pull request or the founder says so. The old service is closing, support ends, a contract or a law changed.
 2. `new`: when it ends, the people who use the product can do something they couldn't, or it is faster, more reliable or more secure for them, and a pull request says which. An aim it states counts, even when that part isn't built yet.

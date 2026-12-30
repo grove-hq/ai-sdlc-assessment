@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { args, fail, isDocs, isGenerated, need, pool, readJson, runDir, sh } from './lib.mjs';
-import { clickupIn, linkedPlan, pagesIn, readSaved, shown } from './links.mjs';
+import { clickupIn, leftOut, linkedPlan, pagesIn, readSaved, shown } from './links.mjs';
 import { isRecord, recordFor, recordsIn } from './records.mjs';
 import { LEAST, PLAN_LINES, RECORD, readPlans } from './stages.mjs';
 
@@ -204,8 +204,7 @@ const index = picked.map((x, i) => {
   // A description that names no plan was written about finished work, so it can't show that anything was settled first, and it isn't read.
   const before = x.texts.filter((t) => RANK.includes(t.from) && t.text.length > 40), after = x.texts.filter((t) => t.from === 'after' && t.text);
   const records = x.texts.filter((t) => t.from === 'record'), above = x.texts.filter((t) => t.from === 'above' && t.text), show = (before.length ? before : x.plan && !x.late ? after : []).slice(0, 6), from = before.length ? RANK.find((f) => before.some((t) => t.from === f)) : show.length ? 'named' : 'none';
-  // The plan is somewhere nobody here could open: the ticket itself, or a page it hands the spec to. Counting that as missing would blame the team for the report's own blind spot.
-  const shut = x.unopened && !before.length ? 'plan' : x.pages.some((p) => p.closed && p.from === 'plan') ? 'page' : x.plan && !x.late && !before.length && after.every((t) => t.text.length <= 40) ? 'plan' : null;
+  const shut = leftOut(x, before.length > 0, Math.max(0, ...after.map((t) => t.text.length)));
   if (show.length) writeFileSync(join(out, `${String(x.n).padStart(3, '0')}.md`), [`=== The work, by its pull requests' titles ===\n\n${x.prs.slice(0, 8).map((p) => p.r.title).join('\n')}`, ...[...above.slice(0, 6), ...show, ...records].map((t) => `=== ${t.head} ===\n\n${cut(t.text, x.n)}`)].join('\n\n') + '\n');
   return { n: x.n, plan: x.plan, from, ...(shut && { shut }), above: above.length > 0, ...(records.length && { records: records.length }), after: from === 'none' && (x.late || after.length > 0), edited: !!x.edited, began: x.began.slice(0, 10), at: x.began, day: x.day, lines: x.lines, prs: x.prs.map((p) => p.key) };
 });
@@ -222,7 +221,7 @@ if (long.length) console.log(`NOTE: a text ran past ${ROOM} characters and was c
 if (lookup.length) console.log(`LOOKUP: ${lookup.length} plans are named in a tracker. Where the founder said you may, save each as tracker-plans/<NAME>.md the way guide/run.md says, then run this again:\n  ${lookup.join('\n  ')}`);
 if (climbs.length) console.log(`ABOVE: ${climbs.length} saved plans don't say what they belong to. Go up from each one to the top, and save all of it as tracker-plans/<NAME>.above.md. When nothing sits above one, put "Above: none" on the first line of its own file. Then run this again: ${climbs.join(', ')}`);
 if (pages.length) console.log(`PAGES: ${pages.length} pages are linked from plans. Save each as tracker-plans/<NAME>.md the way guide/run.md says, then run this again:\n  ${pages.join('\n  ')}`);
-if (shut) console.log(`LEFT OUT: ${shut} pieces whose plan is somewhere you couldn't open. They don't count for or against the team. Tell the founder which tool to connect or say yes to.`);
+if (shut) console.log(`LEFT OUT: ${shut} pieces whose plan you haven't opened. They don't count for or against the team. ${lookup.length || pages.length ? 'Any you save from the lists above come back in when you run this again. For the rest, tell' : 'Tell'} the founder which tool to connect or say yes to.`);
 if (toRead.length * 2 < index.length - shut && !told.size) console.log(`ASK: a plan was found for only ${toRead.length} of ${index.length - shut} pieces of new work. Ask the founder where plans are kept, the way guide/run.md says.`);
 if (toRead.length) console.log(`${topped} of the ${toRead.length} files to read start with something above the plan.`);
 if (!toRead.length) { console.log(`OK: no plan from before a build could be found, so there is nothing to read. Leave plans-read.tsv empty: ${join(dir, 'plans-read.tsv')}.`); writeFileSync(join(dir, 'plans-read.tsv'), ''); } else console.log(`OK: wrote ${out}. Read them against guide/plans.md, write plans-read.tsv, and run numbers.mjs again.`);

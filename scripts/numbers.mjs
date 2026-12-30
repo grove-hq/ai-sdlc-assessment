@@ -8,7 +8,7 @@ import { toRead } from './fixes.mjs';
 import { saysSlow, waitHealth, waits } from './waits.mjs';
 import { EASING, evidence, sentence } from './causes.mjs';
 import { isJudged, readClear, readRepairs, LINE, lineFor, measure, readPlans } from './stages.mjs';
-import { APART, counted as countAt, linesOf, sameRepos, sizeOf, unitOf } from './size.mjs';
+import { APART, SIZE_V, counted as countAt, linesOf, sameRepos, sizeOf, unitOf } from './size.mjs';
 
 const o = args();
 const dir = runDir(o);
@@ -184,10 +184,10 @@ pieces.sort((x, y) => y.days - x.days);
 // ---- How big the pull requests are, against the ones in the team's first report. size.mjs has the rule.
 const saved = new Map(readFileSync(need(join(dir, 'prs.jsonl'), 'Run fetch.mjs first.'), 'utf8').split('\n').filter(Boolean).map((l) => { const p = JSON.parse(l); return [`${p.repo}#${p.number}`, p]; }));
 const rawOf = (key) => saved.get(`${cfg.repos[P.prs[key].repo]}#${P.prs[key].number}`);
-const wasAt = join(dir, 'previous', 'size.json'), was = existsSync(wasAt) ? readJson(wasAt) : null;
+const wasAt = join(dir, 'previous', 'size.json'), kept = existsSync(wasAt) ? readJson(wasAt) : null, was = kept?.v === SIZE_V ? kept : null;
 // Two sets of repositories don't share an average, so a report on others starts the count again.
 const first = was && sameRepos(was.repos, cfg.repos) ? was : null;
-const sized = rows.map((r) => ({ ...r, raw: rawOf(r.key) })).filter((r) => r.raw), codeOf = linesOf(sized, cfg.start, first?.cap);
+const sized = rows.map((r) => ({ ...r, raw: rawOf(r.key), mine: P.prs[r.key].mine })).filter((r) => r.raw), codeOf = linesOf(sized, cfg.start, first?.cap);
 const own = sizeOf({ rows, lines: codeOf, judged: sized.filter((r) => reworkOn && isJudged(r, r.raw, cfg.end)), bets: A.bets, cfg });
 writeJson(join(dir, 'size.json'), first || own);
 /** How many of these count: all of them in a first report, and never more than the same code would make at the first report's size in a later one. */
@@ -212,6 +212,8 @@ const fte = (a, b) => pct(Math.min(worked.size, [...worked].reduce((s, [who, l])
 const people = worked.size;
 // How many of them built a real part of full time. With fewer than a few, a figure per builder is one person's number.
 const regulars = [...inWindow.values()].filter((h) => h >= fullTime * STEADY.of).length;
+// The same test for each period, whose own page would otherwise give one or two people's number away.
+const regularsIn = P.periods.map((p) => [...worked.values()].filter((l) => between(l, p.start, p.end) >= (fullTime * STEADY.of * (diffDays(p.start, p.end) + 1)) / cfg.days).length);
 // The period a week's middle falls in, whose size it goes by: one week holds too few to have an average of its own.
 const midPeriod = (wk) => { const d = addDays(wk, 3), i = P.periods.findIndex((p) => d >= p.start && d <= p.end); return i >= 0 ? i : d < cfg.start ? 0 : 2; };
 for (let wk = monday(cfg.start); wk <= cfg.end; wk = addDays(wk, 7)) {
@@ -450,7 +452,7 @@ const parts = before?.areas ? (() => { const now = new Set(partsOf(A).map(([id])
 // The big moves and rebuilds settled as a whole, with what each came to.
 const settled = [...jobs].map(([id, j]) => { const mine = rows.filter((r) => labels.get(r.key).job === id); return { name: j.name, kind: LABEL_KINDS[j.kind], because: j.because, prs: mine.length, share: pct((100 * sum(mine)) / total) }; });
 const saysJob = (j) => `${j.name}: ${j.prs} pull request${j.prs === 1 ? '' : 's'}, ${Math.round(j.share)}% of builder time, all counted as ${KINDS[j.kind].toLowerCase()}`;
-const meta = { ...(settled.length && { jobs: settled }), parts, agreement, judged, repos: cfg.repos, madeUp: cfg.madeUp || undefined, start: cfg.start, end: cfg.end, days: cfg.days, span, lookback: RECENT_DAYS, periods: P.periods.map((p) => p.label), prs: rows.length, builders: shipped.overall.builders, people, steady: regulars, reviewed: waiting ? pct((100 * waiting.reviewed) / rows.length) : null, onBets, builderDays: pct(total), rework: reworkOn, byProject, tickets: Math.round((100 * rows.filter((r) => r.planned).length) / rows.length), ignored: P.ignored, left: { depBots: P.counts.depBots, rollups: P.counts.rollups, noPerson: P.counts.noPerson }, byAgent: P.counts.byAgent, answered: answered.size };
+const meta = { ...(settled.length && { jobs: settled }), parts, agreement, judged, repos: cfg.repos, madeUp: cfg.madeUp || undefined, start: cfg.start, end: cfg.end, days: cfg.days, span, lookback: RECENT_DAYS, periods: P.periods.map((p) => p.label), prs: rows.length, builders: shipped.overall.builders, people, steady: regulars, steadyBy: regularsIn, reviewed: waiting ? pct((100 * waiting.reviewed) / rows.length) : null, onBets, builderDays: pct(total), rework: reworkOn, byProject, tickets: Math.round((100 * rows.filter((r) => r.planned).length) / rows.length), ignored: P.ignored, left: { depBots: P.counts.depBots, rollups: P.counts.rollups, noPerson: P.counts.noPerson }, byAgent: P.counts.byAgent, answered: answered.size };
 // What replaced what: for the rework that counts, whose recent lines went, biggest first. Work the tracker ties to a project goes by the
 // project's name, and the rest by the pull request's title, so the list reads the same with a tracker or without one.
 if (rewritten) {
@@ -485,7 +487,7 @@ const limits = B.waits?.limits;
 const MAIN = mainPage(meta, waiting), some = (n, one, many) => (n === 1 ? `one ${one}` : `${n} ${many}`);
 const row = (x, name) => `| ${x.id} | ${x.name} | ${show('share', x.share)} (${show('lo', x.lo)}–${show('hi', x.hi)}) | ${x.p.map((v) => show('p1', v)).join(' → ')} | ${Math.abs(x.p[2] - x.p[0]) < 5 ? 'under 5 points' : x.confidence === 'noise' ? 'too noisy to call' : x.confidence}${name === 'col' && sorted.includes(x.id) ? ', rests on your sorting' : ''} | {{${name}.${x.id}.share}} |`;
 // The stages as the page will score them, with the finding to name on a card about each.
-const LINED = !N.line || !B.stages?.some((x) => x.id === stage) ? ['- Not scored yet: the company\'s stage is missing from ideal.json.'] : (() => { const at = lineFor(N.line, { B, stage, on: { merges: MAIN.merges, review: MAIN.waits, times: Boolean(waiting), rework: Boolean(reworkOn) }, bets: null, goal: null })[0];
+const LINED = !N.line || !B.stages?.some((x) => x.id === stage) ? ['- Not scored yet: the company\'s stage is missing from ideal.json.'] : (() => { const at = lineFor(N.line, { B, stage, on: { merges: MAIN.merges, mergesBy: MAIN.mergesBy, review: MAIN.waits, times: Boolean(waiting), rework: Boolean(reworkOn) }, bets: null, goal: null })[0];
   return at.stages.map((x) => `- ${LINE.find((y) => y.id === x.id).name}: ${x.label}. ${x.big === '\u2013' ? x.why : `${x.big} ${x.unit}.`}${at.start?.id === x.id ? ` **${at.start.mark === 'Next' ? 'Next' : 'Lowest score'}.**` : ''}${x.id === 'out' ? ' Finding: `room`.' : x.id === 'review' ? (x.slow ? ` Finding: \`wait.${x.slow}\`.` : x.way === 'ai' && x.k !== 'great' ? ' Finding: `stage.review`.' : '') : ['none', 'great'].includes(x.k) ? '' : ` Finding: \`stage.${x.id}\`.`}`); })();
 const md = [
   `# Numbers: ${cfg.repos.length > 3 ? `${cfg.repos.length} repositories` : cfg.repos.join(', ')}, ${cfg.start} to ${cfg.end}`,

@@ -54,6 +54,15 @@ export const linkedPlan = (text, ignore = new Set()) => ticketsIn(text).find((l)
 export const clickupIn = (text) => { const m = (text || '').match(/(?<![\w-])CU-((?=[a-z0-9]*\d)[a-z0-9]{6,})(?![a-z0-9])/i); return m ? `CU-${up(m[1])}` : null; };
 
 /**
+ * Whether a piece of new work is left out because its plan is somewhere nobody here opened: "plan" for the ticket itself, "page" for one it hands the spec to, or null.
+ * One the founder never said yes to counts the same as one that wouldn't open. Marking either as missing would blame the team for the report's own blind spot.
+ * before: whether anything written before the build could be read. after: how long the longest description from after it is.
+ */
+export const leftOut = (x, before, after) => (!before && x.plan && !x.late && (x.unopened || !x.asked) ? 'plan'
+  : (x.pages || []).some((p) => p.from === 'plan' && (p.closed || p.missing)) ? 'page'
+    : x.plan && !x.late && !before && after <= 40 ? 'plan' : null);
+
+/**
  * What the agent saved for a plan. The first lines can say what became of it:
  * "Edited: DATE" when it changed later, "Written: TIME" when it was first written, "Not opened: why", "Not a plan: why", and "Above: none" when nothing sits above it.
  */
