@@ -21,12 +21,12 @@ const saysShort = (bets, brief) => {
  * alone: how many of `fresh` agents wrote with no person committing. They took none of anyone's time, so they count now and no step multiplies them.
  * merged: everything the team merged, and `apart` how much of that agents wrote with no person committing. weeks: how long the window is. fresh: new work's share of builder time, and freshGoal the least it should be.
  * back: the share of new work that needed a fix, out of `judged`. rate: merged per builder a week without what agents wrote alone, and `shown` whether the page may show it.
- * clear: what clearPlans says. rules: `value` in benchmarks.json.
+ * clear: what clearPlans says. slow: reviews are over their target, so more can't merge until they speed up. rules: `value` in benchmarks.json.
  * plain: how many pull requests of new work merged in all. It is what counts when there are no bets, because nobody has said then what is worth more.
  * With no bets, or a bet with no share expected of it, the split adds nothing and `open` says what is missing. New work can still add to Strategy.
  * Null when too little merged to say anything about. `note` is then told why, for the agent to pass on.
  */
-export function valueOf({ bets, merged, apart = 0, weeks, fresh, freshGoal, back, judged, rate, shown, clear, plain = 0, rules, note = () => {} }) {
+export function valueOf({ bets, merged, apart = 0, weeks, fresh, freshGoal, back, judged, rate, shown, clear, slow = false, plain = 0, rules, note = () => {} }) {
   const { step, speed, pace, hold, least, judge, steady } = rules, cap = (x, most = step) => Math.min(most, up(x));
   if (!(weeks > 0)) return null;
   const open = !bets.length ? 'bets' : bets.some((b) => b.want == null) ? 'split' : null;
@@ -51,7 +51,7 @@ export function valueOf({ bets, merged, apart = 0, weeks, fresh, freshGoal, back
   if ((times < steady || n[3] === n[0]) && (open || !shown || !rate || !read)) return note('What it could measure left too little to gain, and it could not measure everything.'), null;
   if (times < steady || n[3] === n[0]) return { now: n[0], to: n[0], all, open, parts: [], say: [`You already ship all the ${what} this report can see in your team.`, `${counted}.`] };
   const plans = clear === false && more > 1.02;
-  const how = plans ? 'Write clearer plans, so more can run at once.' : 'Have each builder run more at once.';
+  const how = plans ? `Write clearer plans${slow ? ' and speed up reviews' : ''}, so more can run at once.` : slow ? 'Speed up reviews, so each builder can run more at once.' : 'Have each builder run more at once.';
   // Both say what the time should go on: the bets, and new work over everything else. They are one box.
   const short = n[1] > n[0], low = n[2] > n[1], toNew = `New work got ${Math.round(fresh)}% of time. Aim for ${Math.round(fresh * planning)}%.`;
   const parts = [

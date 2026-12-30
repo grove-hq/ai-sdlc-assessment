@@ -43,7 +43,7 @@ When `why` on a `repeat` card names a fault, give the day it was last fixed, as 
 
 ### How the page orders them
 
-The biggest gains come first. The page marks "Start here" on the card with the highest impact label, and the lowest score settles a tie. The rest follow by High, Medium and Low impact, the biggest first in each, whichever part of the report they are about. High, Medium and Low mean the same size everywhere. What has no size, such as plans nobody could find, comes under "Worth checking", and habits worth adding come last. More agents at once never leads while review is Poor, because they would only add to the queue.
+The biggest gains come first. The page marks "Start here" on the card with the highest impact label, and the lowest score settles a tie. The rest follow by High, Medium and Low impact, the biggest first in each, whichever part of the report they are about. High, Medium and Low mean the same size everywhere. What has no size, such as plans nobody could find, comes under "Worth checking", and habits worth adding come last. Finish before you start: while Review speed is over its target, the action on reviews comes before more work at once, which is never the place to start. The same goes while Test quality is Poor. Between two delivery actions as big as each other, the one closest to merged goes first.
 
 Each card says who can act on it: Product, for a choice about what to build or plan, or Engineering, for one that needs somebody who works in the code. When you hand the report over, point a founder who doesn't write code to the Product ones, and say who the others are for.
 
@@ -74,7 +74,7 @@ Every report gives the same advice for the same finding. The title, the ask unde
 | `stage.ready` | Fixes and upkeep furthest over their target: Fixes and upkeep take more time than usual. Platform work: Platform work takes more time than usual. Rework: New code in {part} is soon replaced. Nothing else over its target: New work gets less time than usual for a company your size. Over the top of the range: Almost all the time goes on new work |
 | `stage.plan` | One missing answer explains many of the unclear plans: Make every plan say {gap}. No single one does: Many plans leave something out. Most of what lacked a clear plan had none we could find: Some new work has no plan we could find. Plans were opened for under half: We couldn’t find a plan for most new work |
 | `stage.stock` | Too few: Few plans are ready to build. Too many, in two of the last three weeks: More plans are ready than you can build soon |
-| `stage.par`, `room` without `about` | Little is in progress at once. Review is Poor: Reviews are slow, and little is in progress at once |
+| `stage.par`, `room` without `about` | Little is in progress at once. Review is Poor, or Fair and getting slower: Reviews are slow, and little is in progress at once |
 | `stage.build` | A quarter of builds take over {hours} hours to be ready. Big ones take twice as long: Big changes take far longer to build |
 | `stage.test` | New work often needs a fix after it merges |
 | `stage.review`, only where AI is the only reviewer | Finished work is slow to merge |

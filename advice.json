@@ -1094,6 +1094,14 @@
     "list the plans that were ready on those days and not started."
    ],
    [
+    "Builders wait for reviews",
+    "Nothing new starts until the last project is reviewed.",
+    "pile",
+    null,
+    "",
+    "see what each builder started while a review was open."
+   ],
+   [
     "Two projects would clash",
     "They touch the same files, or share one running copy.",
     "clash",
@@ -1267,7 +1275,7 @@
   "look": "Take ten pull requests that waited longest for review. Check what their builders started or merged while waiting, and how many people reviewed. Say whether slow reviews are holding back new work.",
   "do": {
    "text": "Your agent checks each cause. If it can confirm one, it proposes one change.",
-   "yes": "read “Bottleneck 2: Parallelism is the new norm” on https://grovehq.com/blog/software-factory.md, then show me the setup before you build it."
+   "yes": "read “Bottleneck 3: PR review” on https://grovehq.com/blog/software-factory.md, then show me the setup before you build it."
   }
  },
  "slow": {
@@ -3280,7 +3288,7 @@
    ]
   },
   "parallel": {
-   "when": "Little is going at once, reviews keep up, and on most building days nothing overlapped.",
+   "when": "Little is going at once, reviews aren’t backed up, and on most building days nothing overlapped.",
    "sees": "problem",
    "title": "Little is in progress at once",
    "ask": "Each builder worked on {n} pull requests in a day, and the target is {target}. Have your agent find out why.",
@@ -3355,7 +3363,7 @@
    ]
   },
   "parallellater": {
-   "when": "Little is going at once, and reviews are Poor, so more would only add to the queue.",
+   "when": "Little is going at once, and reviews are Poor, or over target and getting slower, so more could add to the queue.",
    "sees": "problem",
    "title": "Reviews are slow, and little is in progress at once",
    "ask": "Have your agent look at the reviews first. Starting more work now could add to the queue.",

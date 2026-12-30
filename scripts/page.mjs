@@ -9,6 +9,7 @@ import { evidence, ranked, subjectOf } from './causes.mjs';
 import { clearPlans, valueOf } from './value.mjs';
 import { heading, PROJECT, SIZES, saysTime, saysWork, LINE, SPARE, levelsOf, lineFor, plansLost, readClear, readRepairs, saysStart, slipped, stageFindings, shownStages } from './stages.mjs';
 import { COUNTED, HOLDS, KINDS, kindShares, against, ideals, RESERVED, REVIEWED, STEADY, args, benchmarks, changes, diffDays, failAll, mainPage, need, nice, pct, readJson, rewrittenIs, rewrittenState, addDays, JUDGED_LINES, JUDGED_TIME, kindIs, saysHours, runDir, show, strategyCheck, teammates, said } from './lib.mjs';
+import { finishFirst, holdsMore, reviewsAre } from './order.mjs';
 
 const o = args();
 const dir = runDir(o);
@@ -138,11 +139,15 @@ const gapOf = (() => { const l = (readClear(dir, M.end).items || []).filter((x) 
 const noneWritten = ((R) => !!R && (R.from[2] + R.from[3]) * 2 >= R.n - Math.round((R.share * R.n) / 100))(N.line.all.read), planGap = !noneWritten && gapOf ? GAPS[gapOf.i] : '';
 const steps = Object.fromEntries((S.fit || []).map((x) => [x.bet, (x.steps || []).map((y) => y.state)]));
 const shortOf = (id) => { const want = wanted(id); return want === null ? 'thin' : steps[id]?.length && steps[id].every((x) => x === 'done') ? 'next' : column[id].gate ? 'mustdo' : 'less'; };
+// How reviews stand and what more work at once has to wait for. The whole page follows this one answer.
+const DELIVERY = (() => { const R = scored.review, now = line.at(-1).stages.find((x) => x.id === 'review'), late = N.line.p?.[2]?.behind?.review?.slow, eased = ['bad', 'near'].includes(R.k) && !!now?.k && !['bad', 'near'].includes(now.k) && !!now.big && late * 2 <= N.line.all.behind?.review?.slow ? now : null;
+  const p = R.way === 'ai' ? [0, 1, 2].map((i) => N.line.p[i]?.whole) : N.waiting?.stages?.find((x) => x.id === R.slow)?.p;
+  const reviews = reviewsAre({ k: R.k, eased, p: p || [], pile: !!finding.pile }); return { eased, reviews, holds: holdsMore(reviews, scored.test.k) }; })();
 // Which card a finding gets. Most name a problem and leave its cause to be found, because the numbers show what happened and seldom why.
 const actionFor = (f, c) => {
   if (c.auto) return c.auto;
   if (!f) return 'claim';
-  if (f.id === 'stage.par') return scored.review.k === 'bad' ? 'parallellater' : 'parallel';
+  if (f.id === 'stage.par') return DELIVERY.reviews === 'backed' ? 'parallellater' : 'parallel';
   if (f.id === 'stage.ready') return readyKey();
   if (f.id === 'stage.stock') return scored.stock.over ? 'waiting' : 'runout';
   const t = topic(f);
@@ -151,7 +156,7 @@ const actionFor = (f, c) => {
   if (t === 'untested') return 'late';
   if (t === 'planless') return N.line.all.read.from[0] * 2 < N.line.all.read.n ? 'findplans' : noneWritten ? 'planless' : planGap ? 'plangap' : 'gaps';
   if (t === 'short') return f.type === 'shrank' && !(f.on === 'col' && wanted(f.subject) !== null && judgeIt(column[f.subject], wanted(f.subject)) === 'low') ? 'fell' : shortOf(f.subject);
-  if (t === 'room') return c.about ? shortOf(c.about) : scored.review.k === 'bad' ? 'parallellater' : 'parallel';
+  if (t === 'room') return c.about ? shortOf(c.about) : DELIVERY.reviews === 'backed' ? 'parallellater' : 'parallel';
   // Already easing by itself: the card asks for a check next month, and no more.
   if (t === 'repeat') return EV[f.id]?.settling ? 'settled' : 'repeat';
   if (t === 'unplaced') return EV[subjectOf(f, t, c.about)]?.stopped ? 'stopped' : c.paused ? 'paused' : 'unplaced';
@@ -379,10 +384,10 @@ const value = valueOf({ note: (t) => { noValue = t; },
   plain: N.rows.filter((r) => r[4] === 'new').length, bets: !hasBets ? [] : N.columns.filter((c) => !RESERVED[c.id]).map((c) => ({ share: c.share, want: wanted(c.id), name: c.name, ...newOn((r) => r[3] === c.id) })),
   merged: M.prs, apart: N.rows.filter(byAgent).length, weeks: M.days / 7, fresh: N.line.all.fresh, freshGoal: levelsOf(BM, AT).fresh[1], back: N.line.all.back, judged: M.rework ? N.line.all.judged : 0,
   // Where agents ship a lot alone, what they merge shows how much the team already runs at once.
-  rate: N.shipped.overall.perBuilderWeek, shown: MAIN.merges, clear: clearPlans(scored.plan.k, plansLost(N.line.all.read)), rules: BM.value });
-// Most of what the headline says could be added can be each builder getting more merged, while every stage of delivery is on target. No other action covers that, so this one does. More work never helps while reviews are Poor.
+  rate: N.shipped.overall.perBuilderWeek, shown: MAIN.merges, clear: clearPlans(scored.plan.k, plansLost(N.line.all.read)), slow: DELIVERY.reviews !== 'fine', rules: BM.value });
+// Most of what the headline says could be added can be each builder getting more merged, while every stage of delivery is on target. No other action covers that, so this one does. More work waits while reviews are over their target.
 { const went = N.line.pace, fell = went?.to === 'down', rate = pct(N.shipped.overall.perBuilderWeek), aim = Math.round(rate * value?.more), taken = ['room', 'pile', 'stage.par'].some((id) => written.has(id) || extra.some((c) => c.finding === id));
-  if (value?.more >= 1.1 && scored.review.k !== 'bad' && !taken) {
+  if (value?.more >= 1.1 && !DELIVERY.holds && !taken) {
     finding.more = { id: 'more', type: 'more', on: 'more', subject: 'par', text: `Each builder merges ${pct(N.shipped.overall.perBuilderWeek)} pull requests a week. The headline counts on ${Math.round(100 * (value.more - 1))}% more.`, prs: N.rows.filter((r) => P.prs[r[0]]?.period === 2 && r[4] === 'new').sort((a, b) => b[5] - a[5]).slice(0, 8).map((r) => r[0]) };
     // Nobody knows yet what holds the next one up, so the headline doesn’t say either.
     value.parts.at(-1)[2] = value.parts.at(-1)[2].replace(/^Write clearer plans, so more can run at once\./, 'Have each builder run more at once.');
@@ -596,7 +601,7 @@ const evenBet = theBets.reduce((s, c) => s + c.share, 0) / (theBets.length || 1)
 function lineImpact(c) {
   const f = c.f, T = N.line.all, id = f.subject, steps = { bad: 14, near: 10 }; // A step's gain has no size of its own, so it is never called High.
   if (['smaller', 'smallwait'].includes(c.auto) && DIG.test?.split) { const [a, b] = DIG.test.split; return [5, 'line', `${b.fixed} of the ${a.fixed + b.fixed} changes that needed a fix were over 400 lines.`]; }
-  if (f.on === 'wait') { const s = N.waiting.stages.find((x) => x.id === id); return [[0, 5, 14][waitOff(s)], 'line', waitOff(s) ? `Every pull request a person reviews goes through this. At the target, 3 in 4 take ${goalOf(f)} or less, not ${saysHours(s.slow)}.` : 'This step has no score under Room to grow.']; }
+  if (f.on === 'wait') { const s = N.waiting.stages.find((x) => x.id === id); return [[0, 10, 14][waitOff(s)], 'line', waitOff(s) ? `Every pull request a person reviews goes through this. At the target, 3 in 4 take ${goalOf(f)} or less, not ${saysHours(s.slow)}.` : 'This step has no score under Room to grow.']; }
   const to = nextLevel(id), k = f.stage.k, off = k === 'bad' || k === 'near';
   if (id === 'ready' && c.fills) { const can = Math.min(Math.max(0, to - r0(T.fresh)), Math.max(1, r0(OVER.by))); return [can, 'line', `Getting ${KIND_WORDS[OVER.id].toLowerCase()} to target would free about ${can}% of builder time. New work is ${to - r0(T.fresh)} points short of its range.`]; }
   if (id === 'ready' && c.key === 'toonew') return [r0(T.fresh) - to, 'line', `New work is ${r0(T.fresh) - to} points over the top of its range.`];
@@ -636,16 +641,20 @@ function impact(c) {
   return [['grew', 'shrank'].includes(f.type) ? moved : x.share, 'time'];
 }
 // Review that was slow over the whole window, and in the last period is fine and at least twice as fast: the action says so, and asks for a check before a change.
-{ const now = line.at(-1).stages.find((x) => x.id === 'review'); if (['bad', 'near'].includes(scored.review.k) && now && now.k && !['bad', 'near'].includes(now.k) && now.big && N.line.p?.[2]?.behind?.review?.slow * 2 <= DIG.review?.slow) for (const c of cards) if (c.kind === 'review') { c.eased = 1; c.why = `In the last ${M.span} days this was already ${now.label}: ${now.big.replace(' ', '\u00a0')} ${now.unit}. Check that it has held before you change anything.`; } }
-cards.forEach((c, i) => { [c.size, c.unit, c.gain] = impact(c); c.was = i;
+{ const now = DELIVERY.eased; if (now) for (const c of cards) if (c.kind === 'review') { c.eased = 1; c.why = `In the last ${M.span} days this was already ${now.label}: ${now.big.replace(' ', '\u00a0')} ${now.unit}. Check that it has held before you change anything.`; } }
+cards.forEach((c, i) => { [c.size, c.unit, c.gain] = impact(c); c.was = i; });
+// More work at once is never said to be worth more than the action it waits for, and its card says which comes first.
+{ const on = DELIVERY.holds, sizes = cards.filter((c) => c.kind === on && !c.habit).map((c) => c.size), first = on === 'review' ? 'Speed up reviews first, or finished work will wait longer.' : 'Bring fixes down first, or more work will mean more of them.';
+  if (on) for (const c of cards) if (c.kind === 'par' && !c.habit) { if (sizes.length) c.size = Math.min(c.size, Math.max(...sizes)); if (c.key !== 'parallellater') c.why = c.why ? `${c.why} ${first}` : first; } }
+cards.forEach((c, i) => {
   // What is already easing has little left to gain, however much time it took.
   if (['settled', 'stopped'].includes(c.key) || c.eased || (['less', 'thin', 'next'].includes(c.key) && seenFor(c.key, c.f, c.about)?.catching)) { c.full = c.size; c.moving = 1;
     // Held to a split, the size is already only what is left, so a gap that is still wide keeps it.
     if (c.f?.type !== 'ideal') c.size = Math.min(c.size, 4); } });
 // Where to start: the card that would change the most. Labels are compared, not sizes, because a stage and a share of builder time are not counted alike. Among cards with the same label the lowest score leads, then the largest.
-// With nothing over Low, the lowest score keeps it. More agents never lead while reviews are Poor, because they would only add to the queue.
+// With nothing over Low, the lowest score keeps it. More at once never leads while reviews are over their target, or while Test quality is Poor.
 const band = (c) => (r0(c.size) >= 15 ? 0 : r0(c.size) >= 5 ? 1 : 2);
-const lost = plansLost(N.line.all.read), lowest = start, first = [...cards].filter((c) => c.unit && !c.habit && band(c) < 2 && !(lost && c.kind === 'plan') && !(c.kind === 'par' && (scored.review.k === 'bad' || line[0].stages.find((x) => x.id === 'review')?.edge === 'Poor')) && !(c.kind === 'stock' && scored.stock.k !== 'bad')).sort((a, b) => band(a) - band(b) || (b.kind === lowest?.id) - (a.kind === lowest?.id) || b.size - a.size || a.was - b.was)[0] || null;
+const lost = plansLost(N.line.all.read), lowest = start, first = [...cards].filter((c) => c.unit && !c.habit && band(c) < 2 && !(lost && c.kind === 'plan') && !(c.kind === 'par' && (DELIVERY.holds || line[0].stages.find((x) => x.id === 'review')?.edge === 'Poor')) && !(c.kind === 'stock' && scored.stock.k !== 'bad')).sort((a, b) => band(a) - band(b) || (b.kind === lowest?.id) - (a.kind === lowest?.id) || b.size - a.size || a.was - b.was)[0] || null;
 if (first) {
   const x = first.f?.on === 'col' ? column[first.f.subject] : null, part = first.part || subjectName(first.f, first), want = x ? wanted(first.f.subject) : null, cap = (t) => t[0].toUpperCase() + t.slice(1);
   start = { id: first.kind !== 'strategy' ? first.kind : hasBets && (x || !part) ? 'bets' : 'parts', mark: 'Start here' };
@@ -672,6 +681,9 @@ THEMES.push(...later.map((t, i) => [t, i]).sort(([a, i], [b, j]) => worst(a) - w
 if (scored.review.k === 'bad' && lead !== 'par') THEMES.push(...THEMES.splice(THEMES.indexOf('par'), 1));
 // So does a plan score that rests on plans nobody could find.
 if (lost && THEMES.includes('plan')) THEMES.push(...THEMES.splice(THEMES.indexOf('plan'), 1));
+// Habits keep the order they had. Everything else in delivery goes by what is closest to merged.
+const wasAt = [...THEMES];
+THEMES.splice(0, THEMES.length, ...finishFirst(THEMES, { lead, rank: worst, holds: DELIVERY.holds }));
 const themeAt = (t) => THEMES.indexOf(t);
 const startsWith = (c) => c === first || (!!start && !!cardOf[start.id]?.includes(c.id));
 const isRework = (c) => c.f?.type === 'rework';
@@ -686,7 +698,7 @@ const saysImpact = (c) => { // `c.moving`: easing by itself.
 // The biggest gains come first, whichever part of the page they are about, and the headings say how big. The one to start with is always at the top. What has no size, such as plans nobody could find, comes after them, and habits last.
 const BANDS = ['High impact', 'Medium impact', 'Low impact'], groupOf = (c) => (c.habit ? 'Habits worth adding' : saysImpact(c)?.[0] ? BANDS[band(c)] : 'Worth checking'), sized = (c) => (c.habit ? 2 : saysImpact(c)?.[0] ? 0 : 1);
 const top = first || (start && cards.find((c) => !c.habit && startsWith(c))) || null;
-cards.sort((a, b) => !!a.habit - !!b.habit || (b === top) - (a === top) || sized(a) - sized(b) || band(a) - band(b) || b.size - a.size || themeAt(a.kind) - themeAt(b.kind) || a.was - b.was);
+cards.sort((a, b) => !!a.habit - !!b.habit || (b === top) - (a === top) || sized(a) - sized(b) || band(a) - band(b) || b.size - a.size || (a.habit ? wasAt.indexOf(a.kind) - wasAt.indexOf(b.kind) : themeAt(a.kind) - themeAt(b.kind)) || a.was - b.was);
 // The picture marks the same stage, so its card carries the mark when every card is Low.
 if (top) start.card = cards.indexOf(top);
 // The first card of the first three themes is shown whole, and so is every card on the stage to start with. The rest are a line each until they are opened.

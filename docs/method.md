@@ -46,7 +46,7 @@ Together, those limits put the highest multiple anyone can see at about 4.5×.
 
 ### What it assumes
 
-- **Other work can wait, and reviews keep up.**
+- **Other work can wait, and reviews keep up.** When reviews are over their target, the headline says to speed them up.
 - **Clearer plans let builders run more at once.** That is this report's reasoning, not something it measured.
 - **Every bet you named counts the same,** including work that has to be done, such as a security audit.
 - **Only merging more raises the total.** Strategy changes what your pull requests are about, so it leaves the total as it is. Each builder merging more is assumed to raise every kind of work by as much.
@@ -88,6 +88,7 @@ Each stage is scored **Poor, Fair, Room to grow or Exceptional**. Anything past 
 - **Times are what 3 in 4 pull requests came in under,** not an average.
 - **Close calls.** When a figure is within 5% of a line, the page says it is on the line, since a small change would move the label.
 - **Start here** marks the action that would change the most, not the lowest score. High impact goes before Medium, and among actions with the same label the lowest score goes first.
+- **Finish before you start.** While reviews are over their target, speeding them up comes before more work at once. If they are Poor, or Fair and at least a quarter slower in the last period than the first, the report calls out the queue. If they are already back on target at half the wait or less, nothing is held back. More work also waits while Test quality is Poor. This order is this report's own reasoning. The closest study, of [802 developers at one company](https://arxiv.org/abs/2607.01904), found the cost of using more AI fell on code review.
 - **Behind it,** in the report, says how each figure is worked out and what is left out.
 
 ## Each score in detail
