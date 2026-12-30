@@ -374,7 +374,8 @@ for (const x of line[0].stages) { if (x.id === 'out' || !(x.k === 'bad' || x.k =
   if (lim && r0(N.rewritten?.p?.[2] ?? 0) > lim[0] && N.rewritten?.areas?.some(stillOver) && finding.rework && ![...written].some((id) => /^rework/.test(id))) extra.push({ finding: 'rework', kit: 1, why: 'This code was replaced within three weeks of merging. Some of that can be planned.' }); }
 // New work, and how much of it agents wrote with no person committing. Those take none of anyone's time, so they stay out of each builder's pace too.
 const byAgent = (r) => !!P.prs[r[0]]?.byAgent, newOn = (f) => { const l = N.rows.filter((r) => r[4] === 'new' && f(r)); return { fresh: l.length, alone: l.filter(byAgent).length }; };
-const value = valueOf({
+let noValue = '';
+const value = valueOf({ note: (t) => { noValue = t; },
   plain: N.rows.filter((r) => r[4] === 'new').length, bets: !hasBets ? [] : N.columns.filter((c) => !RESERVED[c.id]).map((c) => ({ share: c.share, want: wanted(c.id), name: c.name, ...newOn((r) => r[3] === c.id) })),
   merged: M.prs, apart: N.rows.filter(byAgent).length, weeks: M.days / 7, fresh: N.line.all.fresh, freshGoal: levelsOf(BM, AT).fresh[1], back: N.line.all.back, judged: M.rework ? N.line.all.judged : 0,
   // Where agents ship a lot alone, what they merge shows how much the team already runs at once.
@@ -960,5 +961,5 @@ const put = (template, data, out) => {
 };
 const kb = (n) => `${Math.round(n / 1024)} KB`;
 const [x, y] = [put('report.html', report, 'report.html'), put('pull-requests.html', check, 'pull-requests.html')];
-if (!value) console.log(`UNANSWERED: the report gives no figure for how much more the team could ship. ${MAIN.merges ? 'It found too little it could measure, or too little to gain, to give one.' : 'With this few regular builders, any figure would be a guess.'}`);
+if (!value) console.log(`UNANSWERED: the report gives no figure for how much more the team could ship. ${noValue}${MAIN.merges ? '' : ' With this few regular builders, how much each one merges is left out too.'} Tell the founder this reason.`);
 console.log(`OK: story.json passed its checks. Wrote ${join(dir, 'report.html')} (${kb(x)}) and ${join(dir, 'pull-requests.html')} (${kb(y)}, ${rows.length} pull requests). Its headline: ${line[0].say.join(' ')}`);

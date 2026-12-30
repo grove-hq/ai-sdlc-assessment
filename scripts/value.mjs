@@ -24,21 +24,21 @@ const saysShort = (bets, brief) => {
  * clear: what clearPlans says. rules: `value` in benchmarks.json.
  * plain: how many pull requests of new work merged in all. It is what counts when there are no bets, because nobody has said then what is worth more.
  * With no bets, or a bet with no share expected of it, the split adds nothing and `open` says what is missing. New work can still add to Strategy.
- * Null when too little merged to say anything about.
+ * Null when too little merged to say anything about. `note` is then told why, for the agent to pass on.
  */
-export function valueOf({ bets, merged, apart = 0, weeks, fresh, freshGoal, back, judged, rate, shown, clear, plain = 0, rules }) {
+export function valueOf({ bets, merged, apart = 0, weeks, fresh, freshGoal, back, judged, rate, shown, clear, plain = 0, rules, note = () => {} }) {
   const { step, speed, pace, hold, least, judge, steady } = rules, cap = (x, most = step) => Math.min(most, up(x));
   if (!(weeks > 0)) return null;
   const open = !bets.length ? 'bets' : bets.some((b) => b.want == null) ? 'split' : null;
   if (open) bets = open === 'bets' ? [{ share: 100, want: 100, fresh: plain }] : bets.map((b) => ({ ...b, want: b.share }));
   const sum = (l, f) => l.reduce((t, b) => t + f(b), 0);
   const goal = sum(bets, (b) => b.want), fits = sum(bets, (b) => Math.min(b.share, b.want));
-  if (!sum(bets, (b) => Math.min(b.share, b.want))) return null;
+  if (!sum(bets, (b) => Math.min(b.share, b.want))) return note('None of the time went on the bets, so there is nothing to work it out from.'), null;
   const read = judged >= judge && back != null, held = read ? 100 - back : 100;
   // A bet that got more time than planned counts only up to its plan, so more of one bet can't stand in for another.
   const week = (l, f) => (sum(l, (b) => f(b) * (b.share > 0 ? Math.min(1, b.want / b.share) : 1)) / weeks) * (held / 100), own = (b) => b.fresh - (b.alone || 0);
   const mine = week(bets, own), agents = week(bets, (b) => b.alone || 0), now = mine + agents;
-  if (now < least || mine <= 0) return null;
+  if (now < least || mine <= 0) { const w = one(now); return note(`Only about ${w} pull request${w === '1' ? ' a week was' : 's a week were'} new work${open === 'bets' ? '' : ' on the bets'}, and it takes ${least} a week to give one.`), null; }
   const strategy = cap(fits > 0 ? goal / fits : 1), planning = cap(fresh > 0 ? freshGoal / fresh : 1);
   // With too few builders to show what each one merges, the gain must not give it away, so pace is left out.
   const more = shown && rate ? cap(pace / rate, speed) : 1;
@@ -48,7 +48,7 @@ export function valueOf({ bets, merged, apart = 0, weeks, fresh, freshGoal, back
   // Only what each builder merges changes the total. Time moved to the bets, or to new work, changes what the same number of pull requests is about.
   const total = Math.max(n[3], Math.round(((merged - apart) * faster + apart) / weeks));
   // Nothing left to gain is only worth saying when every step could be seen. Otherwise there is nothing to say.
-  if ((times < steady || n[3] === n[0]) && (open || !shown || !rate || !read)) return null;
+  if ((times < steady || n[3] === n[0]) && (open || !shown || !rate || !read)) return note('What it could measure left too little to gain, and it could not measure everything.'), null;
   if (times < steady || n[3] === n[0]) return { now: n[0], to: n[0], all, open, parts: [], say: [`You already ship all the ${what} this report can see in your team.`, `${counted}.`] };
   const plans = clear === false && more > 1.02;
   const how = plans ? 'Write clearer plans, so more can run at once.' : 'Have each builder run more at once.';

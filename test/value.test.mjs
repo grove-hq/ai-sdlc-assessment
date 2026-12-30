@@ -136,3 +136,11 @@ test('the figure for each builder is there for the action that covers it, and is
   assert.ok(team({ rate: 26, back: 4 }).more > 1.5);
   assert.equal(team({ rate: 58 }).more, 1);
 });
+
+test('when there is no figure, the reason is said', () => {
+  const rules = { step: 1.5, speed: 2, pace: 40, hold: 95, least: 3, judge: 30, steady: 1.05 }, base = { bets: [{ share: 9, want: 40, fresh: 4 }, { share: 45, want: 20, fresh: 5 }], merged: 84, weeks: 13, fresh: 49, freshGoal: 60, back: null, judged: 23, rate: 1.8, shown: true, clear: false, rules };
+  const why = (x) => { let s = ''; assert.equal(valueOf({ ...base, ...x, note: (t) => { s = t; } }), null); return s; };
+  assert.match(why({}), /^Only about 0\.5 pull requests a week were new work on the bets, and it takes 3/);
+  assert.match(why({ bets: [], plain: 13 }), /^Only about 1 pull request a week was new work, and it takes 3/);
+  assert.match(why({ bets: [{ share: 0, want: 40, fresh: 0 }] }), /^None of the time went on the bets/);
+});
