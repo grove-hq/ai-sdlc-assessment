@@ -756,7 +756,7 @@ const blocks=(out,could,end,H,room)=>{const whole=Math.max(1,Math.ceil(Math.min(
 const ROOM='It\u2019s on target. Running more at once is still where this team has the most to gain.';
 const HELD_UP='Work is held up at a colored box. The shorter it is, the further that stage is from its target.';
 // A strand is colored when its bet got too much or too little of the time, the same way the table of bets scores it. A bet that is where it should be stays green, and so does work on no bet, which the Strategy score doesn't count.
-const strayed=(key)=>{const id=(key||'').replace(/^c\./,'');if(!D.hasBets||!IDEAL||(D.thin||[])[AT.t])return'';const is=id&&W4.bets[id]&&(IDEAL.bets[id]||W4.bets[id].share[AT.t])?W4.bets[id].is[AT.t]:'';return is==='low'||is==='high'?'bad':is==='near'?'near':''};
+const strayed=(key)=>{const id=(key||'').replace(/^c\./,'');if(!D.hasBets||!IDEAL||(D.thin||[])[AT.t])return'';const is=id&&W4.bets[id]&&(IDEAL.bets[id]||W4.bets[id].share[AT.t])?(W4.bets[id].is||[])[AT.t]:'';return is==='low'||is==='high'?'bad':is==='near'?'near':''};
 const river=()=>{const el=$('#river'),W=el.clientWidth;if(!W)return;const phone=innerWidth<=900,H=phone?84:132-60*OP,mixed=(a,b)=>a+(b-a)*OP,f1=(v)=>Math.round(v*10)/10,li=[...$('#stages').children],open=AT.open,cut=[0,.27,.5,.83,1];
 const at=phone?cut.slice(0,4).map((v,i)=>[v*W+(i?5:0),cut[i+1]*W-(i<3?5:0)]):li.map((x)=>[x.offsetLeft-li[0].offsetLeft,x.offsetLeft-li[0].offsetLeft+x.offsetWidth]);
 // The bets, evenly spaced, each band as thick as its share of the time against the others.

@@ -74,5 +74,7 @@ test('a bet is colored when the table of bets says its time is off, and work on 
   const f = strayed(bets, ideal);
   assert.deepEqual(['c.low', 'c.high', 'c.near', 'c.good', undefined].map(f), ['bad', 'bad', 'near', '', '']);
   assert.equal(strayed(bets, null)('c.low'), '');
+  // A founder who didn't say how to split the time has bets with no reading at all.
+  assert.equal(strayed({ ONE: { share: [30], is: null } }, {})('c.ONE'), '');
   assert.equal(strayed(bets, ideal, true)('c.low'), '');
 });
