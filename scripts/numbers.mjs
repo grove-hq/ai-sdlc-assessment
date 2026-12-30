@@ -7,7 +7,8 @@ import { AGENT_OWNED, against, ideals, COUNTED, DAY_HOURS, HOLDS, HTML, KINDS, K
 import { toRead } from './fixes.mjs';
 import { saysSlow, waitHealth, waits } from './waits.mjs';
 import { EASING, evidence, sentence } from './causes.mjs';
-import { readClear, readRepairs, LINE, lineFor, measure, readPlans } from './stages.mjs';
+import { isJudged, readClear, readRepairs, LINE, lineFor, measure, readPlans } from './stages.mjs';
+import { APART, counted as countAt, linesOf, sameRepos, sizeOf, unitOf } from './size.mjs';
 
 const o = args();
 const dir = runDir(o);
@@ -180,6 +181,19 @@ for (const a of A.areas) {
 }
 pieces.sort((x, y) => y.days - x.days);
 
+// ---- How big the pull requests are, against the ones in the team's first report. size.mjs has the rule.
+const saved = new Map(readFileSync(need(join(dir, 'prs.jsonl'), 'Run fetch.mjs first.'), 'utf8').split('\n').filter(Boolean).map((l) => { const p = JSON.parse(l); return [`${p.repo}#${p.number}`, p]; }));
+const rawOf = (key) => saved.get(`${cfg.repos[P.prs[key].repo]}#${P.prs[key].number}`);
+const wasAt = join(dir, 'previous', 'size.json'), was = existsSync(wasAt) ? readJson(wasAt) : null;
+// Two sets of repositories don't share an average, so a report on others starts the count again.
+const first = was && sameRepos(was.repos, cfg.repos) ? was : null;
+const sized = rows.map((r) => ({ ...r, raw: rawOf(r.key) })).filter((r) => r.raw), codeOf = linesOf(sized, cfg.start, first?.cap);
+const own = sizeOf({ rows, lines: codeOf, judged: sized.filter((r) => reworkOn && isJudged(r, r.raw, cfg.end)), bets: A.bets, cfg });
+writeJson(join(dir, 'size.json'), first || own);
+/** How many of these count: all of them in a first report, and never more than the same code would make at the first report's size in a later one. */
+const count = (list, what = 'all', bet) => (first ? countAt(list, codeOf, unitOf(first, what, bet)) : list.length);
+const share1 = (list, what, bet) => (list.length ? count(list, what, bet) / list.length : 1);
+
 // ---- What shipped: merged pull requests, builders, and pull requests per builder, by week and by period.
 const monday = (d) => addDays(d, -((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7));
 const median = (list) => { const s = [...list].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
@@ -198,17 +212,25 @@ const fte = (a, b) => pct(Math.min(worked.size, [...worked].reduce((s, [who, l])
 const people = worked.size;
 // How many of them built a real part of full time. With fewer than a few, a figure per builder is one person's number.
 const regulars = [...inWindow.values()].filter((h) => h >= fullTime * STEADY.of).length;
+// The period a week's middle falls in, whose size it goes by: one week holds too few to have an average of its own.
+const midPeriod = (wk) => { const d = addDays(wk, 3), i = P.periods.findIndex((p) => d >= p.start && d <= p.end); return i >= 0 ? i : d < cfg.start ? 0 : 2; };
 for (let wk = monday(cfg.start); wk <= cfg.end; wk = addDays(wk, 7)) {
   const mine = rows.filter((r) => monday(r.merged) === wk);
   const builders = fte(wk, addDays(wk, 6));
-  weeks.push({ start: wk, label: nice(wk), full: wk >= cfg.start && addDays(wk, 6) <= cfg.end, prs: mine.length, builders, perBuilder: builders ? pct(mine.length / builders) : 0, medianLines: median(mine.map((r) => r.lines)),
+  weeks.push({ start: wk, label: nice(wk), full: wk >= cfg.start && addDays(wk, 6) <= cfg.end, prs: mine.length, builders, perBuilder: builders ? pct((mine.length * share1(rows.filter((r) => r.period === midPeriod(wk)))) / builders) : 0, medianLines: median(mine.map((r) => r.lines)),
     // Who wrote them: a person with an agent, an agent on its own, a person with no agent named.
     who: [mine.filter((r) => r.withAgent && !r.byAgent).length, mine.filter((r) => r.byAgent).length, mine.filter((r) => !r.withAgent && !r.byAgent).length] });
 }
 // What merged for each builder counts everything, agents' own work included, for every team. `alone` says how much of it agents wrote with no person committing.
-const shippedOf = (mine, a, b) => { const builders = fte(a, b), alone = mine.filter((r) => r.byAgent).length, wks = (diffDays(a, b) + 1) / 7; return { prs: mine.length, builders, alone, aloneWeek: pct(alone / wks), perBuilderWeek: builders ? pct(mine.length / builders / ((diffDays(a, b) + 1) / 7)) : 0, newPrs: mine.filter((r) => r.kind === 'new').length, medianLines: median(mine.map((r) => r.lines)) }; };
+// `perBuilderWeek` is what Output is scored on. In a first report that is `real`, everything merged. `code` is lines for each builder, which says whether more merged or only smaller ones.
+const shippedOf = (mine, a, b) => { const builders = fte(a, b), each = (n) => (builders ? n / builders / ((diffDays(a, b) + 1) / 7) : 0), alone = mine.filter((r) => r.byAgent).length, wks = (diffDays(a, b) + 1) / 7; return { prs: mine.length, builders, alone, aloneWeek: pct(alone / wks), perBuilderWeek: pct(each(count(mine))), real: pct(each(mine.length)), counted: count(mine), code: Math.round(each(sum(mine, (r) => codeOf.get(r.key) || 0))), newPrs: mine.filter((r) => r.kind === 'new').length, medianLines: median(mine.map((r) => r.lines)) }; };
 const shipped = { weeks, periods: P.periods.map((p, i) => ({ label: p.label, ...shippedOf(rows.filter((r) => r.period === i), p.start, p.end) })), overall: shippedOf(rows, cfg.start, cfg.end) };
 const fullWeeks = weeks.filter((w) => w.full);
+// What the page says about size, and what the headline counts by. `held` is each count as a share of what merged: all of it, new work, and each bet's new work.
+const fresh = rows.filter((r) => r.kind === 'new'), linesEach = shipped.periods.map((p) => (p.prs ? sum(rows.filter((r) => r.period === shipped.periods.indexOf(p)), (r) => codeOf.get(r.key) || 0) / p.prs : 0));
+const size = { own: first || own, first: first ? { from: first.from, to: first.to, lines: Math.round(unitOf(first, 'all')) } : null, lines: own.all[1] ? Math.round(sum(rows, (r) => codeOf.get(r.key) || 0) / own.all[1]) : 0, each: linesEach.map(Math.round), reset: Boolean(was && !first),
+  held: { all: share1(rows), new: share1(fresh, 'new'), bets: Object.fromEntries(A.bets.map((b) => [b.id, share1(fresh.filter((r) => r.col === b.id), 'new', b)])) } };
+size.smaller = Boolean(first) && 1 - size.held.all >= APART;
 // How each week's builder time split by kind of work, a pull request counting in the week it merged.
 for (const w of fullWeeks) { const l = rows.filter((r) => monday(r.merged) === w.start); const t = sum(l) || 1; w.kinds = Object.fromEntries(kinds.map((k) => [k.id, pct((100 * sum(l.filter((r) => r.kind === k.id))) / t)])); }
 shipped.overall.weekLow = Math.min(...fullWeeks.map((w) => w.perBuilder));
@@ -263,7 +285,7 @@ if (B.line) {
   const all = readFileSync(need(join(dir, 'prs.jsonl'), 'Run fetch.mjs first.'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)), at = new Map(cfg.repos.map((r, i) => [r, i]));
   const named = new Map(all.map((p) => [`${p.repo}#${p.number}`, p])), raw = new Map(rows.map((r) => [r.key, named.get(`${cfg.repos[P.prs[r.key].repo]}#${P.prs[r.key].number}`)]).filter(([, p]) => p));
   const keyed = new Map([...raw].map(([key, p]) => [`${p.repo}#${p.number}`, key]));
-  line = measure({ rows, contrib: P.contrib, raw, all: all.filter((p) => at.has(p.repo)).map((p) => [keyed.get(`${p.repo}#${p.number}`) || `${p.repo}#${p.number}`, p]), R: existsSync(join(dir, 'reviews.json')) ? readJson(join(dir, 'reviews.json')) : null, rework: R.prs || null, repairs, plans, clear, periods: P.periods, start: cfg.start, end: cfg.end,
+  line = measure({ sized: first ? (list) => count(list, 'test') : null, rows, contrib: P.contrib, raw, all: all.filter((p) => at.has(p.repo)).map((p) => [keyed.get(`${p.repo}#${p.number}`) || `${p.repo}#${p.number}`, p]), R: existsSync(join(dir, 'reviews.json')) ? readJson(join(dir, 'reviews.json')) : null, rework: R.prs || null, repairs, plans, clear, periods: P.periods, start: cfg.start, end: cfg.end,
     betIds, shipped, weeks: fullWeeks.map((w) => w.start), lookback: RECENT_DAYS });
   // The fixes nobody has read yet, for repairs.tsv: until each is read, all of them count.
   if (line.unread.length) writeFileSync(join(dir, 'fixes-to-read.txt'), await toRead({ pairs: line.unread, prs: P.prs, repos: cfg.repos, from: cfg.from, dir,
@@ -359,7 +381,7 @@ if (reworkOn) { const k = kind('rework'); add({ id: 'rework', type: 'rework', co
     add({ id: `rework.${id}`, type: 'rework', confidence: 'label', big: `piece.${id}.rework.share`, time: share, on: 'area', subject: area, lead: `of builder time went on rework in ${pieceName(area, piece)}`, text: `${show('share', share)} of builder time went on rework in ${pieceName(area, piece)}, across ${mine.length} pull requests.`, prs: top((r) => r.kind === 'rework' && r.area === area && r.piece === piece) }); } }
 { const [a, c] = [shipped.periods[0], shipped.periods[2]]; const move = a.perBuilderWeek ? (c.perBuilderWeek - a.perBuilderWeek) / a.perBuilderWeek : 0;
   add({ id: 'shipped', type: 'shipped', confidence: 'count', big: 'shipped.perBuilderWeek', trend: shipped.periods.map((p) => p.perBuilderWeek), lead: 'pull requests per builder per week',
-    text: `${shipped.overall.builders === people ? `${people} builders` : `${people} people, counting as ${show('builders', shipped.overall.builders)} full-time builders by the days they built,`} merged ${show('prs', shipped.overall.prs)} pull requests in ${cfg.days} days: ${show('perBuilderWeek', shipped.overall.perBuilderWeek)} a week for each builder, ${Math.abs(move) < 0.1 ? 'steady across the window' : `${move > 0 ? 'up' : 'down'} from ${show('perBuilderWeek', a.perBuilderWeek)} in ${firstN} days to ${show('perBuilderWeek', c.perBuilderWeek)} in the last`}.`, prs: [] }); }
+    text: `${shipped.overall.builders === people ? `${people} builders` : `${people} people, counting as ${show('builders', shipped.overall.builders)} full-time builders by the days they built,`} merged ${show('prs', shipped.overall.prs)} pull requests in ${cfg.days} days: ${show('perBuilderWeek', shipped.overall.perBuilderWeek)} a week for each builder${size.smaller ? ', counted at the size they had in the first report' : ''}, ${Math.abs(move) < 0.1 ? 'steady across the window' : `${move > 0 ? 'up' : 'down'} from ${show('perBuilderWeek', a.perBuilderWeek)} in ${firstN} days to ${show('perBuilderWeek', c.perBuilderWeek)} in the last`}.`, prs: [] }); }
 
 // A stage of the wait is a finding whatever its length. The digest says at which company stages it is healthy.
 const WAITED = { review: 'waiting for a first review', approve: 'in review, before anyone approved it', merge: 'approved and not merged yet' };
@@ -445,7 +467,7 @@ if (rewritten) {
   // And the biggest in each part of the product in the last period, which is what a flag there goes by.
   rewritten.latest = A.areas.map((a) => pairsOf(rows.filter((r) => r.area === a.id && r.period === 2))[0]).filter(Boolean);
 }
-const N = { meta, bets: A.bets, cols, areas, columns, nobet, kinds, rewritten, lightsParts, agents, grid, pieces, shipped, waiting, line, findings, noisy, sorted, ask, values,
+const N = { meta, size, bets: A.bets, cols, areas, columns, nobet, kinds, rewritten, lightsParts, agents, grid, pieces, shipped, waiting, line, findings, noisy, sorted, ask, values,
   // Each row ends with its lines removed, how many of those were recent, its lines changed and added, and what it did to the recent ones.
   rows: rows.map((r) => [r.key, r.area, r.piece, r.col, r.kind, +r.days.toFixed(4), r.fix ? 1 : 0, ...(R.prs?.[r.key] || [0, 0, 0, 0]).slice(0, 4), r.part || '', r.half]) };
 // Which causes the team's own data points to, for the cards and for whoever writes them. causes.mjs has the rules.
@@ -493,6 +515,7 @@ const md = [
   ...(agreement ? ['', `A second labelling pass over ${agreement.prs} pull requests put ${agreement.kind}% in the same kind and ${agreement.area}% in the same part of the product.`] : []),
   '', `## Where it went: area by ${hasBets ? 'bet' : 'kind of work'} (share of all time, cells of 1% or more)`, ...A.areas.map((a) => `- ${a.name}: ${cols.filter((c) => grid[a.id][c] >= 1).map((c) => `${colName(c)} ${show('share', grid[a.id][c])}`).join(', ') || 'under 1% everywhere'}`),
   '', '## What shipped', `Overall: ${show('prs', shipped.overall.prs)} pull requests, ${show('builders', shipped.overall.builders)} builders, ${show('perBuilderWeek', shipped.overall.perBuilderWeek)} per builder per week (full weeks ranged ${shipped.overall.weekLow} to ${shipped.overall.weekHigh}).${B.merged ? ` For a company at the stage: ${Object.entries(B.merged.limits).map(([k, [ok, near]]) => { const v = Math.round(shipped.overall.perBuilderWeek * 10) / 10; return `${k}, ${v >= B.merged.exceptional ? 'Exceptional' : v >= ok ? 'Room to grow' : v >= near ? 'Fair' : 'Poor'}`; }).join('; ')}.` : ''}`,
+  ...(size.smaller ? [`Pull requests are smaller than in the first report (${size.first.from} to ${size.first.to}): ${size.lines} changed lines on average, against ${size.first.lines}. Every figure per builder here counts them at that first size, so ${shipped.overall.real} a week merged for each builder is about the same work as ${shipped.overall.perBuilderWeek}. Say that output rose only if the counted figure did. Never say the team did less: a small fix can be as much work as a big change.`] : []),
   '| period | pull requests | builders | per builder per week | new-work pull requests | median lines changed |', '|---|---|---|---|---|---|', ...shipped.periods.map((p) => `| ${p.label} | ${p.prs} | ${show('builders', p.builders)} | ${show('perBuilderWeek', p.perBuilderWeek)} | ${p.newPrs} | ${p.medianLines} |`),
   ...(MAIN.merges ? [] : ['', `The main page leaves out how much each builder merges: ${some(regulars, 'person', 'people')} built a third or more of full time, and a figure per builder is about a team only from ${STEADY.people}. Keep it out of \`look\`. Write a \`room\` or \`pile\` card only if merges per builder are Poor at the company's stage.`]),
   ...(waiting ? ['', '## Where pull requests wait', ...(waiting.stages.length ? [`From the ${waiting.reviewed} pull requests someone else approved. The shares count nights and weekends. The hours are working hours, 9 to 5 on weekdays.`, ...waiting.stages.map((s) => `- ${s.name}: ${show('share', s.share)} of the wait. ${saysSlow(s.slow)} (by period: ${s.p.map((h) => saysHours(h, 'working ')).join(', ')}).${limits ? ` For a company at the stage: ${Object.entries(limits).map(([k, l]) => `${k}, ${waitHealth(l[s.id], s.slow)}`).join('; ')}.` : ''}`), `- ${show('share', waiting.unasked)} of the wait for a first review was before anyone was asked for one.`,
@@ -516,6 +539,7 @@ const md = [
 ].join('\n') + '\n';
 writeFileSync(join(dir, 'digest.md'), md);
 if (parts?.gone.length) console.log(`PARTS: the last report had these and areas.json no longer does, so this report can't be read against it there: ${parts.gone.slice(0, 12).join('; ')}${parts.gone.length > 12 ? `; and ${parts.gone.length - 12} more` : ''}. Put them back with the same ids unless the founder asked for the change (guide/areas.md).`);
+if (size.reset) console.log(`SIZE: the earlier report covered other repositories (${was.repos.join(', ')}), so its pull request sizes can't be used here. This report starts the count again. Tell the founder in one line when you hand it over.`);
 for (const j of settled) console.log(`JOB: ${saysJob(j)}.`);
 console.log(`OK: ${rows.length} pull requests, ${findings.length} findings hold up, ${noisy.length} moved but are too noisy to call. Wrote ${join(dir, 'numbers.json')} and ${join(dir, 'digest.md')}.`);
 const idle = A.bets.filter((b) => ideal?.bets[b.id] !== 0 && !rows.some((r) => r.col === b.id));

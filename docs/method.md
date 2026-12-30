@@ -178,6 +178,7 @@ Your agent reads each of those fixes, with the lines it replaced, and leaves out
 
 - **Left out:** new work from the last three weeks, which hasn't had time to come back, and work that changed only documents, settings, pictures or tests.
 - **Not seen:** a fix that only adds lines, so the real share is higher.
+- **Later reports count new work at your first report's size**, as Output does. Splitting one change into five would otherwise leave one that needed a fix and four that didn't, and the share would fall with nothing better tested.
 - **The levels are this report's own.** The nearest source is [DORA's 2025 survey](https://services.google.com/fh/files/misc/2025_state_of_ai_assisted_software_development.pdf), where 27% of people said up to 8% of their releases were unplanned bug fixes.
 
 ### Review speed
@@ -218,6 +219,19 @@ Everything merged in a week, for each builder.
 DX counts each developer, and this counts full-time builders, so a team with people who build part time reads higher here.
 
 The highest rates teams have published are shown to say how far others have got: 40 or more at [Pulley](https://www.lesswrong.com/posts/Lrrnm3iujc6hgRXsC/touring-pulley-s-software-factory), about 30 at Coinbase's [Base](https://unchainedcrypto.com/bases-weekly-pull-requests-per-engineer-are-up-tenfold-this-year-jesse-pollak-says/), and Grove's own 27.6, measured with this kit over 90 days to 27 December 2026. Grove's counts what agents wrote alone, about 1 in 20. The others don't say whether theirs do.
+
+**Later reports check size.** Splitting the same work into more pull requests would raise this count without anything more being built. So your first report also saves how many lines a pull request of yours changed on average, and every later one counts two ways:
+
+1. What merged.
+2. How many pull requests the same lines would have made at your first report's average size.
+
+Output, its score and the pull requests in the headline use the lower of the two. When they are 10% or more apart, the page says so in one line: "50 merged, about the same work as 10 in your first report".
+
+- **The first report is always the one compared with**, not the one before, so small steps can't add up unseen. New work on each bet goes by that bet's own average, once it has 10 or more pull requests.
+- **One file adds up to 400 lines in 30 days**, however many pull requests touch it, and generated files add none. In the seven projects we tried, that keeps 83% or more of the code. Only the first 100 files of a pull request are downloaded, and the rest are taken to be like them.
+- **Bigger pull requests don't raise it.** If yours grew, what merged is the lower count, and it stands.
+- **Lines aren't effort.** A small fix can be as much work as a big change, so the page never says the team did less. A small team's average can also move by 15% or more by chance.
+- **Other repositories start it again.** An average from one set of repositories says little about another.
 
 With fewer than three people who each built a third or more of full time, the page gives no figure per builder, because it would be one or two people's own.
 
@@ -310,7 +324,7 @@ A kind of work can also read "just off" when its share could land on either side
 
 **The bars.** Three small bars on each card show the measure in each 30 days, the latest one dark. The score stays the one for all 90 days.
 
-**"Slipping" or "Improving"** shows when the last 30 days are at least a quarter worse or better than the first. A share also has to move by a few points: 20 for plan quality, 3 for test quality and 2 for rework. New work and Plans ready to build have a range to be in, so they show the bars and no word.
+**"Slipping" or "Improving"** shows when the last 30 days are at least a quarter worse or better than the first. A share also has to move by a few points: 20 for plan quality, 3 for test quality and 2 for rework. New work and Plans ready to build have a range to be in, so they show the bars and no word. Output is marked Improving only when the pull requests and the lines in them are both up by a quarter. When only the pull requests are, and they got smaller, the page says that instead.
 
 **Pull requests in a day compares weeks instead:** the middle one of the last four with the middle one before them, so a busy fortnight doesn't set the bar. It leaves out the last week, or two where work takes longer to merge, because what was done then may still be open. Where too much takes over two weeks to merge, it gets no word.
 

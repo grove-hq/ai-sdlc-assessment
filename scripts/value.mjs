@@ -50,19 +50,20 @@ export function gainsOf(args) {
  * merged: everything the team merged, and `apart` how much of that agents wrote with no person committing. weeks: how long the window is. fresh: new work's share of builder time, and freshGoal the least it should be.
  * back: the share of new work that needed a fix, out of `judged`. rate: merged per builder a week without what agents wrote alone, and `shown` whether the page may show it.
  * clear: what clearPlans says. slow: reviews are over their target, so more can't merge until they speed up. rules: `value` in benchmarks.json.
+ * sized: a later report's pull requests are counted at the size they had in the first one, because they are smaller now. Every count here is already that, and the line has to say so.
  * plain: how many pull requests of new work merged in all. It is what counts when there are no bets, because nobody has said then what is worth more.
  * With no bets, or a bet with no share expected of it, the split adds nothing and `open` says what is missing. New work can still add to Strategy.
  * Null when too little merged to say anything about. `note` is then told why, for the agent to pass on.
  */
 export function valueOf(args) {
-  const { merged, apart = 0, weeks, fresh, shown, rate, clear, slow = false, rules, note = () => {} } = args, { speed, hold, least, steady } = rules;
+  const { merged, apart = 0, weeks, fresh, shown, rate, clear, slow = false, rules, sized = false, note = () => {} } = args, { speed, hold, least, steady } = rules;
   if (!(weeks > 0)) return null;
   const s = stepsOf(args);
   if (!s) return note('None of the time went on the bets, so there is nothing to work it out from.'), null;
   const { bets, open, read, held, mine, now, more, firm, could } = s, planning = fresh > 0 ? Math.min(rules.step, (fresh + s.y) / fresh) : 1;
   if (now < least || mine <= 0) { const w = one(now); return note(`Only about ${w} pull request${w === '1' ? ' a week was' : 's a week were'} new work${open === 'bets' ? '' : ' on the bets'}, and it takes ${least} a week to give one.`), null; }
   const faster = Math.min(speed, more * firm) / firm, print = (v) => (now < 9.95 ? Math.round(v * 10) / 10 : Math.round(v));
-  const at = [now, could(s.x, 0, 0, 0), could(s.x, s.y, 0, 0), could(s.x, s.y, 1, 1)], n = at.map(print), times = at[3] / now, all = Math.round(merged / weeks), what = open === 'bets' ? 'new work' : 'value', counted = `You merge ${all} pull requests a week, and ${n[0]} ${n[0] === 1 ? 'is' : 'are'} new work ${open === 'bets' ? 'that holds up' : 'on your bets'}`;
+  const at = [now, could(s.x, 0, 0, 0), could(s.x, s.y, 0, 0), could(s.x, s.y, 1, 1)], n = at.map(print), times = at[3] / now, all = Math.round(merged / weeks), what = open === 'bets' ? 'new work' : 'value', counted = `${sized ? 'At your first report\u2019s size, you' : 'You'} merge ${all} pull requests a week, and ${n[0]} ${n[0] === 1 ? 'is' : 'are'} new work ${open === 'bets' ? 'that holds up' : 'on your bets'}`;
   // Only what each builder merges changes the total. Time moved to the bets, or to new work, changes what the same number of pull requests is about.
   const total = Math.max(n[3], Math.round(((merged - apart) * faster + apart) / weeks));
   // Nothing left to gain is only worth saying when every step could be seen. Otherwise there is nothing to say.
@@ -77,5 +78,5 @@ export function valueOf(args) {
     [plans ? 'Planning and delivery' : 'Delivery', less(n[3], n[2]), more <= 1.02 && firm > 1 ? `Catch more before it merges. ${Math.round(held)}% of new work needs no fix. Aim for ${hold}%.`
       : `${how} Each builder could merge ${Math.round(100 * (faster - 1))}% more.`],
   ].filter(([, v]) => v > 0);
-  return { now: n[0], to: n[3], all, total, open, parts, more: faster, say: [`You could ship up to ${one(n[3] / n[0])}\u00d7 the ${what} with the team you have.`, `${counted}. It could be ${n[3]} of ${total > all ? total : `the same ${all}`}.`] };
+  return { now: n[0], to: n[3], all, ...(sized && { sized }), total, open, parts, more: faster, say: [`You could ship up to ${one(n[3] / n[0])}\u00d7 the ${what} with the team you have.`, `${counted}. It could be ${n[3]} of ${total > all ? total : `the same ${all}`}.`] };
 }

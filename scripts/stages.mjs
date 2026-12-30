@@ -2,7 +2,7 @@
 // Every stage is measured over the whole window and over each of its three periods, by the same rule. Team totals only.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { addDays, diffDays, nice, kindShares } from './lib.mjs';
+import { addDays, diffDays, nice, kindShares, RECENT_DAYS } from './lib.mjs';
 import { firstOf, spent, stagesOf, usualOffset, wholeOf, workHours } from './waits.mjs';
 
 /** The stages in the order work passes through them. New work belongs to Strategy, because it says what the time went on. Planning and Delivery hold the rest. `reads` is a stage that reads the quality of the work and never holds back how much gets through. */
@@ -131,7 +131,10 @@ export function readRepairs(path) {
   return !existsSync(path) ? new Map() : new Map(readFileSync(path, 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => { const [a, b, says] = l.split('\t').map((x) => (x || '').trim()); return [`${a}|${b}`, /^y/i.test(says)]; }));
 }
 
-export function measure({ rows, contrib, raw, all, R, W, rework, repairs = new Map(), plans, clear = null, periods, start, end, betIds, shipped, weeks, lookback }) {
+/** New work Test quality can judge: it changed code, and merged long enough before the end to have come back. */
+export const isJudged = (r, raw, end) => r.kind === 'new' && (raw?.files || []).some(([f]) => !NOT_CODE.test(f)) && r.merged <= addDays(end, -RECENT_DAYS);
+/** sized: how many of a list count at the first report's size, in a later report. Fixes are held to that, so splitting new work can't make it look like less of it came back. */
+export function measure({ sized = null, rows, contrib, raw, all, R, W, rework, repairs = new Map(), plans, clear = null, periods, start, end, betIds, shipped, weeks, lookback }) {
   const byKey = new Map(rows.map((r) => [r.key, r]));
   // Plans: when each one's build began, from the first commit on a pull request that names it.
   // A commit that several pull requests list, as stacked branches do, belongs to the smallest one that holds it. Merges are nobody's.
@@ -235,6 +238,7 @@ export function measure({ rows, contrib, raw, all, R, W, rework, repairs = new M
     return { n: l.length, good: good.length, share: share(good.length, l.length), off, of: clear.big, small: clear.small, plans: had.length, ...(clear.shut && { shut: clear.shut }), ...(had.some((x) => 'above' in x) && { above: had.filter((x) => x.above).length }), missing: ASKED.map((_, i) => had.filter((x) => x.yes[i] === false).length), asked: ASKED.map((_, i) => had.filter((x) => x.yes[i] !== null).length),
       from: [l.filter((x) => x.yes && x.from !== 'named').length, l.filter((x) => x.from === 'named').length, l.filter((x) => !x.yes && x.after).length, l.filter((x) => !x.yes && !x.after).length], held: held.every((h) => h.new >= LEAST.area) ? held : null };
   };
+  const outOf = (J) => (sized && J.length ? Math.max(sized(J), J.filter((r) => back.has(r.key)).length) : J.length), backOf = (J) => share(J.filter((r) => back.has(r.key)).length, outOf(J));
   const window = (a, b, period) => {
     const mine = (r) => period == null || r.period === period, inside = (d) => d >= a && d <= b;
     const list = rows.filter(mine), wd = worked.filter((x) => inside(x.day)), time = list.reduce((s, r) => s + r.days, 0), T = timed.filter((x) => mine(x.r)), V = T.filter((x) => x.wait), J = judged.filter(mine), PL = started.filter((p) => inside(p.began));
@@ -246,21 +250,21 @@ export function measure({ rows, contrib, raw, all, R, W, rework, repairs = new M
       built: T.length, build: T.length ? at(T.map((x) => x.build), 0.75) : null,
       // The same builds in working hours. It has no score, as the levels it would be held to count every hour.
       buildWork: T.length ? at(T.map((x) => x.buildWork), 0.75) : null,
-      judged: J.length, waitingOn: fresh.filter(mine).length - J.length, back: share(J.filter((r) => back.has(r.key)).length, J.length),
+      judged: J.length, waitingOn: fresh.filter(mine).length - J.length, back: backOf(J),
       whole: T.length ? at(T.map((x) => x.whole), 0.75) : null,
       // What a person is waited on for, in working hours. `ready` is every hour.
       reviewed: V.length, waits: V.length ? Object.fromEntries(['review', 'approve', 'merge'].map((k) => [k, at(V.map((x) => x.wait.work[k]), 0.75)])) : null, ready: V.length ? at(V.map((x) => x.wait.fix + x.wait.review + x.wait.approve + x.wait.merge), 0.75) : null,
       // What the stream and what comes out of it are split into: time for the stream, pull requests for what comes out.
       time: time ? r1((100 * list.filter((r) => betIds.has(r.col)).reduce((s, r) => s + r.days, 0)) / time) : 0, prs: count((r) => betIds.has(r.col)),
       // What goes into the figures, so the page can show each sum.
-      sums: { par: [moved(wd, inside), wd.length], test: [J.filter((r) => back.has(r.key)).length, J.length, repairs.size > 0], build: [T.length], review: [V.length, T.length] },
+      sums: { par: [moved(wd, inside), wd.length], test: [J.filter((r) => back.has(r.key)).length, Math.round(outOf(J)), repairs.size > 0, Math.round(outOf(J)) < J.length ? J.length : 0], build: [T.length], review: [V.length, T.length] },
       from: { plan: count((r) => linked.has(r.key)), ticket: count((r) => !linked.has(r.key) && r.planned) },
       behind: behind({ list, wd, T, V, J, PL }),
       fresh: time ? (100 * list.filter((r) => r.kind === 'new').reduce((s, r) => s + r.days, 0)) / time : 0, freshPrs: count((r) => r.kind === 'new'),
     };
   };
-  const all_ = { ...window(start, end, null), out: shipped.overall.perBuilderWeek };
-  const p = periods.map((x, i) => ({ ...window(x.start, x.end, i), out: shipped.periods[i].perBuilderWeek }));
+  const outIs = (x) => ({ out: x.perBuilderWeek, real: x.real, code: x.code }), all_ = { ...window(start, end, null), ...outIs(shipped.overall) };
+  const p = periods.map((x, i) => ({ ...window(x.start, x.end, i), ...outIs(shipped.periods[i]) }));
   const inWeek = (wk) => (d) => d >= wk && d <= addDays(wk, 6);
   const settled = new Set(judged.map((r) => r.key));
   const queue = readyPlans({ plans, begun, started, weeks, start, end, built: all_.plans });
@@ -272,7 +276,7 @@ export function measure({ rows, contrib, raw, all, R, W, rework, repairs = new M
   return { all: all_, p, queue, pace: pace(parWeeks, unsettled(lags)), plans: started.length, lastJudged, unread: pairs.filter(([a, b]) => settled.has(a) && !repairs.has(`${a}|${b}`)),
     weeks: { ways, par: parWeeks,
       fresh: weeks.map((wk) => { const l = worked.filter((x) => inWeek(wk)(x.day)), all = l.reduce((s, x) => s + x.all, 0); return l.length < 3 || !all ? null : Math.round((100 * l.reduce((s, x) => s + x.fresh, 0)) / all); }),
-      back: weeks.map((wk) => { const l = judged.filter((r) => inWeek(wk)(r.merged)); return l.length < LEAST.some ? null : Math.round((100 * l.filter((r) => back.has(r.key)).length) / l.length); }),
+      back: weeks.map((wk) => { const l = judged.filter((r) => inWeek(wk)(r.merged)); return l.length < LEAST.some ? null : Math.round(backOf(l)); }),
       build: weeks.map((wk) => { const l = timed.filter((x) => inWeek(wk)(x.r.merged)); return l.length < 5 ? null : r1(at(l.map((x) => x.build), 0.75)); }) } };
 }
 
@@ -503,7 +507,7 @@ function blindTo(id, m, s, i = 0) {
     build: d ? `Work before the first commit. ${d.once}% of these had one commit or none before they were ready, so little of their building shows.` : '',
     test: d ? `${d.read ? `An agent judged which fixes count. Counting every one, it would be ${Math.round((100 * d.touched) / d.n)}%.` : 'Nobody has read these fixes, so some may have repaired nothing.'} It can\u2019t say whether testing, review or the plan missed the problem.` : '',
     review: w.way === 'ai' ? 'Whether AI caught the problems. No person checks this work, so read it beside Test quality.' : w.slow ? `Whether a review was careful. Working hours are 9 to 5 on weekdays ${CLOCK}, so evening work and other time zones aren\u2019t seen. ${START(d)}${d?.off ? ` The whole wait is longer: ${d.off}% of it was nights and weekends.` : ''}` : '',
-    out: 'How big or how useful each one was. Each counts as one.',
+    out: m.real > m.out ? 'How useful each one was. Lines stand in for size here, and a small fix can be as much work as a big change.' : 'How big or how useful each one was. Each counts as one.',
   }[id] || '';
 }
 
@@ -535,7 +539,7 @@ export function lineFor(line, { B, stage, on: may, bets, goal, names }) {
   const way = wayOf(line.all, may), on = { ...may, way }, notes = B.line.review;
   const L = levelsOf(B, stage), r = Math.round, linked = line.all.from.plan + line.all.from.ticket >= 5;
   return [line.all, ...line.p].map((m, i) => {
-    const s = score(m, L, on), start = startWith(s), three = (id) => { if (i) return {}; const p = line.p.map((x) => { const y = score(x, L, on); if (id === 'review' && y.review.k !== 'none' && way !== 'ai') y.review.slow = s.review.slow || y.review.slow; return exact(id, x, y, L); }); return p.filter((v) => v != null).length < 2 ? {} : { p: p.map((v) => (v == null ? null : +v.toFixed(2))), to: id === 'par' ? line.pace?.to ?? null : heading(id, p) }; }, plan = r(m.from.plan), ticket = r(m.from.ticket);
+    const s = score(m, L, on), start = startWith(s), three = (id) => { if (i) return {}; const p = line.p.map((x) => { const y = score(x, L, on); if (id === 'review' && y.review.k !== 'none' && way !== 'ai') y.review.slow = s.review.slow || y.review.slow; return exact(id, x, y, L); }); return p.filter((v) => v != null).length < 2 ? {} : { p: p.map((v) => (v == null ? null : +v.toFixed(2))), to: id === 'par' ? line.pace?.to ?? null : id === 'out' ? outTo(line.p, p) : heading(id, p) }; }, plan = r(m.from.plan), ticket = r(m.from.ticket);
     return {
       // Review shows where the time goes even when nothing scores it, since that is all a team with no review has to go by.
       stages: shownStages(line).map((x) => ({ ...tell(x.id, m, s, L), ...(s[x.id].near && { near: +s[x.id].near.toFixed(2) }), ...(s[x.id].k !== 'none' && three(x.id)), ...(s[x.id].k !== 'none' && { sum: x.id === 'stock' ? [m.stock.plans, m.stock.pace] : x.id === 'plan' ? [m.read.good, m.read.n, m.read.of, m.read.off] : m.sums?.[x.id] }), ...(x.id === 'review' ? { way, digs: reviewDigs(m, s, L, way), ...(way === 'ai' && { note: notes.aiOnly }) } : (s[x.id].k !== 'none' || (x.id === 'plan' && s.plan.why === 'unread' && m.behind?.plan)) && { digs: digs(x.id, m, tell(x.id, m, s, L), names) }), ...(s[x.id].k !== 'none' && { ...place(x.id, m, s, L), blind: blindTo(x.id, m, s, i) }) })),
@@ -563,6 +567,11 @@ export function heading(id, p) {
   if (!BETTER[id] || a == null || c == null || Math.abs(c - a) < points || Math.max(a, c) < 1.25 * Math.min(a, c) || (['build', 'review'].includes(id) && Math.max(a, c) < 1)) return null;
   return (c - a) * BETTER[id] > 0 ? 'up' : 'down';
 }
+
+/** Output is improving only when pull requests and the code in them are both up, or splitting the same work into more of them would pass for more work. It slips only when fewer pull requests merged: smaller ones alone are never less work. */
+export const outTo = (each, p) => { if (each[0]?.code == null) return heading('out', p); const to = heading('out', each.map((x) => x.real)); return to === 'up' && heading('out', each.map((x) => x.code)) !== 'up' ? null : to; };
+/** More merged and no more code to go with it, because each one got smaller. each: every period's { real, code }. */
+export const onlySmaller = (each) => heading('out', each.map((x) => x.real)) === 'up' && heading('out', each.map((x) => x.code)) !== 'up';
 
 /** How many of the last weeks to leave out, because work done in them may not have merged yet. lags: days from each day's work on a pull request to its merging. Null when too much takes longer than two weeks. */
 export const unsettled = (lags) => { const within = (d) => lags.filter((x) => x <= d).length >= 0.9 * lags.length; return lags.length < 30 ? null : within(7) ? 1 : within(14) ? 2 : null; };

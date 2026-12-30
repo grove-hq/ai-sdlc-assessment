@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { FORGOTTEN } from './waits.mjs';
 import { evidence, ranked, subjectOf } from './causes.mjs';
 import { clearPlans, valueOf } from './value.mjs';
-import { heading, PROJECT, SIZES, saysTime, saysWork, LINE, SPARE, levelsOf, lineFor, plansLost, readClear, readRepairs, saysStart, slipped, stageFindings, shownStages } from './stages.mjs';
+import { APART } from './size.mjs';
+import { heading, onlySmaller, PROJECT, SIZES, saysTime, saysWork, LINE, SPARE, levelsOf, lineFor, plansLost, readClear, readRepairs, saysStart, slipped, stageFindings, shownStages } from './stages.mjs';
 import { COUNTED, HOLDS, KINDS, kindShares, against, ideals, RESERVED, REVIEWED, STEADY, args, benchmarks, changes, diffDays, failAll, mainPage, need, nice, pct, readJson, rewrittenIs, rewrittenState, addDays, JUDGED_LINES, JUDGED_TIME, kindIs, saysHours, runDir, show, strategyCheck, teammates, said } from './lib.mjs';
 import { finishFirst, holdsMore, reviewsAre } from './order.mjs';
 import { impactOf, saysMore, saysRange } from './impact.mjs';
@@ -381,9 +382,11 @@ for (const x of line[0].stages) { if (x.id === 'out' || !(x.k === 'bad' || x.k =
 // New work, and how much of it agents wrote with no person committing. Those take none of anyone's time, so they stay out of each builder's pace too.
 const byAgent = (r) => !!P.prs[r[0]]?.byAgent, newOn = (f) => { const l = N.rows.filter((r) => r[4] === 'new' && f(r)); return { fresh: l.length, alone: l.filter(byAgent).length }; };
 let noValue = '';
+// In a later report every count is at the first report's size. A bet's new work goes by that bet's own size, and what is new can't come to more than what merged.
+const HELD = N.size?.held || { all: 1, new: 1, bets: {} }, atSize = (x, k) => ({ ...x, fresh: x.fresh * k, alone: x.alone * k }), betsNew = N.columns.filter((c) => !RESERVED[c.id]).map((c) => atSize(newOn((r) => r[3] === c.id), HELD.bets[c.id] ?? HELD.new)), most = Math.min(1, (M.prs * HELD.all) / (betsNew.reduce((s, x) => s + x.fresh, 0) || 1));
 const measured = { note: (t) => { noValue = t; },
-  plain: N.rows.filter((r) => r[4] === 'new').length, bets: !hasBets ? [] : N.columns.filter((c) => !RESERVED[c.id]).map((c) => ({ share: c.share, want: wanted(c.id), name: c.name, ...newOn((r) => r[3] === c.id) })),
-  merged: M.prs, apart: N.rows.filter(byAgent).length, weeks: M.days / 7, fresh: N.line.all.fresh, freshGoal: levelsOf(BM, AT).fresh[1], back: N.line.all.back, judged: M.rework ? N.line.all.judged : 0,
+  sized: Boolean(N.size?.smaller), plain: Math.min(M.prs * HELD.all, N.rows.filter((r) => r[4] === 'new').length * HELD.new), bets: !hasBets ? [] : N.columns.filter((c) => !RESERVED[c.id]).map((c, i) => ({ share: c.share, want: wanted(c.id), name: c.name, ...atSize(betsNew[i], most) })),
+  merged: M.prs * HELD.all, apart: N.rows.filter(byAgent).length * HELD.all, weeks: M.days / 7, fresh: N.line.all.fresh, freshGoal: levelsOf(BM, AT).fresh[1], back: N.line.all.back, judged: M.rework ? N.line.all.judged : 0,
   // Where agents ship a lot alone, what they merge shows how much the team already runs at once.
   rate: N.shipped.overall.perBuilderWeek, shown: MAIN.merges, clear: clearPlans(scored.plan.k, plansLost(N.line.all.read)), slow: DELIVERY.reviews !== 'fine', rules: BM.value }, value = valueOf(measured);
 // Most of what the headline says could be added can be each builder getting more merged, while every stage of delivery is on target. No other action covers that, so this one does. More work waits while reviews are over their target.
@@ -914,11 +917,18 @@ const when = {
   // What goes into each share, so Behind it can show the sum: builder-days, pull requests and lines of code.
   sums: PERIODS.map((i) => { const l = N.rows.filter(inWhen(i)), all = l.reduce((t, r) => t + r[5], 0), days = (f) => +l.filter(f).reduce((t, r) => t + r[5], 0).toFixed(all < 100 ? 2 : 1), S = i ? N.shipped.periods[i - 1] : N.shipped.overall, [from, to] = i ? [P.periods[i - 1].start, P.periods[i - 1].end] : [M.start, M.end];
     return { days: days(() => true), n: l.length, fresh: days((r) => r[4] === 'new'), bets: hasBets ? N.columns.filter((c) => !RESERVED[c.id]).map((c) => [c.name, days((r) => r[3] === c.id), l.filter((r) => r[3] === c.id).length]) : null, parts: Object.fromEntries(N.areas.map((a) => [a.id, days((r) => r[1] === a.id)])),
-      code: [l.filter((r) => COUNTED.includes(r[11])).reduce((t, r) => t + r[8], 0), l.reduce((t, r) => t + r[9], 0)], out: [S.prs - S.alone, S.builders, +((diffDays(from, to) + 1) / 7).toFixed(3), S.alone] }; }),
+      code: [l.filter((r) => COUNTED.includes(r[11])).reduce((t, r) => t + r[8], 0), l.reduce((t, r) => t + r[9], 0)], out: [S.prs - S.alone, S.builders, +((diffDays(from, to) + 1) / 7).toFixed(3), S.alone, S.counted == null || r0(S.counted) >= S.prs ? 0 : r0(S.counted)] }; }),
   shipped: PERIODS.map((i) => { const l = N.rows.filter(inWhen(i)), of = (f) => r0((100 * l.filter(f).length) / (l.length || 1)); return { kinds: N.kinds.map((k) => [k.name, of((r) => r[4] === k.id)]), bets: hasBets ? [...N.columns.filter((c) => !RESERVED[c.id]).map((c) => [c.name, of((r) => r[3] === c.id)]), ['Not on a bet', of((r) => RESERVED[r[3]])]].filter(([, v]) => v) : null }; }),
 };
 if (value) line[0].say = value.say;
+// One line beside Output, and only when size changes what it means. It never says the team did less.
+const FAIR = 'A small fix can be as much work as a big change, so this isn\u2019t a mark against smaller pull requests.', Z = N.size, some1 = (v) => show('perBuilderWeek', v);
+const bySize = !MAIN.merges || !Z ? null : Z.smaller
+  ? { say: `${some1(sh.overall.real)} merged, about the same work as ${some1(sh.overall.perBuilderWeek)} in your first report`, tip: `Your pull requests are smaller now: ${Z.lines} changed lines on average, and ${Z.first.lines} in your first report (${nice(Z.first.from)} to ${nice(Z.first.to)}).\nSplitting the same work into more of them would raise the count, so this counts them at that first size. ${FAIR}` }
+  : onlySmaller(sh.periods) && Z.each[2] <= (1 - APART) * Z.each[0] ? { say: 'More pull requests now, but smaller ones', tip: `First ${M.span} days: ${some1(sh.periods[0].real)} merged per builder a week, ${Z.each[0]} changed lines each on average.\nLast ${M.span} days: ${some1(sh.periods[2].real)} merged, ${Z.each[2]} lines each.\nThe code merged didn\u2019t grow with the count, so this isn\u2019t marked Improving. ${FAIR}` } : null;
 const report = {
+  // What a later report counts by, kept in the page too, for a founder who only has the page.
+  size: Z?.own || null, bySize,
   hasBets, value, tool: S.tool ? String(S.tool) : null, repos, dates: `${nice(M.start)} – ${nice(M.end)} ${year}`, days: M.days, span: M.span, pdates: P.periods.map((p) => p.label), when,
   line: { at: line, stages: shownStages(N.line).map(({ id, name, short: s, group: g, reads, asks, matters }) => ({ id, name, short: s, group: id === 'ready' ? HOME : g, reads: !!reads, asks, matters: matters || '', note: B.line[id]?.note || '', card: themes.some((t) => t.id === id) ? id : null })), limits: levelsOf(B, stage), weeks: N.line.weeks, ...(N.line.queue && { queue: { from: N.line.queue.from, v: N.line.queue.v } }) },
   // Who wrote what merged: a builder with an agent, a builder with no agent named, and agents alone. For the whole window, then each period.
